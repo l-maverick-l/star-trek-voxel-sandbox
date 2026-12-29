@@ -830,12 +830,10 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 			var top_px := maxi(h_px, water_level)
 			var top_nx := maxi(h_nx, water_level)
 			for y in range(top_px + 1):
-				var solid := y <= water_level or not _is_cave_carved_at(base_x + VoxelChunk.W, y, base_z + i, h_px, nw1, nw2, nch)
-				if solid and (y <= h_px or y <= water_level):
+				if _border_is_solid_at(base_x + VoxelChunk.W, y, base_z + i, h_px, water_level, nw1, nw2, nch):
 					border_px[y * VoxelChunk.D + i] = 1
 			for y in range(top_nx + 1):
-				var solid := y <= water_level or not _is_cave_carved_at(base_x - 1, y, base_z + i, h_nx, nw1, nw2, nch)
-				if solid and (y <= h_nx or y <= water_level):
+				if _border_is_solid_at(base_x - 1, y, base_z + i, h_nx, water_level, nw1, nw2, nch):
 					border_nx[y * VoxelChunk.D + i] = 1
 
 		for i in range(VoxelChunk.W):
@@ -844,12 +842,10 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 			var top_pz := maxi(h_pz, water_level)
 			var top_nz := maxi(h_nz, water_level)
 			for y in range(top_pz + 1):
-				var solid := y <= water_level or not _is_cave_carved_at(base_x + i, y, base_z + VoxelChunk.D, h_pz, nw1, nw2, nch)
-				if solid and (y <= h_pz or y <= water_level):
+				if _border_is_solid_at(base_x + i, y, base_z + VoxelChunk.D, h_pz, water_level, nw1, nw2, nch):
 					border_pz[y * VoxelChunk.W + i] = 1
 			for y in range(top_nz + 1):
-				var solid := y <= water_level or not _is_cave_carved_at(base_x + i, y, base_z - 1, h_nz, nw1, nw2, nch)
-				if solid and (y <= h_nz or y <= water_level):
+				if _border_is_solid_at(base_x + i, y, base_z - 1, h_nz, water_level, nw1, nw2, nch):
 					border_nz[y * VoxelChunk.W + i] = 1
 
 		buckets = VoxelChunk.build_macro_arrays_pure(
@@ -867,6 +863,20 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 		"buckets": buckets,
 		"cave_spawns": cave_spawns,
 	}
+
+
+static func _border_is_solid_at(wx: int, y: int, wz: int, h: int, water_level: int, nw1: FastNoiseLite, nw2: FastNoiseLite, nch: FastNoiseLite) -> bool:
+	## Exact cave-aware solidity test for neighbor chunk borders so underground cave walls
+	## NEVER lose their collision faces when crossing chunk boundaries!
+	if y <= 0:
+		return true
+	if y > h:
+		return y <= water_level
+	if y <= 7:
+		return true
+	if _is_cave_carved_at(wx, y, wz, h, nw1, nw2, nch):
+		return false
+	return true
 
 
 static func _trilerp(arr: PackedFloat32Array, i000: int, i100: int, i010: int, i110: int, i001: int, i101: int, i011: int, i111: int, fx: float, fy: float, fz: float) -> float:
@@ -1454,11 +1464,25 @@ func is_chunk_loaded_at(world_pos: Vector3) -> bool:
 
 
 func find_nearest_safe_air(world_pos: Vector3) -> Vector3:
-	## Scans upward from world_pos for the nearest 2-block-tall open pocket (never leaves player trapped in rock!).
+	## Searches locally FIRST (within 6m inside the same cave!) so cave explorers stay in their cave,
+	## and only scans upward to the surface if completely entombed with no nearby open air!
 	var wx := floori(world_pos.x)
+	var wy := clampi(floori(world_pos.y), 2, VoxelChunk.H - 3)
 	var wz := floori(world_pos.z)
-	var start_y := clampi(floori(world_pos.y), 2, VoxelChunk.H - 3)
-	for y in range(start_y, VoxelChunk.H - 2):
+
+	for rad in range(1, 7):
+		for dy in [0, 1, -1, 2, -2]:
+			var cy := clampi(wy + dy, 2, VoxelChunk.H - 3)
+			for dz in range(-rad, rad + 1):
+				for dx in range(-rad, rad + 1):
+					if maxi(absi(dx), absi(dz)) != rad:
+						continue
+					var tx := wx + dx
+					var tz := wz + dz
+					if not is_macro_opaque(tx, cy, tz) and not is_macro_opaque(tx, cy + 1, tz):
+						return Vector3(float(tx) + 0.5, float(cy) + 0.15, float(tz) + 0.5)
+
+	for y in range(wy, VoxelChunk.H - 2):
 		if not is_macro_opaque(wx, y, wz) and not is_macro_opaque(wx, y + 1, wz):
 			return Vector3(float(wx) + 0.5, float(y) + 0.15, float(wz) + 0.5)
 	var surf := _terrain_height(wx, wz)

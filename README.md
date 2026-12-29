@@ -6,6 +6,9 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.3.2 — Seamless Deep Cave Walls & Local-Cave Unstuck Fix
+* **Fixed Deep-Cave Surface Teleport:** Fixed a cave chunk-border bug where underground cave walls below water level (`y <= 50`) were losing their collision faces at chunk edges, and updated terrain rescue to require full burial (`0.45s`) and nudge you into the **nearest local cave air pocket** instead of teleporting you back up to the surface.
+
 ### v0.3.1 — Anti-Stuck Terrain Rescue, Unloaded-Chunk Fall Guard & Emergency Beam-Home (`H`)
 * **Never Get Trapped in Terrain While Exploring:** Suspended gravity and damped forward speed when reaching an unloaded chunk edge so sprinting or jetpacking can never drop you inside newly streaming rock.
 * **Automatic Site-to-Site Terrain Rescue:** If you ever become embedded inside solid blocks, the game automatically transports you up to the nearest open air pocket.

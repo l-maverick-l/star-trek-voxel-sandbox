@@ -2,6 +2,11 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.3.2 — 2026-12-29 (Deep Cave Wall Collision & Local-Cave Unstuck Fix)
+### Fixed
+- **Watertight Cave Walls Across Chunk Borders:** Fixed `_border_is_solid_at` in `voxel_world.gd` so caves below surface water level (`y <= 50`) no longer suppress solid wall faces and trimesh collision along chunk boundaries.
+- **No More Unwanted Surface Teleports While Spelunking:** Changed the anti-stuck terrain guard to require all 3 body check points to be buried in solid rock for `0.45s` continuously, and updated `find_nearest_safe_air` to search local open cave air (`1–6m` radius) first instead of shooting straight up to the surface.
+
 ## v0.3.1 — 2026-12-29 (Anti-Stuck Terrain Rescue, Unloaded-Chunk Guard & Beam Home Hotkey)
 ### Fixed & Added
 - **Unloaded-Chunk Fall Guard:** Prevents falling into unloaded chunks when sprinting or flying fast ahead of background chunk streaming, and prioritizes up to 2 commits/frame for immediately adjacent chunks.

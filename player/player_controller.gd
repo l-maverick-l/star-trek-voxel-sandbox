@@ -70,6 +70,7 @@ var _dig_duration: float = 0.34
 var _dig_tick_accum: float = 0.0
 var _chisel_repeat_cd: float = 0.0
 var _was_digging_hud: bool = false
+var _stuck_timer: float = 0.0
 
 # 3D voxel debris & materialization particle pool
 var _particles_root: Node3D
@@ -596,7 +597,8 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Automatic Anti-Stuck Terrain Rescue: if player ever becomes embedded inside solid terrain, lift cleanly to open air!
+	# Automatic Anti-Stuck Terrain Rescue: only triggers if ALL 3 body points are completely buried
+	# in solid rock for >= 0.45s continuously, and nudges to the nearest local cave air pocket first!
 	if world != null and cur_chunk_loaded:
 		var feet_v := _world_to_voxel(position + Vector3(0.0, 0.28, 0.0))
 		var mid_v := _world_to_voxel(position + Vector3(0.0, 0.86, 0.0))
@@ -604,11 +606,16 @@ func _physics_process(delta: float) -> void:
 		var f_s := world.is_macro_opaque(feet_v.x, feet_v.y, feet_v.z)
 		var m_s := world.is_macro_opaque(mid_v.x, mid_v.y, mid_v.z)
 		var h_s := world.is_macro_opaque(head_v.x, head_v.y, head_v.z)
-		if (f_s and m_s) or (m_s and h_s) or (f_s and h_s):
-			position = world.find_nearest_safe_air(position)
-			velocity = Vector3.ZERO
-			_spawn_voxel_burst(position + Vector3(0, 0.8, 0), Color("#38bdf8"), 8, 0.10, true)
-			status_message.emit("Emergency site-to-site transport: cleared solid terrain (Press [H] anytime to beam home)")
+		if f_s and m_s and h_s:
+			_stuck_timer += delta
+			if _stuck_timer >= 0.45:
+				_stuck_timer = 0.0
+				position = world.find_nearest_safe_air(position)
+				velocity = Vector3.ZERO
+				_spawn_voxel_burst(position + Vector3(0, 0.8, 0), Color("#38bdf8"), 8, 0.10, true)
+				status_message.emit("Emergency micro-transport: cleared solid rock (Press [H] to beam to Outpost)")
+		else:
+			_stuck_timer = 0.0
 
 	if position.y < -6.0 and world != null:
 		position = world.get_spawn_position()

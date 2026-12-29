@@ -9,8 +9,11 @@ extends CharacterBody3D
 signal tool_state_changed()
 signal status_message(msg: String)
 signal dig_progress_changed(ratio: float, block_name: String)
+signal tricorder_telemetry_changed(info: Dictionary)
+signal interact_prompt_changed(prompt: String)
+signal interact_requested(kind: String, payload: Dictionary)
 
-enum ToolMode { FULL_BLOCK = 1, CARVED_STAMP = 2, MICRO_CHISEL = 3 }
+enum ToolMode { FULL_BLOCK = 1, CARVED_STAMP = 2, MICRO_CHISEL = 3, TRICORDER = 4 }
 
 const WALK_SPEED := 6.2
 const SPRINT_SPEED := 10.5
@@ -51,17 +54,31 @@ var _stamp_ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _target_mat: StandardMaterial3D
 
-# 1st-person held Starfleet Multi-Tool viewmodel & beam
+# 1st-person held Starfleet Multi-Tool & Mark IX Tricorder viewmodels + beams
 var _tool_pivot: Node3D
+var _multitool_group: Node3D
+var _tricorder_group: Node3D
+var _tricorder_tip: Node3D
 var _tool_emitter_mesh: MeshInstance3D
 var _tool_emitter_mat: StandardMaterial3D
 var _tool_tip: Node3D
 var _tool_beam: MeshInstance3D
 var _beam_mat: StandardMaterial3D
+var _scan_cone: MeshInstance3D
+var _scan_cone_mat: StandardMaterial3D
+var _scan_ring: MeshInstance3D
 var _beam_flash_timer: float = 0.0
 var _beam_target_pos: Vector3 = Vector3.ZERO
 var _tool_recoil: float = 0.0
 var _bob_phase: float = 0.0
+
+# Tricorder active scan & world interaction state
+var _scan_target_key: String = ""
+var _scan_progress: float = 0.0
+var _scan_sfx_accum: float = 0.0
+var _last_interact_prompt: String = ""
+var _current_interactable: Dictionary = {}
+var _last_telemetry_empty: bool = true
 
 # Progressive hold-to-dig & hold-to-chisel state
 var _digging_vox: Vector3i = Vector3i(999999, 999999, 999999)
@@ -84,6 +101,8 @@ var _sfx_dig: AudioStreamWAV
 var _sfx_break: AudioStreamWAV
 var _sfx_place: AudioStreamWAV
 var _sfx_chisel: AudioStreamWAV
+var _sfx_tricorder: AudioStreamWAV
+var _sfx_unlock: AudioStreamWAV
 
 var _quick_blocks: Array[String] = [
 	"sf_tng_hull", "sf_tng_wall", "sf_lcars_amber", "sf_lcars_cyan",
@@ -263,7 +282,11 @@ func _setup_viewmodel_and_beam() -> void:
 	_tool_emitter_mat.emission = Color("#38bdf8")
 	_tool_emitter_mat.emission_energy_multiplier = 2.6
 
-	# Main sleek Starfleet ergonomic handle & chassis
+	# Main sleek Starfleet ergonomic handle & chassis (Modes 1-3)
+	_multitool_group = Node3D.new()
+	_multitool_group.name = "MultiToolGroup"
+	_tool_pivot.add_child(_multitool_group)
+
 	var handle := MeshInstance3D.new()
 	var hm := BoxMesh.new()
 	hm.size = Vector3(0.055, 0.13, 0.075)
@@ -271,7 +294,7 @@ func _setup_viewmodel_and_beam() -> void:
 	handle.material_override = grip_mat
 	handle.position = Vector3(0.0, -0.06, 0.04)
 	handle.rotation_degrees = Vector3(18.0, 0.0, 0.0)
-	_tool_pivot.add_child(handle)
+	_multitool_group.add_child(handle)
 
 	var chassis := MeshInstance3D.new()
 	var cm := BoxMesh.new()
@@ -279,7 +302,7 @@ func _setup_viewmodel_and_beam() -> void:
 	chassis.mesh = cm
 	chassis.material_override = body_mat
 	chassis.position = Vector3(0.0, 0.015, -0.03)
-	_tool_pivot.add_child(chassis)
+	_multitool_group.add_child(chassis)
 
 	# LCARS dorsal indicator strip
 	var lcars_strip := MeshInstance3D.new()
@@ -288,7 +311,7 @@ func _setup_viewmodel_and_beam() -> void:
 	lcars_strip.mesh = lm
 	lcars_strip.material_override = trim_mat
 	lcars_strip.position = Vector3(0.0, 0.052, -0.01)
-	_tool_pivot.add_child(lcars_strip)
+	_multitool_group.add_child(lcars_strip)
 
 	# Mode-colored forward emitter barrel & crystal lens
 	_tool_emitter_mesh = MeshInstance3D.new()
@@ -297,11 +320,111 @@ func _setup_viewmodel_and_beam() -> void:
 	_tool_emitter_mesh.mesh = em
 	_tool_emitter_mesh.material_override = _tool_emitter_mat
 	_tool_emitter_mesh.position = Vector3(0.0, 0.016, -0.175)
-	_tool_pivot.add_child(_tool_emitter_mesh)
+	_multitool_group.add_child(_tool_emitter_mesh)
 
 	_tool_tip = Node3D.new()
 	_tool_tip.position = Vector3(0.0, 0.016, -0.22)
-	_tool_pivot.add_child(_tool_tip)
+	_multitool_group.add_child(_tool_tip)
+
+	# --- HELD MARK IX STARFLEET TRICORDER (Mode 4!) ---
+	_tricorder_group = Node3D.new()
+	_tricorder_group.name = "TricorderGroup"
+	_tricorder_group.visible = false
+	_tool_pivot.add_child(_tricorder_group)
+
+	var tri_body_mat := StandardMaterial3D.new()
+	tri_body_mat.albedo_color = Color("#1e293b")
+	tri_body_mat.metallic = 0.55
+	tri_body_mat.roughness = 0.35
+
+	var tri_screen_mat := StandardMaterial3D.new()
+	tri_screen_mat.albedo_color = Color("#0ea5e9")
+	tri_screen_mat.emission_enabled = true
+	tri_screen_mat.emission = Color("#38bdf8")
+	tri_screen_mat.emission_energy_multiplier = 2.0
+
+	var tri_base := MeshInstance3D.new()
+	var tbm := BoxMesh.new()
+	tbm.size = Vector3(0.115, 0.032, 0.165)
+	tri_base.mesh = tbm
+	tri_base.material_override = tri_body_mat
+	tri_base.position = Vector3(-0.02, -0.02, -0.01)
+	tri_base.rotation_degrees = Vector3(16.0, 10.0, 0.0)
+	_tricorder_group.add_child(tri_base)
+
+	var tri_flap := MeshInstance3D.new()
+	var tfm := BoxMesh.new()
+	tfm.size = Vector3(0.115, 0.095, 0.024)
+	tri_flap.mesh = tfm
+	tri_flap.material_override = tri_body_mat
+	tri_flap.position = Vector3(-0.02, 0.042, -0.088)
+	tri_flap.rotation_degrees = Vector3(-22.0, 10.0, 0.0)
+	_tricorder_group.add_child(tri_flap)
+
+	var tri_screen := MeshInstance3D.new()
+	var tsm := BoxMesh.new()
+	tsm.size = Vector3(0.088, 0.062, 0.008)
+	tri_screen.mesh = tsm
+	tri_screen.material_override = tri_screen_mat
+	tri_screen.position = Vector3(-0.02, 0.044, -0.075)
+	tri_screen.rotation_degrees = Vector3(-22.0, 10.0, 0.0)
+	_tricorder_group.add_child(tri_screen)
+
+	var tri_lcars := MeshInstance3D.new()
+	var tlm := BoxMesh.new()
+	tlm.size = Vector3(0.088, 0.010, 0.055)
+	tri_lcars.mesh = tlm
+	tri_lcars.material_override = trim_mat
+	tri_lcars.position = Vector3(-0.02, 0.002, 0.015)
+	tri_lcars.rotation_degrees = Vector3(16.0, 10.0, 0.0)
+	_tricorder_group.add_child(tri_lcars)
+
+	var tri_bar := MeshInstance3D.new()
+	var tbar := BoxMesh.new()
+	tbar.size = Vector3(0.096, 0.016, 0.028)
+	tri_bar.mesh = tbar
+	tri_bar.material_override = tri_screen_mat
+	tri_bar.position = Vector3(-0.02, 0.092, -0.105)
+	tri_bar.rotation_degrees = Vector3(-12.0, 10.0, 0.0)
+	_tricorder_group.add_child(tri_bar)
+
+	_tricorder_tip = Node3D.new()
+	_tricorder_tip.position = Vector3(-0.02, 0.092, -0.13)
+	_tricorder_group.add_child(_tricorder_tip)
+
+	# Holographic Cyan Tricorder Scan Cone & Target Ring!
+	_scan_cone_mat = StandardMaterial3D.new()
+	_scan_cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_scan_cone_mat.albedo_color = Color(0.18, 0.86, 1.0, 0.24)
+	_scan_cone_mat.emission_enabled = true
+	_scan_cone_mat.emission = Color("#38bdf8")
+	_scan_cone_mat.emission_energy_multiplier = 2.2
+	_scan_cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_scan_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	_scan_cone = MeshInstance3D.new()
+	var sc_cyl := CylinderMesh.new()
+	sc_cyl.top_radius = 0.42
+	sc_cyl.bottom_radius = 0.03
+	sc_cyl.height = 1.0
+	sc_cyl.radial_segments = 14
+	_scan_cone.mesh = sc_cyl
+	_scan_cone.material_override = _scan_cone_mat
+	_scan_cone.top_level = true
+	_scan_cone.visible = false
+	add_child(_scan_cone)
+
+	_scan_ring = MeshInstance3D.new()
+	var sr_torus := TorusMesh.new()
+	sr_torus.inner_radius = 0.62
+	sr_torus.outer_radius = 0.72
+	sr_torus.rings = 20
+	sr_torus.ring_segments = 8
+	_scan_ring.mesh = sr_torus
+	_scan_ring.material_override = _scan_cone_mat
+	_scan_ring.top_level = true
+	_scan_ring.visible = false
+	add_child(_scan_ring)
 
 	# Visible glowing energy beam from tool tip to targeted block!
 	_beam_mat = StandardMaterial3D.new()
@@ -336,6 +459,55 @@ func _setup_sfx() -> void:
 	_sfx_break = _synth_wav(0.12, 220.0, 75.0, 0.42, true)
 	_sfx_place = _synth_wav(0.14, 520.0, 780.0, 0.30, false)
 	_sfx_chisel = _synth_wav(0.06, 980.0, 1320.0, 0.22, false)
+	_sfx_tricorder = _synth_tricorder_warble(0.24)
+	_sfx_unlock = _synth_unlock_chime(0.38)
+
+
+func _synth_tricorder_warble(dur: float) -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(dur * float(rate))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var phase := 0.0
+	for i in range(count):
+		var t := float(i) / float(maxi(count - 1, 1))
+		var env := sin(t * PI)
+		# Classic Starfleet Tricorder rapid FM trill warble!
+		var freq := 1380.0 + sin(t * TAU * 7.0) * 320.0 + sin(t * TAU * 2.0) * 140.0
+		phase += TAU * freq / float(rate)
+		var sig := sin(phase) * 0.65 + sin(phase * 1.5) * 0.25
+		var s := clampi(int(sig * env * 0.22 * 32767.0), -32767, 32767)
+		pcm[i * 2] = s & 0xFF
+		pcm[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = pcm
+	return wav
+
+
+func _synth_unlock_chime(dur: float) -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(dur * float(rate))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var phase := 0.0
+	for i in range(count):
+		var t := float(i) / float(maxi(count - 1, 1))
+		var env := sin(t * PI) * (1.0 - t * 0.2)
+		var freq := 587.33 if t < 0.33 else (783.99 if t < 0.66 else 1174.66)
+		phase += TAU * freq / float(rate)
+		var sig := sin(phase) * 0.72 + sin(phase * 2.0) * 0.22
+		var s := clampi(int(sig * env * 0.30 * 32767.0), -32767, 32767)
+		pcm[i * 2] = s & 0xFF
+		pcm[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = pcm
+	return wav
 
 
 func _synth_wav(dur: float, f0: float, f1: float, amp: float, add_noise: bool) -> AudioStreamWAV:
@@ -376,6 +548,18 @@ func _play_sfx(wav: AudioStreamWAV, pitch: float = 1.0) -> void:
 
 
 func _update_tool_visuals() -> void:
+	if _multitool_group != null and _tricorder_group != null:
+		var is_tri := (tool_mode == ToolMode.TRICORDER)
+		_multitool_group.visible = not is_tri
+		_tricorder_group.visible = is_tri
+		if not is_tri:
+			if _scan_cone != null: _scan_cone.visible = false
+			if _scan_ring != null: _scan_ring.visible = false
+			_scan_target_key = ""
+			_scan_progress = 0.0
+			if not _last_telemetry_empty:
+				_last_telemetry_empty = true
+				tricorder_telemetry_changed.emit({})
 	if _tool_emitter_mat == null:
 		return
 	match tool_mode:
@@ -388,6 +572,9 @@ func _update_tool_visuals() -> void:
 		ToolMode.MICRO_CHISEL:
 			_tool_emitter_mat.albedo_color = Color("#c084fc")
 			_tool_emitter_mat.emission = Color("#a855f7")
+		ToolMode.TRICORDER:
+			_tool_emitter_mat.albedo_color = Color("#22d3ee")
+			_tool_emitter_mat.emission = Color("#38bdf8")
 
 
 func _refresh_stamp_ghost_mesh() -> void:
@@ -485,6 +672,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				_reset_dig_state()
 				_update_tool_visuals()
 				tool_state_changed.emit()
+			KEY_4:
+				tool_mode = ToolMode.TRICORDER
+				_reset_dig_state()
+				_update_tool_visuals()
+				status_message.emit("Starfleet Mark IX Tricorder active — Aim & Hold Left-Click to scan flora, minerals & wildlife!")
+				tool_state_changed.emit()
+			KEY_E:
+				if not _current_interactable.is_empty():
+					_play_sfx(_sfx_place, 1.12)
+					interact_requested.emit(String(_current_interactable["kind"]), _current_interactable)
 			KEY_R:
 				if k.shift_pressed:
 					stamp_rot_idx = (stamp_rot_idx + 1) % 24
@@ -544,7 +741,10 @@ func _cycle_quick_selection(delta_dir: int) -> void:
 		var nxt := posmod(cur_i + delta_dir, PatternBuffer.patterns.size())
 		select_pattern(String(PatternBuffer.patterns[nxt]["id"]))
 	else:
-		_quick_idx = posmod(_quick_idx + delta_dir, _quick_blocks.size())
+		for _step in range(_quick_blocks.size()):
+			_quick_idx = posmod(_quick_idx + delta_dir, _quick_blocks.size())
+			if GameState.is_block_unlocked(_quick_blocks[_quick_idx]):
+				break
 		select_block(_quick_blocks[_quick_idx], false)
 
 
@@ -570,9 +770,17 @@ func _physics_process(delta: float) -> void:
 		input_vec = input_vec.normalized()
 
 	var move_dir := (global_basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
-	var spd := FLY_SPEED if jetpack_mode else (SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED)
+	var spd_mult := 1.28 if GameState.has_buff("earl_grey") else 1.0
+	var spd := (FLY_SPEED if jetpack_mode else (SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED)) * spd_mult
 	velocity.x = lerpf(velocity.x, move_dir.x * spd, clampf(delta * 12.0, 0.0, 1.0))
 	velocity.z = lerpf(velocity.z, move_dir.z * spd, clampf(delta * 12.0, 0.0, 1.0))
+
+	# Update Risan Nectar soft cave-vision aura (illuminates dark caves even with headlamp OFF!)
+	var has_aura := GameState.has_buff("risan_nectar")
+	_headlamp_fill.visible = beacon_on or has_aura
+	_headlamp_fill.light_energy = 1.65 if (beacon_on and has_aura) else (1.35 if beacon_on else 1.25)
+	_headlamp_fill.omni_range = 20.0 if has_aura else 14.0
+	_headlamp_fill.light_color = Color("#fde68a") if (has_aura and not beacon_on) else Color("#bae6fd")
 
 	# Never fall into unloaded chunks while sprinting! Hold vertical altitude cleanly until chunk finishes loading.
 	var cur_chunk_loaded := world == null or world.is_chunk_loaded_at(position)
@@ -593,7 +801,8 @@ func _physics_process(delta: float) -> void:
 		if not is_on_floor():
 			velocity.y -= grav * delta
 		elif Input.is_key_pressed(KEY_SPACE):
-			velocity.y = JUMP_VEL * sqrt(maxf(0.5, world.get_gravity_g() if world != null else 1.0))
+			var jump_mult := 1.22 if GameState.has_buff("plomeek_soup") else 1.0
+			velocity.y = JUMP_VEL * jump_mult * sqrt(maxf(0.5, world.get_gravity_g() if world != null else 1.0))
 
 	move_and_slide()
 
@@ -632,10 +841,14 @@ func _physics_process(delta: float) -> void:
 	# Animate 1st-person held Starfleet Multi-Tool bob & recoil
 	_update_viewmodel_motion(delta, speed_ratio)
 
-	# Aim raycast -> update blue ghost previews AND handle progressive digging / chiseling!
+	# Aim raycast -> update blue ghost previews, interactive prompts, Tricorder scanning & digging!
 	var hit := _raycast_voxel()
+	_update_interactable_prompt(hit)
 	_update_aim_preview(hit)
-	_tick_tool_actions(delta, hit)
+	if tool_mode == ToolMode.TRICORDER:
+		_tick_tricorder(delta, hit)
+	else:
+		_tick_tool_actions(delta, hit)
 
 
 func _update_viewmodel_motion(delta: float, speed_ratio: float) -> void:
@@ -726,6 +939,9 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 		_reset_dig_state()
 		return
 
+	if tool_mode == ToolMode.TRICORDER:
+		return
+
 	if tool_mode == ToolMode.MICRO_CHISEL:
 		if _chisel_repeat_cd <= 0.0:
 			_handle_chisel_carve(hit)
@@ -751,7 +967,8 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 		_dig_duration = _get_block_dig_duration(bid)
 		_dig_tick_accum = 0.0
 
-	_dig_progress += delta / maxf(_dig_duration, 0.08)
+	var dig_speed_mult := 1.45 if GameState.has_buff("raktajino") else 1.0
+	_dig_progress += (delta * dig_speed_mult) / maxf(_dig_duration, 0.08)
 	_dig_tick_accum += delta
 	_tool_recoil = maxf(_tool_recoil, 0.25 + sin(_dig_progress * 18.0) * 0.12)
 	_show_beam(hp, Color("#f59e0b"))
@@ -834,10 +1051,177 @@ func _tick_particles(delta: float) -> void:
 func _raycast_voxel() -> Dictionary:
 	var from := _camera.global_position
 	var dir := -_camera.global_basis.z
-	var to := from + dir * REACH
+	var reach := REACH + (4.0 if GameState.has_buff("gagh_feast") else 0.0)
+	if tool_mode == ToolMode.TRICORDER:
+		reach += 5.5
+	var to := from + dir * reach
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.exclude = [get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(q)
+
+
+func _update_interactable_prompt(hit: Dictionary) -> void:
+	if ui_open or world == null:
+		_current_interactable = {}
+		if _last_interact_prompt != "":
+			_last_interact_prompt = ""
+			interact_prompt_changed.emit("")
+		return
+	var has_hit := not hit.is_empty()
+	var hit_vox := Vector3i.ZERO
+	var hit_dist := 999.0
+	if has_hit:
+		var hp: Vector3 = hit["position"]
+		var hn: Vector3 = hit["normal"]
+		hit_vox = _world_to_voxel(hp - hn * 0.02)
+		hit_dist = _camera.global_position.distance_to(hp)
+	_current_interactable = world.find_nearby_interactable(position, hit_vox, has_hit, hit_dist)
+	var prompt := String(_current_interactable.get("prompt", ""))
+	if prompt != _last_interact_prompt:
+		_last_interact_prompt = prompt
+		interact_prompt_changed.emit(prompt)
+
+
+func _show_scan_cone(target_pos: Vector3) -> void:
+	if _scan_cone == null:
+		return
+	var origin := _tricorder_tip.global_position if (not third_person and _tricorder_tip != null) else _get_beam_origin()
+	var diff := target_pos - origin
+	var dist := diff.length()
+	if dist < 0.15:
+		_scan_cone.visible = false
+		return
+	_scan_cone.visible = true
+	_scan_cone.global_position = origin + diff * 0.5
+	var up_dir := diff / dist
+	var ref_ax := Vector3.UP if absf(up_dir.y) < 0.96 else Vector3.RIGHT
+	var side := ref_ax.cross(up_dir).normalized()
+	var fwd := up_dir.cross(side).normalized()
+	_scan_cone.global_basis = Basis(side, up_dir, fwd)
+	var cone_w := clampf(dist * 0.16, 0.35, 1.4)
+	_scan_cone.scale = Vector3(cone_w, dist, cone_w)
+
+
+func _tick_tricorder(delta: float, hit: Dictionary) -> void:
+	_tool_beam.visible = false
+	_scan_cone.visible = false
+	_scan_ring.visible = false
+	if ui_open or world == null:
+		_scan_progress = 0.0
+		_scan_target_key = ""
+		return
+
+	var cam_from := _camera.global_position
+	var cam_dir := -_camera.global_basis.z
+	var max_scan := 14.0 + (4.0 if GameState.has_buff("gagh_feast") else 0.0)
+	var block_dist := cam_from.distance_to(hit["position"] as Vector3) if not hit.is_empty() else max_scan
+	var cre_hit := world.find_aimed_creature(cam_from, cam_dir, minf(max_scan, block_dist + 0.8))
+
+	var target_key := ""
+	var target_pos := Vector3.ZERO
+	var target_ring_scale := 0.85
+	var info: Dictionary = {}
+
+	if not cre_hit.is_empty():
+		var cdef: Dictionary = cre_hit["cdef"]
+		var cid := String(cdef.get("id", ""))
+		target_key = "creature:" + cid
+		target_pos = cre_hit["center"]
+		target_ring_scale = clampf(float(cre_hit.get("radius", 0.9)), 0.75, 1.8)
+		var reward_id := String(cdef.get("scan_unlock_block", ""))
+		var rdef: Dictionary = AssetCatalog.blocks_by_id.get(reward_id, {})
+		var reward_str := ""
+		if bool(rdef.get("scannable_unlock", false)):
+			reward_str = String(rdef.get("name", reward_id))
+		info = {
+			"kind": "creature",
+			"id": cid,
+			"name": String(cdef.get("name", cid)),
+			"category": "XENO-BIOLOGY (%s)" % String(cdef.get("temperament", "peaceful")).to_upper(),
+			"era": String(cdef.get("era", "TNG")),
+			"desc": String(cdef.get("description", "")),
+			"scanned": GameState.scanned_creatures.has(cid),
+			"unlock_reward": reward_str,
+			"progress": 0.0,
+		}
+	elif not hit.is_empty():
+		var hp: Vector3 = hit["position"]
+		var hn: Vector3 = hit["normal"]
+		var hit_vox := _world_to_voxel(hp - hn * 0.02)
+		var bid := world.get_block_at_world(hit_vox)
+		if bid != "":
+			var bdef: Dictionary = AssetCatalog.blocks_by_id.get(bid, {})
+			target_key = "block:" + bid
+			target_pos = Vector3(hit_vox) + Vector3(0.5, 0.5, 0.5)
+			target_ring_scale = 0.82
+			var is_unlockable := bool(bdef.get("scannable_unlock", false))
+			info = {
+				"kind": "block",
+				"id": bid,
+				"name": String(bdef.get("name", bid)),
+				"category": "GEOLOGY / %s" % String(bdef.get("category", "matter")).to_upper(),
+				"era": String(bdef.get("era", "ALL")),
+				"desc": String(bdef.get("description", "Standard planetary/structural matter sample.")),
+				"scanned": GameState.scanned_blocks.has(bid),
+				"unlock_reward": String(bdef.get("name", bid)) if is_unlockable else "",
+				"progress": 0.0,
+			}
+
+	if target_key == "":
+		_scan_target_key = ""
+		_scan_progress = 0.0
+		if not _last_telemetry_empty:
+			_last_telemetry_empty = true
+			tricorder_telemetry_changed.emit({})
+		return
+
+	# Display spinning cyan LCARS Target Ring around the creature or block!
+	_scan_ring.visible = true
+	_scan_ring.global_position = target_pos
+	_scan_ring.scale = Vector3.ONE * target_ring_scale
+	_scan_ring.rotation.y += delta * 2.2
+	_scan_ring.rotation.x = sin(_bob_phase * 0.7) * 0.18
+
+	var lmb_held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if lmb_held:
+		if target_key != _scan_target_key:
+			_scan_target_key = target_key
+			_scan_progress = 0.0
+			_scan_sfx_accum = 0.0
+		_scan_progress = minf(1.0, _scan_progress + delta / 1.05)
+		_scan_sfx_accum += delta
+		_show_scan_cone(target_pos)
+		_tool_recoil = maxf(_tool_recoil, 0.18)
+		if _scan_sfx_accum >= 0.24:
+			_scan_sfx_accum = 0.0
+			_play_sfx(_sfx_tricorder, randf_range(0.96, 1.06))
+			_avatar.trigger_action_anim("place", 0.20)
+		if _scan_progress >= 1.0:
+			var pid := GameState.current_planet_id
+			var res: Dictionary
+			if String(info["kind"]) == "creature":
+				res = GameState.record_creature_scan(String(info["id"]), pid)
+			else:
+				res = GameState.record_block_scan(String(info["id"]), pid)
+			_spawn_voxel_burst(target_pos, Color("#38bdf8"), 10, 0.10, true)
+			if String(res.get("unlocked_block_id", "")) != "":
+				_play_sfx(_sfx_unlock, 1.0)
+				_spawn_voxel_burst(target_pos + Vector3(0, 0.3, 0), Color("#fbbf24"), 10, 0.11, true)
+				status_message.emit("TRICORDER UNLOCKED NEW REPLICATOR MATERIAL: %s!" % String(res["unlocked_name"]))
+			elif bool(res.get("newly_scanned", false)):
+				_play_sfx(_sfx_unlock, 1.15)
+				status_message.emit("Tricorder Codex logged: %s" % String(info["name"]))
+			else:
+				_play_sfx(_sfx_place, 1.10)
+				status_message.emit("Tricorder scan confirmed: %s (Already in Codex)" % String(info["name"]))
+			_scan_progress = 0.0
+			_scan_target_key = ""
+	else:
+		_scan_progress = maxf(0.0, _scan_progress - delta * 2.5)
+
+	info["progress"] = _scan_progress
+	_last_telemetry_empty = false
+	tricorder_telemetry_changed.emit(info)
 
 
 func _world_to_voxel(p: Vector3) -> Vector3i:
@@ -945,6 +1329,9 @@ func _handle_secondary_action() -> void:
 	var hp: Vector3 = hit["position"]
 	var hn: Vector3 = hit["normal"]
 
+	if tool_mode == ToolMode.TRICORDER:
+		return
+
 	if tool_mode == ToolMode.MICRO_CHISEL:
 		var add_p := hp + hn * 0.015
 		var vox := _world_to_voxel(add_p)
@@ -960,6 +1347,10 @@ func _handle_secondary_action() -> void:
 
 	var place_vox := _world_to_voxel(hp + hn * 0.02)
 	if _overlaps_player(place_vox):
+		return
+
+	if not GameState.is_block_unlocked(selected_block_id):
+		status_message.emit("Material locked — Scan it with Tricorder [4] or enable Creative Mode in Replicator [B]!")
 		return
 
 	var center := Vector3(place_vox) + Vector3(0.5, 0.5, 0.5)

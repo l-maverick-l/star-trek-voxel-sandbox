@@ -69,9 +69,39 @@ func _initialize() -> void:
 		errors.append("Missing blue ghost preview meshes on PlayerController")
 	if player._headlamp_spot == null or player._headlamp_fill == null:
 		errors.append("Missing Starfleet headlamp beacon on PlayerController")
+	if player._tricorder_group == null or player._scan_cone == null or player._scan_ring == null:
+		errors.append("Missing Mark IX Tricorder viewmodel / scan cone / scan ring on PlayerController")
 	player._avatar.set_motion_state(1.0, false, false)
 	player._avatar.trigger_action_anim("dig", 0.25)
 	player._avatar._process(0.05)
+
+	# Verify Milestone 2: Interactive starter outpost detection (Replicator, LCARS Console, Transporter Pad)
+	var sy: int = world.SURFACE_BASE_Y + 1
+	var rep_int: Dictionary = world.find_nearby_interactable(Vector3(3, sy, 1), Vector3i(3, sy, 0), true, 1.5)
+	var con_int: Dictionary = world.find_nearby_interactable(Vector3(1, sy, 2), Vector3i(1, sy, 1), true, 1.5)
+	var trn_int: Dictionary = world.find_nearby_interactable(Vector3(3, sy, 4), Vector3i(3, sy, 3), true, 1.5)
+	if String(rep_int.get("kind", "")) != "replicator":
+		errors.append("Starter Replicator Alcove not detected as interactable")
+	if String(con_int.get("kind", "")) != "console":
+		errors.append("Starter LCARS Console not detected as interactable")
+	if String(trn_int.get("kind", "")) != "transporter":
+		errors.append("Starter Transporter Pad not detected as interactable")
+
+	# Verify Milestone 2: Tricorder scan-to-unlock + Replicator Buffs (restoring user codex state cleanly!)
+	var gs: Node = root.get_node_or_null("GameState")
+	if gs != null:
+		var had_dil: bool = gs.unlocked_blocks.has("ore_dilithium")
+		var had_scan: bool = gs.scanned_blocks.has("ore_dilithium")
+		var scan_res: Dictionary = gs.record_block_scan("ore_dilithium", "earth")
+		if not gs.is_block_unlocked("ore_dilithium"):
+			errors.append("Scanning ore_dilithium did not unlock it in GameState")
+		var buff_res: Dictionary = gs.activate_replicator_buff("earl_grey")
+		if buff_res.is_empty() or not gs.has_buff("earl_grey"):
+			errors.append("Replicator buff 'earl_grey' failed to activate")
+		gs.active_buffs.erase("earl_grey")
+		if not had_dil: gs.unlocked_blocks.erase("ore_dilithium")
+		if not had_scan: gs.scanned_blocks.erase("ore_dilithium")
+		gs._save_codex()
 
 	# Test pure thread-safe 128-height chunk generation with caves & precomputed array commit
 	var test_payload: Dictionary = world._generate_chunk_data(Vector2i(2, 0), world._planet_gen_epoch, world._gen_cfg, true)

@@ -38,6 +38,7 @@ var _npcs: Array[Dictionary] = []
 
 var time_of_day: float = 0.34 # 0..1 (0.25=dawn, 0.5=noon, 0.75=dusk, 0.0=midnight)
 var day_speed: float = 0.0025
+var time_frozen: bool = false
 var _last_player_chunk: Vector2i = Vector2i(99999, 99999)
 var _spawn_y: float = float(SURFACE_BASE_Y + 1)
 
@@ -58,7 +59,8 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	time_of_day = fposmod(time_of_day + delta * day_speed, 1.0)
+	if not time_frozen:
+		time_of_day = fposmod(time_of_day + delta * day_speed, 1.0)
 	_update_day_night()
 
 	# 1. Dispatch up to MAX_INFLIGHT_TASKS background chunk-generation workers
@@ -328,6 +330,7 @@ func beam_to_planet(planet_id: String) -> void:
 		pdef = AssetCatalog.planets[0]
 	current_planet = pdef
 	GameState.current_planet_id = String(pdef.get("id", "earth"))
+	GameState.mark_planet_visited(GameState.current_planet_id)
 	current_biome_profile = classify_biome_profile(String(pdef.get("biome_type", "temperate_class_m")))
 
 	_planet_gen_epoch += 1
@@ -1230,6 +1233,7 @@ func _spawn_cave_creatures_list(spawn_list: Array) -> void:
 		node.position = Vector3(pos.x, pos.y + hover_alt, pos.z)
 		_cave_creatures.append({
 			"node": node,
+			"cdef": cdef,
 			"home": pos,
 			"base_y": pos.y,
 			"angle": float(pick_hash % 628) * 0.01,
@@ -1308,6 +1312,7 @@ func _spawn_peaceful_life() -> void:
 		node.position = Vector3(float(wx) + 0.5, gh + hover_alt, float(wz) + 0.5)
 		_creatures.append({
 			"node": node,
+			"cdef": cdef,
 			"home": node.position,
 			"angle": rng.randf_range(0.0, TAU),
 			"speed": rng.randf_range(0.9, 1.9) if is_aerial else rng.randf_range(0.65, 1.45),
@@ -1348,7 +1353,7 @@ func _spawn_peaceful_life() -> void:
 		})
 		var start_p := Vector3(1.5 + i * 4.0, _spawn_y, 5.2)
 		rig.position = start_p
-		_npcs.append({"node": rig, "home": start_p, "phase": float(i) * 2.4})
+		_npcs.append({"node": rig, "preset": preset, "home": start_p, "phase": float(i) * 2.4})
 
 
 func _tick_peaceful_life(delta: float) -> void:
@@ -1502,6 +1507,68 @@ func get_block_at_world(wpos: Vector3i) -> String:
 	if ch == null:
 		return ""
 	return ch.get_any_block_id(posmod(wpos.x, VoxelChunk.W), wpos.y, posmod(wpos.z, VoxelChunk.D))
+
+
+func get_micro_cell_at_world(wpos: Vector3i) -> Dictionary:
+	var ch := _get_chunk_for_world(wpos)
+	if ch == null:
+		return {}
+	var k := Vector3i(posmod(wpos.x, VoxelChunk.W), wpos.y, posmod(wpos.z, VoxelChunk.D))
+	return ch.micro_cells.get(k, {})
+
+
+func find_aimed_creature(ray_origin: Vector3, ray_dir: Vector3, max_dist: float = 14.0) -> Dictionary:
+	## Fast ray-sphere targeting across all active surface AND cave/dungeon creatures for Tricorder scanning!
+	var dir := ray_dir.normalized()
+	var best: Dictionary = {}
+	var best_t := max_dist
+
+	for pool in [_creatures, _cave_creatures]:
+		for entry in pool:
+			var n: Node3D = entry.get("node", null)
+			if not is_instance_valid(n):
+				continue
+			var cdef: Dictionary = entry.get("cdef", {})
+			var sc := clampf(float(cdef.get("size_scale", 1.0)), 0.5, 2.2)
+			var center := n.global_position + Vector3(0.0, 0.55 * clampf(sc, 0.7, 1.5), 0.0)
+			var to_c := center - ray_origin
+			var proj := to_c.dot(dir)
+			if proj < 0.4 or proj > best_t:
+				continue
+			var perp_sq := to_c.length_squared() - proj * proj
+			var rad := clampf(sc * 0.85, 0.72, 1.75)
+			if perp_sq <= rad * rad:
+				best_t = proj
+				best = {
+					"node": n,
+					"cdef": cdef,
+					"center": center,
+					"radius": rad,
+					"dist": proj,
+				}
+	return best
+
+
+func find_nearby_interactable(player_pos: Vector3, hit_vox: Vector3i, has_hit: bool, hit_dist: float) -> Dictionary:
+	## Detects interactive Starfleet equipment (works on BOTH starter outpost AND player-built stations!) + NPCs.
+	if has_hit and hit_dist <= 4.8:
+		var bid := get_block_at_world(hit_vox)
+		var mc := get_micro_cell_at_world(hit_vox)
+		var acc := String(mc.get("accent", ""))
+		if bid == "sf_replicator_back" or acc == "sf_replicator_back":
+			return {"kind": "replicator", "prompt": "[E] Use Replicator Alcove (Food, Tea & Comfort Buffs)", "pos": Vector3(hit_vox)}
+		if bid in ["sf_lcars_amber", "sf_lcars_cyan", "sf_tos_console"] or acc in ["sf_lcars_amber", "sf_lcars_cyan", "sf_tos_console"]:
+			return {"kind": "console", "prompt": "[E] Access LCARS Planetary Terminal (Time & Waypoints)", "pos": Vector3(hit_vox)}
+		if bid == "sf_transporter_pad" or acc == "sf_transporter_pad":
+			return {"kind": "transporter", "prompt": "[E] Activate Transporter Pad (57 Worlds & Waypoints)", "pos": Vector3(hit_vox)}
+
+	for npc in _npcs:
+		var rig: Node3D = npc.get("node", null)
+		if is_instance_valid(rig) and rig.global_position.distance_to(player_pos) <= 3.4:
+			var preset: Dictionary = npc.get("preset", {})
+			var nm := String(preset.get("name", "Starfleet Officer"))
+			return {"kind": "npc", "prompt": "[E] Greet %s" % nm, "preset": preset}
+	return {}
 
 
 func _get_chunk_for_world(wpos: Vector3i) -> VoxelChunk:

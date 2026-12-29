@@ -6,6 +6,15 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.4.0 — Milestone 2: Starfleet Mark IX Tricorder, Scan-to-Unlock Replicator, Survey Codex & Interactive Outpost Living
+* **Handheld Mark IX Starfleet Tricorder (`4` Key):** Switch to a 3D held Starfleet Tricorder that projects a holographic cyan **Scan Cone**, spinning **Target Lock Ring**, and authentic synthesized **Tricorder trill warble** when holding Left-Click on alien flora, rare cave/dungeon ores, or any of the **58 surface & subterranean creatures**.
+* **Scan-to-Unlock Replicator & Persistent Survey Codex (`J` Key):** Exotic Star Trek materials (*Dilithium*, *Chroniton*, *Benamite*, *Metaphasic*, *Gold-Pressed Latinum*, *Borg Conduit Lattice*, *Iconian Stone*, *Bioluminescent Flora*, etc.) unlock permanently in your LCARS Replicator when you scan them or native wildlife with your Tricorder — plus a one-click **`Creative Mode (Unlock All 118)`** toggle in the Replicator whenever you want instant free-build access. Track all scanned wildlife, unlocked materials, and explored worlds in the **Survey Codex (`J`)**.
+* **Interactive Outpost Equipment (`E` Key — Works on Player-Built Stations Too!):**
+  * **Replicator Alcove (`E`):** Replicate Star Trek classics for 3-minute cozy exploration buffs — *Tea, Earl Grey, Hot* (`+28% Speed`), *Klingon Raktajino* (`+45% Dig Speed`), *Vulcan Plomeek Soup* (`+22% Jump`), *Risan Bioluminescent Nectar* (`Warm Cave Aura`), and *Warrior's Gagh & Bloodwine* (`+4m Reach`).
+  * **LCARS Planetary Console (`E`):** Set planetary lighting (**Dawn / Noon / Golden Dusk / Starlit Night**), pause/resume the day-night sky cycle, and bookmark **Personal Transporter Waypoints** anywhere on any world (even deep inside caves or towers!).
+  * **Transporter Pad (`E` or `P`):** Beam across all **57 Star Trek worlds** (with `[OK]` badges on explored worlds) OR beam directly to any of your **Saved Personal Waypoints**.
+  * **Friendly Outpost Officers (`E`):** Walk up and greet strolling Starfleet officers for planetary exploration hints.
+
 ### v0.3.2 — Seamless Deep Cave Walls & Local-Cave Unstuck Fix
 * **Fixed Deep-Cave Surface Teleport:** Fixed a cave chunk-border bug where underground cave walls below water level (`y <= 50`) were losing their collision faces at chunk edges, and updated terrain rescue to require full burial (`0.45s`) and nudge you into the **nearest local cave air pocket** instead of teleporting you back up to the surface.
 
@@ -48,8 +57,10 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 | `L` | Toggle Starfleet Wrist-Beacon Headlamp (for caves & dungeons) |
 | `H` | Site-to-Site Transport back to the Starter Outpost Pad |
 | `V` | Toggle 1st-Person / 3rd-Person (shows your custom character) |
-| `1` / `2` / `3` | Switch Tool Mode: **Full Block** / **1/8 Carved Stamp** / **Live 1/8 Chisel** |
-| `Hold Left-Click` / `Right-Click` | Excavate/Dig or Carve 1/8 Voxel / Place Block or Pattern (Blue Ghost) |
+| `1` / `2` / `3` / `4` | Switch Mode: **Full Block** / **1/8 Carved Stamp** / **Live 1/8 Chisel** / **Mark IX Tricorder** |
+| `Hold Left-Click` / `Right-Click` | Excavate, Carve, or **Tricorder Scan** / Place Block or Pattern (Blue Ghost) |
+| `E` | Interact with Replicator Alcoves, LCARS Consoles, Transporter Pads & Outpost Officers |
+| `J` | Open **Starfleet Planetary Survey Codex** (Scanned Wildlife, Exotic Unlocks & Worlds) |
 | `R` / `Shift+R` / `M` | Rotate 90° Yaw / Cycle all 24 3D Rotations / Toggle Mirror X |
 | `X` / `G` | Toggle Live 1/8 Chisel Mirror Symmetry / Capture Chiseled Block to Pattern Buffer |
 | `B` / `Mouse Wheel` | Open LCARS Replicator (all 118 PBR blocks & 48+ carved patterns) / Quick-cycle |

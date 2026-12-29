@@ -2,6 +2,12 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.4.0 — 2026-12-29 (Milestone 2: Mark IX Tricorder, Scan-to-Unlock Replicator, Survey Codex & Interactive Outpost)
+### Added
+- **Mark IX Starfleet Tricorder (`4`):** 3D held Tricorder viewmodel, holographic cyan scan cone & spinning target ring, synthesized FM Tricorder trill audio + LCARS discovery chime, live right-hand LCARS Sensor Lock card, and ray-sphere bio-scanning across all 58 surface & subterranean creatures plus all 118 blocks/ores/flora.
+- **Scan-to-Unlock Replicator Progression & Persistent Codex (`J`):** Scanning exotic flora, cave/dungeon minerals, and creatures permanently unlocks exclusive Replicator building blocks (saved to `user://survey_codex.json`), with a `Creative Mode (Unlock All 118)` toggle inside the Replicator (`B`) and a full Starfleet Science Survey Codex (`J`).
+- **Interactive Outpost & Quarters Living (`E`):** Walk up and interact with any Replicator Alcove (5 iconic Star Trek drinks/meals granting 3-minute exploration buffs: *Earl Grey*, *Raktajino*, *Plomeek Soup*, *Risan Nectar*, *Gagh & Bloodwine*), LCARS Console (set Dawn/Noon/Dusk/Night, freeze time, and drop Personal Transporter Waypoints), Transporter Pad (beam between 57 worlds or Saved Waypoints), and Outpost Officers. Works on both starter outposts and player-built stations!
+
 ## v0.3.2 — 2026-12-29 (Deep Cave Wall Collision & Local-Cave Unstuck Fix)
 ### Fixed
 - **Watertight Cave Walls Across Chunk Borders:** Fixed `_border_is_solid_at` in `voxel_world.gd` so caves below surface water level (`y <= 50`) no longer suppress solid wall faces and trimesh collision along chunk boundaries.

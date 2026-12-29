@@ -1,15 +1,18 @@
 class_name VoxelWorld
 extends Node3D
 ## Streaming Procedural Star Trek Planet Manager (supports all 57 canonical planets).
-## Uses Godot WorkerThreadPool for stutter-free off-thread chunk generation & meshing,
-## 8 distinct biome terrain profiles, 8 distinct alien flora/landform suites,
-## diverse multi-species native fauna, and animated outpost NPCs.
+## Features 128-block vertical world height (54m deep underground + 73m open build sky),
+## Godot WorkerThreadPool off-thread chunk generation & meshing, 8 distinct surface biomes,
+## 3D interconnected cave networks with cave flora/formations, procedural Star Trek underground
+## dungeons & vaults, and distinct surface + subterranean fauna & animated NPCs.
 
 signal planet_changed(planet_def: Dictionary)
 signal status_message(msg: String)
 
 const LOAD_RADIUS := 3 # 7x7 chunks = 112m x 112m live area around player
 const MAX_INFLIGHT_TASKS := 3
+const SURFACE_BASE_Y := 54
+const MAX_CAVE_CREATURES := 16
 
 var current_planet: Dictionary = {}
 var current_biome_profile: String = "temperate_rolling"
@@ -30,12 +33,13 @@ var _sky_mat: ProceduralSkyMaterial
 var _celestial_sky: CelestialSky
 var _entities_root: Node3D
 var _creatures: Array[Dictionary] = []
+var _cave_creatures: Array[Dictionary] = []
 var _npcs: Array[Dictionary] = []
 
 var time_of_day: float = 0.34 # 0..1 (0.25=dawn, 0.5=noon, 0.75=dusk, 0.0=midnight)
 var day_speed: float = 0.0025
 var _last_player_chunk: Vector2i = Vector2i(99999, 99999)
-var _spawn_y: float = 14.0
+var _spawn_y: float = float(SURFACE_BASE_Y + 1)
 
 
 func _ready() -> void:
@@ -54,7 +58,6 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	# Smooth day/night sky cycle
 	time_of_day = fposmod(time_of_day + delta * day_speed, 1.0)
 	_update_day_night()
 
@@ -66,7 +69,7 @@ func _process(delta: float) -> void:
 		_inflight_coords[cc] = true
 		WorkerThreadPool.add_task(_worker_generate_chunk.bind(cc, _planet_gen_epoch, _gen_cfg))
 
-	# 2. Commit AT MOST 1 finished background chunk per frame so framerate stays silky smooth!
+	# 2. Commit AT MOST 1 finished background chunk per frame for stutter-free sprinting
 	var ready_payload: Dictionary = {}
 	_ready_mutex.lock()
 	while _ready_queue.size() > 0:
@@ -82,9 +85,9 @@ func _process(delta: float) -> void:
 		if not chunks.has(cc):
 			var dist_ok := _last_player_chunk.x == 99999 or maxi(absi(cc.x - _last_player_chunk.x), absi(cc.y - _last_player_chunk.y)) <= LOAD_RADIUS + 2
 			if dist_ok:
-				_commit_chunk_payload(ready_payload)
+				_commit_chunk_payload(ready_payload, true)
 
-	# 3. Rebuild player-edited chunks immediately (urgent), and budget non-urgent dirty rebuilds to 1/frame
+	# 3. Rebuild player-edited chunks immediately (urgent), budget non-urgent dirty rebuilds to 1/frame
 	var non_urgent_done := 0
 	for cc in chunks.keys():
 		var ch: VoxelChunk = chunks[cc]
@@ -108,15 +111,15 @@ func _setup_atmosphere() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.68
 	env.glow_enabled = true
-	env.glow_intensity = 0.80
-	env.glow_bloom = 0.25
+	env.glow_intensity = 0.85
+	env.glow_bloom = 0.28
 	env.ssao_enabled = true
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_density = 0.011
+	env.fog_density = 0.010
 	env.fog_aerial_perspective = 0.65
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.018
+	env.volumetric_fog_density = 0.016
 	env.volumetric_fog_anisotropy = 0.65
 	env.volumetric_fog_length = 96.0
 	_env.environment = env
@@ -163,13 +166,13 @@ static func _make_noise_pair(pseed: int, profile: String) -> Array:
 	nh.fractal_octaves = 4
 	match profile:
 		"mesa_canyon": nh.frequency = 0.015
-		"volcanic_crags": nh.frequency = 0.024
+		"volcanic_crags": nh.frequency = 0.022
 		"glacial_ridges": nh.frequency = 0.016
 		"tropical_islands": nh.frequency = 0.020
 		"cybernetic_grid": nh.frequency = 0.018
 		"organic_ocean": nh.frequency = 0.022
 		"crystal_basin": nh.frequency = 0.019
-		_: nh.frequency = 0.017
+		_: nh.frequency = 0.016
 
 	var nd := FastNoiseLite.new()
 	nd.seed = pseed + 137
@@ -178,67 +181,136 @@ static func _make_noise_pair(pseed: int, profile: String) -> Array:
 	return [nh, nd]
 
 
+static func _make_cave_noises(pseed: int) -> Array:
+	var nw1 := FastNoiseLite.new()
+	nw1.seed = pseed + 3101
+	nw1.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nw1.frequency = 0.038
+	nw1.fractal_octaves = 2
+
+	var nw2 := FastNoiseLite.new()
+	nw2.seed = pseed + 6217
+	nw2.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nw2.frequency = 0.038
+	nw2.fractal_octaves = 2
+
+	var nch := FastNoiseLite.new()
+	nch.seed = pseed + 9341
+	nch.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nch.frequency = 0.028
+	nch.fractal_octaves = 2
+
+	return [nw1, nw2, nch]
+
+
 static func _sample_terrain_height(wx: int, wz: int, nh: FastNoiseLite, nd: FastNoiseLite, profile: String) -> int:
 	var fx := float(wx)
 	var fz := float(wz)
 	var n: float = nh.get_noise_2d(fx, fz)
 	var d: float = nd.get_noise_2d(fx, fz)
-	var raw_h := 11.0
+	var raw_h := float(SURFACE_BASE_Y)
 
 	match profile:
 		"mesa_canyon":
-			# Flat-top sandstone/basalt mesas with steep canyon walls
-			var base := 11.5 + n * 10.5
-			var terraced := floorf(base / 3.2) * 3.2
-			var frac := fposmod(base, 3.2) / 3.2
+			var base := float(SURFACE_BASE_Y) + 1.0 + n * 13.0
+			var terraced := floorf(base / 3.5) * 3.5
+			var frac := fposmod(base, 3.5) / 3.5
 			var smooth_step := clampf((frac - 0.72) / 0.28, 0.0, 1.0)
-			raw_h = terraced + smooth_step * 3.2 + d * 0.65
+			raw_h = terraced + smooth_step * 3.5 + d * 0.75
 		"volcanic_crags":
-			# Sharp ridged volcanic peaks and sunken caldera trenches
 			var ridge := 1.0 - absf(n)
-			var sharp := pow(clampf(ridge, 0.0, 1.0), 1.9) * 14.0
-			raw_h = 6.5 + sharp + d * 2.2
+			var sharp := pow(clampf(ridge, 0.0, 1.0), 1.8) * 18.0
+			raw_h = float(SURFACE_BASE_Y - 6) + sharp + d * 2.4
 		"glacial_ridges":
-			# Sweeping sculpted glacier crests & frozen ice basins
-			var wave := sin(fx * 0.075 + n * 3.0) * 3.4
-			raw_h = 11.0 + n * 6.5 + wave + d * 1.1
+			var wave := sin(fx * 0.07 + n * 3.0) * 4.2
+			raw_h = float(SURFACE_BASE_Y) + n * 8.5 + wave + d * 1.3
 		"tropical_islands":
-			# Low sandy atolls, coral lagoons, and gently rising coastal hills
-			var island := n * 7.8 + 0.4
-			raw_h = 9.4 + (island * 1.15 if island > 0.0 else island * 0.75) + d * 0.9
+			var island := n * 9.0 + 0.4
+			raw_h = float(SURFACE_BASE_Y - 2) + (island * 1.2 if island > 0.0 else island * 0.8) + d * 1.0
 		"cybernetic_grid":
-			# Geometric stepped Borg / ancient tech platforms & orthogonal conduit trenches
 			var gx := floorf(fx / 10.0) * 10.0
 			var gz := floorf(fz / 10.0) * 10.0
 			var cell_n := nh.get_noise_2d(gx, gz)
-			var tier := roundf((cell_n + 0.6) * 3.5) * 2.0
+			var tier := roundf((cell_n + 0.6) * 4.0) * 2.5
 			var trench_x := absi(posmod(wx, 10))
 			var trench_z := absi(posmod(wz, 10))
-			var trench_dip := -2.5 if (trench_x == 0 or trench_z == 0) else 0.0
-			raw_h = 10.0 + tier + trench_dip
+			var trench_dip := -3.0 if (trench_x == 0 or trench_z == 0) else 0.0
+			raw_h = float(SURFACE_BASE_Y - 2) + tier + trench_dip
 		"organic_ocean":
-			# Undulating organic reef islands emerging from luminous liquid seas
-			var swell := sin(fx * 0.06) * cos(fz * 0.06) * 2.2
-			raw_h = 9.8 + n * 6.5 + swell + d * 1.4
+			var swell := sin(fx * 0.06) * cos(fz * 0.06) * 2.6
+			raw_h = float(SURFACE_BASE_Y - 2) + n * 7.8 + swell + d * 1.5
 		"crystal_basin":
-			# Terraced amphitheater basins with dramatic monolithic crystal shelves
-			var bowl := absf(n) * 12.0
-			var step := floorf(bowl / 2.5) * 2.5
-			raw_h = 8.0 + step + d * 1.3
+			var bowl := absf(n) * 15.0
+			var step := floorf(bowl / 2.8) * 2.8
+			raw_h = float(SURFACE_BASE_Y - 4) + step + d * 1.4
 		_:
-			# Class-M rolling hills & lush valleys
-			raw_h = 11.2 + n * 7.8 + d * 1.8
+			raw_h = float(SURFACE_BASE_Y) + n * 10.5 + d * 2.0
 
 	# Flatten smoothly around the starter outpost pad at (0..7, 0..7)
 	var dx := fx - 3.0
 	var dz := fz - 3.0
 	var dist_sq := dx * dx + dz * dz
-	if dist_sq < 121.0:
+	if dist_sq < 144.0:
 		var dist := sqrt(dist_sq)
-		var t := clampf((dist - 5.2) / 5.8, 0.0, 1.0)
-		raw_h = lerpf(11.0, raw_h, t)
+		var t := clampf((dist - 5.2) / 6.8, 0.0, 1.0)
+		raw_h = lerpf(float(SURFACE_BASE_Y), raw_h, t)
 
-	return clampi(int(round(raw_h)), 3, VoxelChunk.H - 7)
+	return clampi(int(round(raw_h)), 36, 78)
+
+
+static func _is_starter_cave_tunnel(wx: int, wy: int, wz: int) -> bool:
+	## Scenic winding cave entrance ~12m east of the starter outpost pad descending smoothly
+	## right into the nearby Ancient Subterranean Vault at chunk (1, 0)!
+	if wx < 10 or wx > 26 or wz < -4 or wz > 14 or wy < 25 or wy > 64:
+		return false
+	var t := clampf(float(wx - 11) / 13.0, 0.0, 1.0)
+	var center_y := lerpf(float(SURFACE_BASE_Y + 1), 28.0, t)
+	var center_z := 5.0 + sin(t * PI * 1.35) * 3.0
+	var dy := float(wy) - center_y
+	var dz := float(wz) - center_z
+	var rad := 2.45 if t > 0.15 else 2.8
+	return (dy * dy * 0.85 + dz * dz) <= rad * rad
+
+
+static func _dungeon_info_for_chunk(cc: Vector2i, pseed: int) -> Dictionary:
+	## Returns dungeon center/bounds if this chunk hosts an Ancient Subterranean Vault!
+	## Guaranteed discoverable vault in chunk (1, 0) linked to starter cave entrance,
+	## plus procedural vaults scattered across every 3x3 chunk region!
+	if cc == Vector2i(1, 0):
+		return {"has": true, "floor_y": 26, "height": 7, "style_seed": absi(pseed) % 4}
+	if absi(cc.x) <= 1 and absi(cc.y) <= 1:
+		return {"has": false}
+	if posmod(cc.x, 3) == 1 and posmod(cc.y, 3) == 1:
+		var h := _fast_hash3(cc.x, 19, cc.y, pseed + 777)
+		if (h % 2) == 0:
+			var fy := 14 + (h % 16)
+			return {"has": true, "floor_y": fy, "height": 7, "style_seed": (h >> 4) % 4}
+	return {"has": false}
+
+
+static func _is_cave_carved_at(wx: int, wy: int, wz: int, surface_h: int, nw1: FastNoiseLite, nw2: FastNoiseLite, nch: FastNoiseLite) -> bool:
+	if wy <= 2 or wy > surface_h + 2:
+		return false
+	# Keep starter outpost pad solid right underneath it so player never falls out of spawn
+	if wx >= -2 and wx <= 9 and wz >= -2 and wz <= 9 and wy >= SURFACE_BASE_Y - 8:
+		return false
+	if _is_starter_cave_tunnel(wx, wy, wz):
+		return true
+	var fx := float(wx)
+	var fy := float(wy)
+	var fz := float(wz)
+	# 1. Winding spaghetti tunnels (Minecraft-style dual-ridge worm intersection)
+	var w1 := absf(nw1.get_noise_3d(fx, fy * 1.35, fz))
+	var w2 := absf(nw2.get_noise_3d(fx, fy * 1.35, fz))
+	var tunnel_thresh := 0.145 if wy < surface_h - 4 else 0.115
+	if w1 < tunnel_thresh and w2 < tunnel_thresh:
+		return true
+	# 2. Vast vaulted deep underground caverns / grottoes (y = 7..36)
+	if wy >= 7 and wy <= 36 and wy < surface_h - 6:
+		var ch := nch.get_noise_3d(fx, fy * 1.6, fz)
+		if ch > 0.43:
+			return true
+	return false
 
 
 func beam_to_planet(planet_id: String) -> void:
@@ -249,7 +321,6 @@ func beam_to_planet(planet_id: String) -> void:
 	GameState.current_planet_id = String(pdef.get("id", "earth"))
 	current_biome_profile = classify_biome_profile(String(pdef.get("biome_type", "temperate_class_m")))
 
-	# Bump epoch so any in-flight worker tasks from the old planet are safely discarded
 	_planet_gen_epoch += 1
 	_ready_mutex.lock()
 	_ready_queue.clear()
@@ -257,48 +328,66 @@ func beam_to_planet(planet_id: String) -> void:
 	_inflight_coords.clear()
 	_pending_coords.clear()
 
-	# Clear previous planet chunks & entities
 	for cc in chunks.keys():
 		(chunks[cc] as Node).queue_free()
 	chunks.clear()
 	for child in _entities_root.get_children():
 		child.queue_free()
 	_creatures.clear()
+	_cave_creatures.clear()
 	_npcs.clear()
 	_last_player_chunk = Vector2i(99999, 99999)
 
-	# Build thread-safe generation snapshot config
 	var pseed: int = absi(hash(GameState.current_planet_id)) + GameState.world_seed
 	var np := _make_noise_pair(pseed, current_biome_profile)
 	_noise_h = np[0]
 	_noise_detail = np[1]
 
 	var pal: Dictionary = current_planet.get("block_palette", {})
-	var water_lvl := 8
+	var water_lvl := SURFACE_BASE_Y - 4
 	if current_biome_profile == "organic_ocean":
-		water_lvl = 10
+		water_lvl = SURFACE_BASE_Y - 1
 	elif current_biome_profile == "tropical_islands":
-		water_lvl = 9
+		water_lvl = SURFACE_BASE_Y - 2
 	elif current_biome_profile == "mesa_canyon":
-		water_lvl = 6
+		water_lvl = SURFACE_BASE_Y - 8
 	elif current_biome_profile == "cybernetic_grid":
-		water_lvl = 7
+		water_lvl = SURFACE_BASE_Y - 6
+
+	var cave_liq := "trill_pool"
+	if current_biome_profile == "volcanic_crags" or current_biome_profile == "mesa_canyon":
+		cave_liq = "vulcan_lava"
+	elif current_biome_profile == "organic_ocean":
+		cave_liq = String(pal.get("liquid", "great_link_gold"))
+	elif current_biome_profile == "glacial_ridges":
+		cave_liq = "andoria_glacier"
+
+	var cave_flora := "flora_biolum_shroom"
+	if current_biome_profile == "glacial_ridges" or current_biome_profile == "crystal_basin":
+		cave_flora = "talos_singing_plant"
+	elif current_biome_profile == "volcanic_crags":
+		cave_flora = "flora_klingon_moss"
+	elif current_biome_profile == "cybernetic_grid":
+		cave_flora = "borg_alcove_glow"
 
 	_gen_cfg = {
 		"planet_id": GameState.current_planet_id,
 		"pseed": pseed,
 		"biome_profile": current_biome_profile,
+		"faction": String(pdef.get("faction", "Federation")),
 		"water_level": water_lvl,
 		"b_surf": String(pal.get("surface", "earth_grass")),
 		"b_sub": String(pal.get("subsurface", "earth_soil")),
 		"b_rock": String(pal.get("rock", "earth_stone")),
+		"b_deep": "remus_basalt" if current_biome_profile != "crystal_basin" else "trill_cave_stone",
 		"b_liq": String(pal.get("liquid", "earth_water")),
+		"b_cave_liq": cave_liq,
 		"b_flora": String(pal.get("flora", "earth_leaves")),
+		"b_cave_flora": cave_flora,
 		"b_ore": String(pal.get("scannable_mineral", "ore_dilithium")),
 		"b_arch": String(pal.get("architecture", "sf_tng_hull")),
 	}
 
-	# Apply planet atmosphere & Volumetric Fog
 	var env_cfg: Dictionary = pdef.get("environment", {})
 	_sky_mat.sky_top_color = Color(String(env_cfg.get("sky_top", "#2563eb")))
 	_sky_mat.sky_horizon_color = Color(String(env_cfg.get("sky_bot", "#e0f2fe")))
@@ -306,17 +395,20 @@ func beam_to_planet(planet_id: String) -> void:
 	_sky_mat.ground_bottom_color = Color(String(env_cfg.get("sky_top", "#1e3a5f"))).darkened(0.6)
 	var fog_col := Color(String(env_cfg.get("fog_hex", "#b6d8f2")))
 	_env.environment.fog_light_color = fog_col
-	_env.environment.fog_density = clampf(float(env_cfg.get("fog_density", 0.0014)) * 7.2, 0.006, 0.018)
+	_env.environment.fog_density = clampf(float(env_cfg.get("fog_density", 0.0014)) * 6.5, 0.005, 0.016)
 	_env.environment.volumetric_fog_albedo = fog_col
-	_env.environment.volumetric_fog_density = clampf(float(env_cfg.get("fog_density", 0.0014)) * 11.0, 0.010, 0.032)
+	_env.environment.volumetric_fog_density = clampf(float(env_cfg.get("fog_density", 0.0014)) * 10.0, 0.009, 0.028)
 	_sun.light_color = Color(String(env_cfg.get("sun_color", "#fff4db")))
 
-	# Build center 3x3 chunks synchronously using fast pure-data generator so spawn is instant
+	# Build center 3x3 chunks synchronously so player spawns immediately onto solid ground
+	var center_spawns: Array = []
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			var cc := Vector2i(dx, dz)
 			var payload := _generate_chunk_data(cc, _planet_gen_epoch, _gen_cfg, false)
 			_commit_chunk_payload(payload, false)
+			for sp in payload.get("cave_spawns", []):
+				center_spawns.append(sp)
 
 	_build_starter_outpost()
 
@@ -324,11 +416,13 @@ func beam_to_planet(planet_id: String) -> void:
 		(chunks[cc] as VoxelChunk).rebuild_mesh(self)
 
 	_spawn_peaceful_life()
+	_spawn_cave_creatures_list(center_spawns)
+
 	if _celestial_sky != null:
 		_celestial_sky.build_for_planet(current_planet)
 	planet_changed.emit(current_planet)
-	status_message.emit("Transporter lock complete: %s (%s | %.2fg)" % [
-		String(pdef.get("name", "")), current_biome_profile.replace("_", " ").capitalize(), get_gravity_g()
+	status_message.emit("Transporter lock: %s (%s | 128m Depth+Sky | Cave Entrance East!)" % [
+		String(pdef.get("name", "")), current_biome_profile.replace("_", " ").capitalize()
 	])
 
 
@@ -350,7 +444,7 @@ func update_player_position(world_pos: Vector3) -> void:
 	_last_player_chunk = pc
 	_pending_coords.clear()
 
-	# Unload distant chunks
+	# Unload distant chunks & distant cave creatures
 	var to_unload: Array[Vector2i] = []
 	for cc in chunks.keys():
 		if maxi(absi(cc.x - pc.x), absi(cc.y - pc.y)) > LOAD_RADIUS + 2:
@@ -358,6 +452,15 @@ func update_player_position(world_pos: Vector3) -> void:
 	for cc in to_unload:
 		(chunks[cc] as Node).queue_free()
 		chunks.erase(cc)
+
+	var ci := _cave_creatures.size() - 1
+	while ci >= 0:
+		var entry: Dictionary = _cave_creatures[ci]
+		var n: Node3D = entry["node"]
+		if n.position.distance_to(world_pos) > 76.0:
+			n.queue_free()
+			_cave_creatures.remove_at(ci)
+		ci -= 1
 
 	# Queue nearby chunks sorted nearest-first
 	var wanted: Array[Vector2i] = []
@@ -393,26 +496,35 @@ static func _fast_hash3(x: int, y: int, z: int, pseed: int) -> int:
 
 
 static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, build_arrays: bool) -> Dictionary:
-	## 100% thread-safe terrain + distinct biome flora + precomputed mesh array builder!
+	## 100% thread-safe 128-height terrain + 3D cave network + underground dungeons +
+	## surface & cave flora + cave creature spawn scanner + precomputed mesh builder!
 	var pseed: int = int(cfg["pseed"])
 	var profile: String = String(cfg["biome_profile"])
 	var water_level: int = int(cfg["water_level"])
 	var b_surf: String = String(cfg["b_surf"])
 	var b_sub: String = String(cfg["b_sub"])
 	var b_rock: String = String(cfg["b_rock"])
+	var b_deep: String = String(cfg["b_deep"])
 	var b_liq: String = String(cfg["b_liq"])
+	var b_cave_liq: String = String(cfg["b_cave_liq"])
 	var b_flora: String = String(cfg["b_flora"])
+	var b_cave_flora: String = String(cfg["b_cave_flora"])
 	var b_ore: String = String(cfg["b_ore"])
 	var b_arch: String = String(cfg["b_arch"])
 
 	var np := _make_noise_pair(pseed, profile)
 	var nh: FastNoiseLite = np[0]
 	var nd: FastNoiseLite = np[1]
+	var cnoises := _make_cave_noises(pseed)
+	var nw1: FastNoiseLite = cnoises[0]
+	var nw2: FastNoiseLite = cnoises[1]
+	var nch: FastNoiseLite = cnoises[2]
 
 	var macro_ids := PackedInt32Array()
 	macro_ids.resize(VoxelChunk.W * VoxelChunk.H * VoxelChunk.D)
 	var palette: Array[String] = []
 	var palette_lookup: Dictionary = {}
+	var max_y_arr := [0]
 
 	var get_pid := func(bid: String) -> int:
 		if bid == "":
@@ -425,16 +537,26 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 		return pid
 
 	var set_cell := func(lx: int, ly: int, lz: int, bid: String) -> void:
-		if lx < 0 or lx >= VoxelChunk.W or ly < 1 or ly >= VoxelChunk.H or lz < 0 or lz >= VoxelChunk.D:
+		if lx < 0 or lx >= VoxelChunk.W or ly < 0 or ly >= VoxelChunk.H or lz < 0 or lz >= VoxelChunk.D:
 			return
-		macro_ids[(ly * VoxelChunk.D + lz) * VoxelChunk.W + lx] = get_pid.call(bid)
+		var pid: int = get_pid.call(bid)
+		macro_ids[(ly * VoxelChunk.D + lz) * VoxelChunk.W + lx] = pid
+		if pid > 0 and ly > int(max_y_arr[0]):
+			max_y_arr[0] = ly
 
 	var pid_surf: int = get_pid.call(b_surf)
 	var pid_sub: int = get_pid.call(b_sub)
 	var pid_rock: int = get_pid.call(b_rock)
+	var pid_deep: int = get_pid.call(b_deep)
 	var pid_liq: int = get_pid.call(b_liq)
-	var pid_ore: int = get_pid.call(b_ore)
+	var pid_cave_liq: int = get_pid.call(b_cave_liq)
+	var pid_cave_flora: int = get_pid.call(b_cave_flora)
+	var pid_ore_surface: int = get_pid.call(b_ore)
+	var pid_ore_mid: int = get_pid.call("ore_pergium" if (pseed % 2 == 0) else "ore_latinum_raw")
+	var pid_ore_deep: int = get_pid.call("ore_dilithium")
+	var pid_ore_rare: int = get_pid.call("ore_chroniton" if (pseed % 2 == 0) else "ore_benamite")
 	var pid_arch: int = get_pid.call(b_arch)
+	var pid_bedrock: int = get_pid.call("remus_basalt")
 
 	var base_x := cc.x * VoxelChunk.W
 	var base_z := cc.y * VoxelChunk.D
@@ -442,17 +564,89 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 
 	var heights := PackedInt32Array()
 	heights.resize(VoxelChunk.W * VoxelChunk.D)
-
-	# 1. Generate terrain columns (zero slow 3D noise calls!)
+	var max_surf_h := 0
 	for lz in range(VoxelChunk.D):
 		for lx in range(VoxelChunk.W):
+			var h := _sample_terrain_height(base_x + lx, base_z + lz, nh, nd, profile)
+			heights[lz * VoxelChunk.W + lx] = h
+			if h > max_surf_h:
+				max_surf_h = h
+
+	# Precompute fast 2x2x2 coarse cave grid (9 x cy x 9 = ~3,000 samples instead of 32,768!)
+	var max_cave_y := mini(max_surf_h + 2, VoxelChunk.H - 2)
+	var c_ny := (max_cave_y >> 1) + 2
+	var coarse_w1 := PackedFloat32Array(); coarse_w1.resize(9 * c_ny * 9)
+	var coarse_w2 := PackedFloat32Array(); coarse_w2.resize(9 * c_ny * 9)
+	var coarse_ch := PackedFloat32Array(); coarse_ch.resize(9 * c_ny * 9)
+	for cy in range(c_ny):
+		var fy := float(cy * 2)
+		var y_off := cy * 81
+		for cz in range(9):
+			var fz := float(base_z + cz * 2)
+			var yz_off := y_off + cz * 9
+			for cx in range(9):
+				var fx := float(base_x + cx * 2)
+				var idx := yz_off + cx
+				coarse_w1[idx] = nw1.get_noise_3d(fx, fy * 1.35, fz)
+				coarse_w2[idx] = nw2.get_noise_3d(fx, fy * 1.35, fz)
+				coarse_ch[idx] = nch.get_noise_3d(fx, fy * 1.6, fz)
+
+	# 1. Generate 128-tall terrain columns + carve 3D caves + deep stratified ores
+	for lz in range(VoxelChunk.D):
+		var cz0 := lz >> 1
+		var fz_t := float(lz & 1) * 0.5
+		for lx in range(VoxelChunk.W):
+			var cx0 := lx >> 1
+			var fx_t := float(lx & 1) * 0.5
 			var wx := base_x + lx
 			var wz := base_z + lz
-			var h := _sample_terrain_height(wx, wz, nh, nd, profile)
-			heights[lz * VoxelChunk.W + lx] = h
+			var h := heights[lz * VoxelChunk.W + lx]
 			var col_off := lz * VoxelChunk.W + lx
+			var top_y := maxi(h, water_level)
+			if top_y > int(max_y_arr[0]):
+				max_y_arr[0] = top_y
+
+			var pad_protected := (wx >= -2 and wx <= 9 and wz >= -2 and wz <= 9)
 
 			for ly in range(h + 1):
+				if ly == 0:
+					macro_ids[col_off] = pid_bedrock
+					continue
+
+				# Check 3D cave carving using fast trilinearly-interpolated coarse cave grid!
+				var carved := false
+				if ly >= 3 and not (pad_protected and ly >= SURFACE_BASE_Y - 8):
+					if _is_starter_cave_tunnel(wx, ly, wz):
+						carved = true
+					else:
+						var cy0 := ly >> 1
+						var fy_t := float(ly & 1) * 0.5
+						var i000 := cy0 * 81 + cz0 * 9 + cx0
+						var i100 := i000 + 1
+						var i010 := i000 + 9
+						var i110 := i010 + 1
+						var i001 := i000 + 81
+						var i101 := i001 + 1
+						var i011 := i001 + 9
+						var i111 := i011 + 1
+
+						var w1 := _trilerp(coarse_w1, i000, i100, i010, i110, i001, i101, i011, i111, fx_t, fy_t, fz_t)
+						var w2 := _trilerp(coarse_w2, i000, i100, i010, i110, i001, i101, i011, i111, fx_t, fy_t, fz_t)
+						var t_thresh := 0.145 if ly < h - 4 else 0.115
+						if absf(w1) < t_thresh and absf(w2) < t_thresh:
+							carved = true
+						elif ly >= 7 and ly <= 36 and ly < h - 6:
+							var chv := _trilerp(coarse_ch, i000, i100, i010, i110, i001, i101, i011, i111, fx_t, fy_t, fz_t)
+							if chv > 0.43:
+								carved = true
+
+				if carved:
+					# Deep subterranean glowing pools / magma lakes at bottom of lowest caves!
+					if ly <= 7:
+						macro_ids[ly * stride_y + col_off] = pid_cave_liq
+					continue
+
+				# Solid block stratum + depth-tiered scannable Star Trek mineral veins
 				var chosen := pid_rock
 				if ly == h:
 					if profile == "cybernetic_grid" and (posmod(wx, 10) == 1 or posmod(wz, 10) == 1):
@@ -461,67 +655,198 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 						chosen = pid_surf
 					else:
 						chosen = pid_sub
-				elif ly >= h - 2:
+				elif ly >= h - 3:
 					chosen = pid_sub
-				elif ly >= h - 5:
-					# Exposed cliff/shallow scannable mineral veins via fast integer hash
-					if (_fast_hash3(wx, ly, wz, pseed) % 37) == 0:
-						chosen = pid_ore
+				elif ly <= 18:
+					chosen = pid_deep
+					var oh := _fast_hash3(wx, ly, wz, pseed) % 100
+					if oh == 0 or oh == 1:
+						chosen = pid_ore_rare
+					elif oh >= 2 and oh <= 6:
+						chosen = pid_ore_deep
+				elif ly <= 38:
+					var oh := _fast_hash3(wx, ly, wz, pseed) % 100
+					if oh >= 0 and oh <= 3:
+						chosen = pid_ore_mid
+					elif oh == 4:
+						chosen = pid_ore_surface
+				else:
+					if (_fast_hash3(wx, ly, wz, pseed) % 45) == 0:
+						chosen = pid_ore_surface
+
 				macro_ids[ly * stride_y + col_off] = chosen
 
 			if h < water_level:
 				for ly in range(h + 1, water_level + 1):
 					macro_ids[ly * stride_y + col_off] = pid_liq
 
-	# 2. Place biome-distinct alien flora, rock formations, and glowing mineral outcrops
+	# 2. Carve & Furnish Procedural Underground Star Trek Dungeons / Ancient Vaults!
+	var cave_spawns: Array = []
+	var d_info := _dungeon_info_for_chunk(cc, pseed)
+	if bool(d_info.get("has", false)):
+		var fy := int(d_info["floor_y"])
+		var dh := int(d_info["height"])
+		var style := int(d_info["style_seed"])
+		_build_underground_dungeon_raw(set_cell, fy, dh, style, profile, b_arch, b_cave_liq, b_ore)
+		# Record guaranteed dungeon guardian + cave creature spawn inside the vault!
+		cave_spawns.append({
+			"pos": Vector3(float(base_x) + 8.5, float(fy + 1), float(base_z) + 5.5),
+			"is_dungeon": true,
+			"headroom": dh - 2,
+		})
+		cave_spawns.append({
+			"pos": Vector3(float(base_x) + 5.5, float(fy + 1), float(base_z) + 10.5),
+			"is_dungeon": false,
+			"headroom": dh - 2,
+		})
+
+	# 3. Decorate Carved Caves with Unique Underground Flora, Stalactites, Stalagmites & Glow Vines!
+	var dungeon_floor := int(d_info.get("floor_y", -99))
+	var dungeon_ceil := dungeon_floor + int(d_info.get("height", 0))
+	for lz in range(1, VoxelChunk.D - 1):
+		for lx in range(1, VoxelChunk.W - 1):
+			var wx := base_x + lx
+			var wz := base_z + lz
+			var h := heights[lz * VoxelChunk.W + lx]
+			var col_off := lz * VoxelChunk.W + lx
+			var max_scan := mini(h - 3, 48)
+			var ly := 8
+			while ly < max_scan:
+				var cur := macro_ids[ly * stride_y + col_off]
+				if cur == 0:
+					# Skip decorating directly inside dungeon room interior
+					if bool(d_info.get("has", false)) and lx >= 2 and lx <= 13 and lz >= 2 and lz <= 13 and ly >= dungeon_floor and ly <= dungeon_ceil:
+						ly += 1
+						continue
+					var below := macro_ids[(ly - 1) * stride_y + col_off]
+					var above := macro_ids[(ly + 1) * stride_y + col_off]
+
+					# Measure local cavern headroom above floor
+					if below > 0 and below != pid_cave_liq and below != pid_liq:
+						var headroom := 0
+						while ly + headroom < max_scan and macro_ids[(ly + headroom) * stride_y + col_off] == 0 and headroom < 10:
+							headroom += 1
+
+						var chsh := _fast_hash3(wx, ly, wz, pseed + 409) % 100
+						if headroom >= 4 and chsh < 7:
+							# Rising Stalagmite spire
+							var sh := 1 + (chsh % mini(3, headroom - 2))
+							var sp_blk := pid_deep if ly <= 20 else pid_rock
+							for sy in range(sh):
+								macro_ids[(ly + sy) * stride_y + col_off] = sp_blk
+						elif headroom >= 3 and chsh >= 10 and chsh <= 19:
+							# Glowing Bioluminescent Cave Mushroom / Flora illuminating the cavern!
+							macro_ids[ly * stride_y + col_off] = pid_cave_flora
+							if headroom >= 5 and chsh == 15 and lx >= 2 and lx <= 13 and lz >= 2 and lz <= 13:
+								# Giant underground glowing mushroom cap!
+								macro_ids[(ly + 1) * stride_y + col_off] = pid_rock
+								macro_ids[(ly + 2) * stride_y + col_off] = pid_cave_flora
+								macro_ids[(ly + 2) * stride_y + col_off + 1] = pid_cave_flora
+								macro_ids[(ly + 2) * stride_y + col_off - 1] = pid_cave_flora
+								macro_ids[(ly + 2) * stride_y + col_off + VoxelChunk.W] = pid_cave_flora
+								macro_ids[(ly + 2) * stride_y + col_off - VoxelChunk.W] = pid_cave_flora
+						elif headroom >= 2 and (chsh == 44 or chsh == 45):
+							# Protruding glowing deep crystal shard cluster
+							macro_ids[ly * stride_y + col_off] = pid_ore_deep if ly <= 24 else pid_ore_surface
+						elif headroom >= 3 and cave_spawns.size() < 2 and chsh == 77:
+							# Record verified cave creature spawn pocket!
+							cave_spawns.append({
+								"pos": Vector3(float(wx) + 0.5, float(ly), float(wz) + 0.5),
+								"is_dungeon": false,
+								"headroom": headroom,
+							})
+
+					# Ceiling stalactites & hanging bioluminescent spore vines!
+					if above > 0 and above != pid_cave_liq and above != pid_liq:
+						var drop := 0
+						while ly - drop > 8 and macro_ids[(ly - drop) * stride_y + col_off] == 0 and drop < 7:
+							drop += 1
+						var vhsh := _fast_hash3(wx, ly, wz, pseed + 823) % 100
+						if drop >= 4 and vhsh < 8:
+							# Hanging tapered stone/crystal stalactite
+							var slen := 1 + (vhsh % mini(3, drop - 2))
+							var st_blk := pid_deep if ly <= 22 else pid_rock
+							for sy in range(slen):
+								macro_ids[(ly - sy) * stride_y + col_off] = st_blk
+						elif drop >= 4 and vhsh >= 20 and vhsh <= 27:
+							# Glowing hanging cave vine / spore tendril!
+							var vlen := 1 + (vhsh % mini(3, drop - 2))
+							for sy in range(vlen):
+								macro_ids[(ly - sy) * stride_y + col_off] = pid_cave_flora
+				ly += 1
+
+	# 4. Place Surface Biome Flora, Landforms & Mineral Outcrops
 	for lz in range(2, VoxelChunk.D - 2):
 		for lx in range(2, VoxelChunk.W - 2):
 			var wx := base_x + lx
 			var wz := base_z + lz
 			var dx := float(wx) - 3.0
 			var dz := float(wz) - 3.0
-			if dx * dx + dz * dz < 88.0:
-				continue # Keep starter outpost clearing unobstructed
+			if dx * dx + dz * dz < 100.0:
+				continue
 
 			var h := heights[lz * VoxelChunk.W + lx]
-			var hsh := _fast_hash3(wx, h, wz, pseed + 53) % 1000
+			# Don't place surface tree floating over a carved surface cave mouth!
+			if macro_ids[h * stride_y + lz * VoxelChunk.W + lx] <= 0:
+				continue
 
+			var hsh := _fast_hash3(wx, h, wz, pseed + 53) % 1000
 			if h >= water_level:
 				if hsh < 14:
 					_place_biome_flora_raw(set_cell, profile, lx, h, lz, hsh, b_surf, b_rock, b_flora, b_arch, b_ore)
 				elif hsh >= 420 and hsh <= 425:
-					# Scannable glowing mineral crystal cluster
 					set_cell.call(lx, h + 1, lz, b_ore)
 					if hsh % 2 == 0:
 						set_cell.call(lx, h + 2, lz, b_ore)
-					if hsh == 422:
-						set_cell.call(lx + 1, h + 1, lz, b_ore)
 				elif hsh >= 700 and hsh <= 708:
-					# Small biome ground detail (boulder / shrub / crystal shard)
 					var detail_blk := b_flora if (hsh % 2 == 0) else b_rock
 					set_cell.call(lx, h + 1, lz, detail_blk)
 			elif profile == "tropical_islands" and h >= water_level - 3 and hsh < 18:
-				# Underwater coral reef pillars!
 				set_cell.call(lx, h + 1, lz, "risa_coral")
 				set_cell.call(lx, h + 2, lz, "risa_coral")
 				if hsh % 2 == 0:
 					set_cell.call(lx + 1, h + 2, lz, "risa_coral")
 
+	# 5. Precompute exact cave-aware border solidity slices & build mesh arrays off-thread!
 	var buckets: Dictionary = {}
 	if build_arrays:
-		# Compute exact neighbor column heights along the 4 edges so border faces cull off-thread!
-		var edge_px := PackedInt32Array(); edge_px.resize(VoxelChunk.D)
-		var edge_nx := PackedInt32Array(); edge_nx.resize(VoxelChunk.D)
-		var edge_pz := PackedInt32Array(); edge_pz.resize(VoxelChunk.W)
-		var edge_nz := PackedInt32Array(); edge_nz.resize(VoxelChunk.W)
-		for i in range(VoxelChunk.D):
-			edge_px[i] = maxi(_sample_terrain_height(base_x + VoxelChunk.W, base_z + i, nh, nd, profile), water_level)
-			edge_nx[i] = maxi(_sample_terrain_height(base_x - 1, base_z + i, nh, nd, profile), water_level)
-		for i in range(VoxelChunk.W):
-			edge_pz[i] = maxi(_sample_terrain_height(base_x + i, base_z + VoxelChunk.D, nh, nd, profile), water_level)
-			edge_nz[i] = maxi(_sample_terrain_height(base_x + i, base_z - 1, nh, nd, profile), water_level)
+		var border_px := PackedByteArray(); border_px.resize(VoxelChunk.H * VoxelChunk.D)
+		var border_nx := PackedByteArray(); border_nx.resize(VoxelChunk.H * VoxelChunk.D)
+		var border_pz := PackedByteArray(); border_pz.resize(VoxelChunk.H * VoxelChunk.W)
+		var border_nz := PackedByteArray(); border_nz.resize(VoxelChunk.H * VoxelChunk.W)
 
-		buckets = VoxelChunk.build_macro_arrays_pure(macro_ids, palette, edge_px, edge_nx, edge_pz, edge_nz)
+		for i in range(VoxelChunk.D):
+			var h_px := _sample_terrain_height(base_x + VoxelChunk.W, base_z + i, nh, nd, profile)
+			var h_nx := _sample_terrain_height(base_x - 1, base_z + i, nh, nd, profile)
+			var top_px := maxi(h_px, water_level)
+			var top_nx := maxi(h_nx, water_level)
+			for y in range(top_px + 1):
+				var solid := y <= water_level or not _is_cave_carved_at(base_x + VoxelChunk.W, y, base_z + i, h_px, nw1, nw2, nch)
+				if solid and (y <= h_px or y <= water_level):
+					border_px[y * VoxelChunk.D + i] = 1
+			for y in range(top_nx + 1):
+				var solid := y <= water_level or not _is_cave_carved_at(base_x - 1, y, base_z + i, h_nx, nw1, nw2, nch)
+				if solid and (y <= h_nx or y <= water_level):
+					border_nx[y * VoxelChunk.D + i] = 1
+
+		for i in range(VoxelChunk.W):
+			var h_pz := _sample_terrain_height(base_x + i, base_z + VoxelChunk.D, nh, nd, profile)
+			var h_nz := _sample_terrain_height(base_x + i, base_z - 1, nh, nd, profile)
+			var top_pz := maxi(h_pz, water_level)
+			var top_nz := maxi(h_nz, water_level)
+			for y in range(top_pz + 1):
+				var solid := y <= water_level or not _is_cave_carved_at(base_x + i, y, base_z + VoxelChunk.D, h_pz, nw1, nw2, nch)
+				if solid and (y <= h_pz or y <= water_level):
+					border_pz[y * VoxelChunk.W + i] = 1
+			for y in range(top_nz + 1):
+				var solid := y <= water_level or not _is_cave_carved_at(base_x + i, y, base_z - 1, h_nz, nw1, nw2, nch)
+				if solid and (y <= h_nz or y <= water_level):
+					border_nz[y * VoxelChunk.W + i] = 1
+
+		buckets = VoxelChunk.build_macro_arrays_pure(
+			macro_ids, palette, int(max_y_arr[0]),
+			border_px, border_nx, border_pz, border_nz
+		)
 
 	return {
 		"cc": cc,
@@ -529,8 +854,113 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 		"macro_ids": macro_ids,
 		"palette": palette,
 		"palette_lookup": palette_lookup,
+		"max_y": int(max_y_arr[0]),
 		"buckets": buckets,
+		"cave_spawns": cave_spawns,
 	}
+
+
+static func _trilerp(arr: PackedFloat32Array, i000: int, i100: int, i010: int, i110: int, i001: int, i101: int, i011: int, i111: int, fx: float, fy: float, fz: float) -> float:
+	var c00 := lerpf(arr[i000], arr[i100], fx)
+	var c10 := lerpf(arr[i010], arr[i110], fx)
+	var c01 := lerpf(arr[i001], arr[i101], fx)
+	var c11 := lerpf(arr[i011], arr[i111], fx)
+	var c0 := lerpf(c00, c10, fz)
+	var c1 := lerpf(c01, c11, fz)
+	return lerpf(c0, c1, fy)
+
+
+static func _build_underground_dungeon_raw(
+	set_cell: Callable,
+	fy: int,
+	dh: int,
+	style: int,
+	profile: String,
+	b_arch: String,
+	b_cave_liq: String,
+	b_ore: String
+) -> void:
+	## Builds a dramatic Star Trek Underground Vault / Ancient Dungeon Chamber (12x7x12)
+	## with pillared colonnades, illuminated floor conduits, recessed archways, central
+	## scannable Artifact Pedestal, and 4 outward connector tunnels into adjacent caves!
+	var wall_blk := "tech_iconian_stone"
+	var floor_blk := "cardassia_stone"
+	var trim_blk := "bajoran_gold_filigree"
+	var light_blk := "ore_chroniton"
+	var core_blk := "tech_omega_node"
+
+	if style == 1 or profile == "cybernetic_grid":
+		# Borg Sub-Surface Regeneration Alcove Node
+		wall_blk = "borg_hull"
+		floor_blk = "sf_jefferies_grate"
+		trim_blk = "borg_hull"
+		light_blk = "borg_alcove_glow"
+		core_blk = "ore_benamite"
+	elif style == 2:
+		# Ancient Precursor / Vulcan / Bajoran Subterranean Temple Crypt
+		wall_blk = "bajoran_sandstone" if profile != "mesa_canyon" else "vulcan_stone"
+		floor_blk = "betazed_marble" if profile != "volcanic_crags" else "qonos_crag"
+		trim_blk = "bajoran_gold_filigree"
+		light_blk = b_cave_liq
+		core_blk = "ore_dilithium"
+	elif style == 3:
+		# Abandoned Deep-Crust Dilithium Mining Vault
+		wall_blk = b_arch
+		floor_blk = "sf_ds9_alloy"
+		trim_blk = "klingon_bulkhead"
+		light_blk = "sf_ceiling_light"
+		core_blk = "ore_pergium"
+
+	# 1. Construct outer shell (x=2..13, z=2..13, y=fy..fy+dh) and carve interior air
+	for ly in range(fy, fy + dh + 1):
+		for lz in range(2, 14):
+			for lx in range(2, 14):
+				var is_shell := (lx == 2 or lx == 13 or lz == 2 or lz == 13 or ly == fy or ly == fy + dh)
+				if not is_shell:
+					set_cell.call(lx, ly, lz, "")
+					continue
+				if ly == fy:
+					# Floor with glowing geometric energy conduit cross!
+					if (lx == 7 or lx == 8 or lz == 7 or lz == 8) and lx >= 4 and lx <= 11 and lz >= 4 and lz <= 11:
+						set_cell.call(lx, ly, lz, light_blk)
+					else:
+						set_cell.call(lx, ly, lz, floor_blk)
+				elif ly == fy + dh:
+					# Vaulted ceiling with recessed center skylight luminaire!
+					if lx >= 6 and lx <= 9 and lz >= 6 and lz <= 9:
+						set_cell.call(lx, ly, lz, light_blk)
+					else:
+						set_cell.call(lx, ly, lz, wall_blk)
+				else:
+					var is_band := (ly == fy + 3)
+					set_cell.call(lx, ly, lz, trim_blk if is_band else wall_blk)
+
+	# 2. Four monumental illuminated interior pillars
+	for px: int in [5, 10]:
+		for pz: int in [5, 10]:
+			for ly in range(fy + 1, fy + dh):
+				set_cell.call(px, ly, pz, light_blk if (ly == fy + 3) else trim_blk)
+
+	# 3. Central Raised Artifact Shrine & Rare Crystal Treasure Pedestal!
+	for sx in range(7, 9):
+		for sz in range(7, 9):
+			set_cell.call(sx, fy + 1, sz, trim_blk)
+	set_cell.call(7, fy + 2, 7, core_blk)
+	set_cell.call(8, fy + 2, 8, b_ore)
+
+	# 4. Carve 4 arched dungeon entryways extending to the chunk edges so caves break right into the vault!
+	for ly in range(fy + 1, fy + 5):
+		for w_off in [7, 8]:
+			for ex in [0, 1, 2, 13, 14, 15]:
+				set_cell.call(ex, ly, w_off, "")
+			for ez in [0, 1, 2, 13, 14, 15]:
+				set_cell.call(w_off, ly, ez, "")
+	# Solid floor strips under the 4 entryways
+	for w_off in [7, 8]:
+		for ex in [0, 1, 14, 15]:
+			set_cell.call(ex, fy, w_off, floor_blk)
+		for ez in [0, 1, 14, 15]:
+			set_cell.call(w_off, fy, ez, floor_blk)
 
 
 static func _place_biome_flora_raw(
@@ -550,7 +980,6 @@ static func _place_biome_flora_raw(
 		"temperate_rolling":
 			var trunk := "earth_wood" if (b_surf == "earth_grass" or b_surf == "briar_patch_grass" or b_surf == "genesis_turf") else b_arch
 			if variant % 3 == 0:
-				# Tall Conical Pine / Redwood Spire
 				var th := 5 + (variant % 3)
 				for ty in range(1, th + 1):
 					set_cell.call(lx, h + ty, lz, trunk)
@@ -564,7 +993,6 @@ static func _place_biome_flora_raw(
 				set_cell.call(lx, h + th + 1, lz, b_flora)
 				set_cell.call(lx, h + th + 2, lz, b_flora)
 			elif variant % 3 == 1:
-				# Wide Broadleaf Oak with rounded 5x5 layered canopy
 				var th := 4 + (variant % 2)
 				for ty in range(1, th + 1):
 					set_cell.call(lx, h + ty, lz, trunk)
@@ -576,7 +1004,6 @@ static func _place_biome_flora_raw(
 								continue
 							set_cell.call(lx + fx, h + fy, lz + fz, b_flora)
 			else:
-				# Lush Twin Shrub + Mossy Stone Cairn
 				set_cell.call(lx, h + 1, lz, b_rock)
 				set_cell.call(lx + 1, h + 1, lz, b_flora)
 				set_cell.call(lx - 1, h + 1, lz, b_flora)
@@ -584,7 +1011,6 @@ static func _place_biome_flora_raw(
 
 		"tropical_islands":
 			if variant % 2 == 0:
-				# Curved Leaning Tropical Palm Tree with 4-way arching fronds!
 				var dir_x := 1 if (variant % 4 == 0) else -1
 				set_cell.call(lx, h + 1, lz, "earth_wood")
 				set_cell.call(lx, h + 2, lz, "earth_wood")
@@ -599,7 +1025,6 @@ static func _place_biome_flora_raw(
 					set_cell.call(cx + arm.x * 2, top_y, lz + arm.y * 2, b_flora)
 					set_cell.call(cx + arm.x * 2, top_y - 1, lz + arm.y * 2, b_flora)
 			else:
-				# Glowing Beach Coral Fan
 				set_cell.call(lx, h + 1, lz, "risa_coral")
 				set_cell.call(lx, h + 2, lz, "risa_coral")
 				set_cell.call(lx + 1, h + 2, lz, "risa_coral")
@@ -608,7 +1033,6 @@ static func _place_biome_flora_raw(
 
 		"mesa_canyon":
 			if variant % 2 == 0:
-				# Ribbed Desert Saguaro Cactus with stepped upward side arms!
 				var ch := 4 + (variant % 3)
 				for ty in range(1, ch + 1):
 					set_cell.call(lx, h + ty, lz, b_flora)
@@ -618,7 +1042,6 @@ static func _place_biome_flora_raw(
 				set_cell.call(lx - 1, h + 3, lz, b_flora)
 				set_cell.call(lx - 1, h + 4, lz, b_flora)
 			else:
-				# Eroded Sandstone / Basalt Hoodoo Pillar (narrow waist + flat caprock)
 				set_cell.call(lx, h + 1, lz, b_rock)
 				set_cell.call(lx + 1, h + 1, lz, b_rock)
 				set_cell.call(lx, h + 2, lz, b_rock)
@@ -628,7 +1051,6 @@ static func _place_biome_flora_raw(
 						set_cell.call(lx + fx, h + 4, lz + fz, b_arch)
 
 		"glacial_ridges":
-			# Tall Jagged Crystal / Glacial Ice Spire leaning slightly with glowing ore core!
 			var sh := 5 + (variant % 3)
 			var lean := 1 if (variant % 2 == 0) else -1
 			for ty in range(1, sh + 1):
@@ -641,7 +1063,6 @@ static func _place_biome_flora_raw(
 
 		"volcanic_crags":
 			if variant % 2 == 0:
-				# Jagged Obsidian Volcanic Chimney with glowing magma/ore heart!
 				for fz in range(-1, 2):
 					for fx in range(-1, 2):
 						if absi(fx) + absi(fz) <= 1:
@@ -652,7 +1073,6 @@ static func _place_biome_flora_raw(
 				set_cell.call(lx, h + 4, lz, b_rock)
 				set_cell.call(lx, h + 5, lz, b_ore)
 			else:
-				# Sprawling Crimson Klingon Thorn-Moss Mound
 				for fz in range(-1, 2):
 					for fx in range(-1, 2):
 						set_cell.call(lx + fx, h + 1, lz + fz, b_flora)
@@ -662,7 +1082,6 @@ static func _place_biome_flora_raw(
 
 		"crystal_basin":
 			if variant % 2 == 0:
-				# Giant Curved Bioluminescent Alien Mushroom with wide glowing umbrella cap!
 				set_cell.call(lx, h + 1, lz, b_rock)
 				set_cell.call(lx, h + 2, lz, b_rock)
 				set_cell.call(lx + 1, h + 3, lz, b_rock)
@@ -675,11 +1094,9 @@ static func _place_biome_flora_raw(
 							set_cell.call(cx + fx, h + 5, lz + fz, b_flora)
 						if md <= 1:
 							set_cell.call(cx + fx, h + 6, lz + fz, b_flora)
-				# Hanging glowing spore tips
 				set_cell.call(cx + 2, h + 4, lz, b_ore)
 				set_cell.call(cx - 2, h + 4, lz, b_ore)
 			else:
-				# Singing Crystal Cluster
 				for ty in range(1, 5):
 					set_cell.call(lx, h + ty, lz, b_flora)
 				for ty in range(1, 3):
@@ -687,12 +1104,10 @@ static func _place_biome_flora_raw(
 					set_cell.call(lx - 1, h + ty, lz, b_flora)
 
 		"cybernetic_grid":
-			# Borg / Ancient Geometric Conduit Pylon with glowing energy rings & cross-arms!
 			var ph := 5 + (variant % 3)
 			for ty in range(1, ph + 1):
 				var blk := b_flora if (ty == 3 or ty == ph) else b_arch
 				set_cell.call(lx, h + ty, lz, blk)
-			# Orthogonal conduit cross-arms
 			set_cell.call(lx + 1, h + ph - 1, lz, b_arch)
 			set_cell.call(lx - 1, h + ph - 1, lz, b_arch)
 			set_cell.call(lx, h + ph - 1, lz + 1, b_arch)
@@ -700,7 +1115,6 @@ static func _place_biome_flora_raw(
 			set_cell.call(lx + 1, h + ph, lz, b_ore)
 
 		"organic_ocean":
-			# Sweeping Curved Bio-Arch Rib curving 5 blocks high!
 			set_cell.call(lx - 2, h + 1, lz, b_arch)
 			set_cell.call(lx - 2, h + 2, lz, b_arch)
 			set_cell.call(lx - 1, h + 3, lz, b_arch)
@@ -719,20 +1133,22 @@ func _commit_chunk_payload(payload: Dictionary, apply_mesh: bool = true) -> void
 	ch.macro_ids = payload["macro_ids"]
 	ch.palette = payload["palette"]
 	ch.palette_lookup = payload["palette_lookup"]
+	ch.max_y = int(payload.get("max_y", SURFACE_BASE_Y + 10))
 	add_child(ch)
 	chunks[cc] = ch
 	if apply_mesh:
 		ch.apply_precomputed_arrays(payload["buckets"])
+		_spawn_cave_creatures_list(payload.get("cave_spawns", []))
 
 
 func _build_starter_outpost() -> void:
-	## Places a cozy Starfleet Transporter Pad & Outpost Arch built from real 1/8 carved patterns!
-	var y := 11
+	## Places a cozy Starfleet Transporter Pad & Outpost Arch at SURFACE_BASE_Y (y = 54)
+	## plus a glowing Starfleet Survey Beacon marking the nearby natural cave descent to the East!
+	var y := SURFACE_BASE_Y
 	_spawn_y = float(y + 1)
 	var pal: Dictionary = current_planet.get("block_palette", {})
 	var trim_blk := String(pal.get("architecture", "sf_tng_hull"))
 
-	# 7x7 raised outpost deck
 	for dz in range(0, 7):
 		for dx in range(0, 7):
 			var is_edge := (dx == 0 or dx == 6 or dz == 0 or dz == 6)
@@ -750,6 +1166,62 @@ func _build_starter_outpost() -> void:
 	for ax in range(1, 6):
 		set_carved_pattern(Vector3i(ax, y + 3, 3), "ceiling_beam_lit", "sf_voy_corridor", "sf_ceiling_light", 0, false)
 
+	# Glowing Starfleet Survey Beacon Pillar at the lip of the nearby natural cave entrance!
+	var cave_lip_y := _terrain_height(10, 5)
+	set_macro_block(Vector3i(10, cave_lip_y + 1, 5), "sf_voy_hull", false)
+	set_macro_block(Vector3i(10, cave_lip_y + 2, 5), "sf_lcars_amber", false)
+	set_macro_block(Vector3i(10, cave_lip_y + 3, 5), "sf_ceiling_light", false)
+
+
+func _spawn_cave_creatures_list(spawn_list: Array) -> void:
+	if spawn_list.is_empty() or _cave_creatures.size() >= MAX_CAVE_CREATURES:
+		return
+
+	var cave_pool_ids: Array[String] = [
+		"glow_mycelite", "crystal_crawler", "cavern_glider", "obsidian_wyrm",
+		"spore_jelly", "horta_mother", "ceti_eel", "regulan_bloodworm",
+		"denebian_slime_devil", "pah_wraith_spark", "borg_spider_drone", "ocampa_glowmoth"
+	]
+	var dungeon_pool_ids: Array[String] = ["iconian_sentinel", "borg_spider_drone", "crystal_crawler", "pah_wraith_spark"]
+
+	for sp in spawn_list:
+		if _cave_creatures.size() >= MAX_CAVE_CREATURES:
+			break
+		var pos: Vector3 = sp["pos"]
+		var is_dungeon: bool = bool(sp.get("is_dungeon", false))
+		var headroom: int = int(sp.get("headroom", 3))
+		var pick_hash := absi(hash(Vector3i(int(pos.x), int(pos.y), int(pos.z))))
+
+		var chosen_id := ""
+		if is_dungeon:
+			chosen_id = dungeon_pool_ids[pick_hash % dungeon_pool_ids.size()]
+		elif headroom >= 5 and (pick_hash % 3 == 0):
+			chosen_id = "cavern_glider" if (pick_hash % 2 == 0) else "spore_jelly"
+		else:
+			chosen_id = cave_pool_ids[pick_hash % cave_pool_ids.size()]
+
+		var cdef: Dictionary = AssetCatalog.creatures_by_id.get(chosen_id, AssetCatalog.creatures[0])
+		var loco := String(cdef.get("locomotion", "walk"))
+		var is_aerial := (loco == "fly" or loco == "hover" or loco == "float" or loco == "glide")
+		var hover_alt := clampf(float(headroom) * 0.45, 1.2, 2.8) if is_aerial else 0.0
+
+		var node := VoxelCreatureBuilder.new()
+		_entities_root.add_child(node)
+		node.build_creature(cdef)
+		node.position = Vector3(pos.x, pos.y + hover_alt, pos.z)
+		_cave_creatures.append({
+			"node": node,
+			"home": pos,
+			"base_y": pos.y,
+			"angle": float(pick_hash % 628) * 0.01,
+			"speed": 0.75 if is_aerial else 0.55,
+			"turn_t": 2.2,
+			"loco": loco,
+			"is_aerial": is_aerial,
+			"hover_alt": hover_alt,
+			"anim_t": float(pick_hash % 100) * 0.06,
+		})
+
 
 func _spawn_peaceful_life() -> void:
 	var pid := String(current_planet.get("id", "earth"))
@@ -757,24 +1229,26 @@ func _spawn_peaceful_life() -> void:
 	var native_creatures: Array = []
 	var seen_ids: Dictionary = {}
 	var seen_plans: Dictionary = {}
+	var underground_only := {"glow_mycelite": true, "crystal_crawler": true, "cavern_glider": true, "obsidian_wyrm": true, "iconian_sentinel": true, "spore_jelly": true}
 
-	# 1. Always include exact canonical habitat matches for this planet first
 	for c in AssetCatalog.creatures:
+		var cid := String(c["id"])
+		if underground_only.has(cid):
+			continue
 		var habs: Array = c.get("habitat_planets", [])
 		if habs.has(pid):
 			native_creatures.append(c)
-			seen_ids[String(c["id"])] = true
+			seen_ids[cid] = true
 			seen_plans[String(c.get("body_plan", ""))] = true
 
-	# 2. Fill up to 5 genuinely distinct species (preferring varied body_plans!) so every planet feels alive & unique!
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(hash(pid)) + 42
 	var candidates: Array = []
 	for c in AssetCatalog.creatures:
-		if not seen_ids.has(String(c["id"])):
+		var cid := String(c["id"])
+		if not seen_ids.has(cid) and not underground_only.has(cid):
 			candidates.append(c)
 
-	# First pass: matching era + unseen body_plan
 	for c in candidates:
 		if native_creatures.size() >= 5:
 			break
@@ -784,7 +1258,6 @@ func _spawn_peaceful_life() -> void:
 			seen_ids[String(c["id"])] = true
 			seen_plans[bp] = true
 
-	# Second pass: deterministic offset into catalog with distinct body_plan
 	if native_creatures.size() < 5 and candidates.size() > 0:
 		var start_i := absi(hash(pid + "_fauna")) % candidates.size()
 		for step in range(candidates.size()):
@@ -798,7 +1271,7 @@ func _spawn_peaceful_life() -> void:
 				seen_ids[cid] = true
 				seen_plans[bp] = true
 
-	# Spawn 8 peaceful roaming / soaring / hopping native creatures across the 5 distinct species!
+	var wl := int(_gen_cfg.get("water_level", SURFACE_BASE_Y - 4))
 	for i in range(8):
 		var cdef: Dictionary = native_creatures[i % native_creatures.size()]
 		var loco := String(cdef.get("locomotion", "walk"))
@@ -807,7 +1280,7 @@ func _spawn_peaceful_life() -> void:
 		var rad := rng.randf_range(11.0, 27.0)
 		var wx := int(round(3.0 + cos(ang) * rad))
 		var wz := int(round(3.0 + sin(ang) * rad))
-		var gh := float(maxi(_terrain_height(wx, wz), int(_gen_cfg.get("water_level", 8))) + 1)
+		var gh := float(maxi(_terrain_height(wx, wz), wl) + 1)
 		var hover_alt := rng.randf_range(3.5, 6.8) if is_aerial else 0.0
 
 		var node := VoxelCreatureBuilder.new()
@@ -826,7 +1299,6 @@ func _spawn_peaceful_life() -> void:
 			"anim_t": rng.randf_range(0.0, TAU),
 		})
 
-	# Spawn 2 friendly Outpost NPCs strolling near the transporter pad
 	for i in range(2):
 		var npc_idx: int = (absi(hash(pid)) + i * 5) % AssetCatalog.npc_presets.size()
 		var preset: Dictionary = AssetCatalog.npc_presets[npc_idx]
@@ -861,7 +1333,8 @@ func _spawn_peaceful_life() -> void:
 
 
 func _tick_peaceful_life(delta: float) -> void:
-	var wl := int(_gen_cfg.get("water_level", 8))
+	var wl := int(_gen_cfg.get("water_level", SURFACE_BASE_Y - 4))
+	# Surface wildlife
 	for entry in _creatures:
 		var n: Node3D = entry["node"]
 		var is_aerial: bool = bool(entry["is_aerial"])
@@ -899,6 +1372,43 @@ func _tick_peaceful_life(delta: float) -> void:
 			n.rotation.z = sin(at) * 0.09
 		n.rotation.y = lerp_angle(n.rotation.y, ang + PI, clampf(delta * 3.5, 0.0, 1.0))
 
+	# Underground cave & dungeon wildlife (stays safely inside open cave/vault pockets!)
+	for entry in _cave_creatures:
+		var n: Node3D = entry["node"]
+		var is_aerial: bool = bool(entry["is_aerial"])
+		entry["anim_t"] = float(entry["anim_t"]) + delta * 4.5
+		var at: float = float(entry["anim_t"])
+		entry["turn_t"] = float(entry["turn_t"]) - delta
+		if float(entry["turn_t"]) <= 0.0:
+			entry["turn_t"] = randf_range(1.6, 3.6)
+			var to_home: Vector3 = (entry["home"] as Vector3) - n.position
+			to_home.y = 0.0
+			if to_home.length() > 3.2:
+				entry["angle"] = atan2(to_home.x, to_home.z)
+			else:
+				entry["angle"] = float(entry["angle"]) + randf_range(-1.4, 1.4)
+
+		var ang: float = entry["angle"]
+		var spd: float = entry["speed"]
+		var nx := n.position.x + sin(ang) * spd * delta
+		var nz := n.position.z + cos(ang) * spd * delta
+		var by := int(round(float(entry["base_y"])))
+		# Only step into open air cells so subterranean fauna never clips into cave walls!
+		if not is_macro_opaque(int(floor(nx)), by + (1 if is_aerial else 0), int(floor(nz))):
+			n.position.x = nx
+			n.position.z = nz
+		else:
+			entry["angle"] = ang + PI * 0.75
+
+		if is_aerial:
+			n.position.y = float(entry["base_y"]) + float(entry["hover_alt"]) + sin(at * 0.65) * 0.35
+			n.rotation.z = sin(at * 0.7) * 0.12
+		else:
+			n.position.y = float(entry["base_y"]) + absf(sin(at)) * 0.05
+			n.rotation.z = sin(at) * 0.08
+		n.rotation.y = lerp_angle(n.rotation.y, ang + PI, clampf(delta * 4.0, 0.0, 1.0))
+
+	# Outpost NPCs with real walk animations
 	for npc in _npcs:
 		npc["phase"] = float(npc["phase"]) + delta * 0.55
 		var ph: float = npc["phase"]

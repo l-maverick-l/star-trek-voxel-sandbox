@@ -2,6 +2,16 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.3.0 — 2026-12-29 (128-Block Height & Depth, 3D Caves, Star Trek Underground Dungeons & Cave Fauna)
+### World Height, Caves & Dungeons
+- **128-Block Vertical World Height (`16×128×16` Chunks):** Expanded world height 4× (54m deep underground to bedrock + 73m vertical build sky above the starter outpost), with active-height bounds (`max_y`) and fast 2×2×2 coarse trilinear cave sampling on worker threads so streaming stays smooth and cave walls stitch seamlessly across chunk borders. Raised the celestial cloud deck to `y = 148–198` above the new build ceiling.
+- **3D Winding Cave Networks & Subterranean Flora:** Generated interconnected spaghetti tunnels, grand vaulted caverns, deep subterranean glowing pools/magma lakes, depth-tiered ore veins (tritanium/duranium → pergium/latinum → dilithium/chroniton/benamite), hanging stalactites, rising stalagmites, giant glowing bioluminescent cave mushrooms, and draping glowing spore vines. Added a scenic beacon-marked cave entrance just East of every planet's starter outpost leading down into a nearby underground vault.
+- **Procedural Star Trek Underground Dungeons:** Added 4 themed multi-entrance subterranean vault designs (*Iconian Gateway Vault*, *Borg Sub-Surface Regeneration Node*, *Ancient Precursor Temple Crypt*, and *Abandoned Deep-Crust Mining Vault*) featuring pillared halls, glowing floor conduits, recessed ceiling luminaires, and central rare-artifact pedestals.
+
+### Subterranean Wildlife & Cave Exploration Tools
+- **6 New Unique Subterranean Cave & Dungeon Creatures (58 Total Unique Species):** Added bespoke, 100%-connected voxel models for *Mak'ala Cave Mycelite*, *Dilithium Crystal Mite*, *Subterranean Echo-Ray*, *Deep-Crust Magma Wyrm*, *Ancient Iconian Vault Sentinel*, and *Cavern Spore Lantern*, spawning dynamically inside real underground caves & vaults alongside canonical cave species (*Janus VI Horta*, *Ceti Eel*, *Borg Maintenance Spider*, *Ocampa Glowmoth*).
+- **Starfleet Wrist-Beacon Headlamp (`L`) & Stratum Depth HUD:** Added a toggleable shadow-casting Forward+ headlamp + soft cave fill light (`L`) and live LCARS stratum altitude telemetry (`HIGH SKY` / `SURFACE` / `CAVERNS` / `DEEP ABYSS`).
+
 ## v0.2.0 — 2026-12-29 (Playtest Polish: Threaded Chunks, Biome Flora/Fauna, Animations, Blue Ghosts & Digging Tools)
 ### Performance & Engine
 - **Background-Threaded Chunk Streaming:** Moved procedural terrain generation and chunk face-culling into Godot's `WorkerThreadPool` using fast direct `PackedVector3Array` / `PackedVector2Array` buffers (replacing slow main-thread `SurfaceTool` loops and removing expensive underground 3D noise calls). Commits at most one streamed chunk per frame so sprinting across worlds stays smooth while player edits stay instant.

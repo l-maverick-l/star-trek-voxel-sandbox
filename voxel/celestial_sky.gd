@@ -311,10 +311,10 @@ func build_for_planet(planet_def: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
 
-	# 1. Multi-layered drifting atmospheric clouds floating ABOVE the world (y=75..125)
+	# 1. Multi-layered drifting atmospheric clouds floating ABOVE the 128m build ceiling (y=148..198)
 	# and IN FRONT OF the colossal distant planets & orbital ships (dist=480..950)!
-	_add_cloud_deck(76.0, 920.0, 0.46, 0.56, 6.2, Vector2(0.011, 0.005))
-	_add_cloud_deck(118.0, 1280.0, 0.52, 0.38, 4.2, Vector2(-0.007, 0.009))
+	_add_cloud_deck(148.0, 1180.0, 0.46, 0.56, 6.2, Vector2(0.011, 0.005))
+	_add_cloud_deck(198.0, 1520.0, 0.52, 0.38, 4.2, Vector2(-0.007, 0.009))
 
 	# 2. Colossal, genuinely off-world orbital bodies & megaships (distances 450m - 950m!)
 	match pid:

@@ -927,6 +927,129 @@
       "scan_unlock_block": "tech_omega_node",
       "temperament": "enigmatic",
       "description": "Harmless shimmering subspace echo previewing your future Quantum Anomaly expansion."
+    },
+    {
+      "id": "glow_mycelite",
+      "name": "Mak'ala Cave Mycelite",
+      "era": "DS9",
+      "body_plan": "dome_crawler",
+      "locomotion": "walk",
+      "size_scale": 0.78,
+      "primary_hex": "#1e3a5f",
+      "secondary_hex": "#38bdf8",
+      "glow_hex": "#a855f7",
+      "habitat_planets": [
+        "trill",
+        "earth",
+        "ferenginar",
+        "ocampa"
+      ],
+      "scan_unlock_block": "flora_biolum_shroom",
+      "temperament": "peaceful",
+      "description": "Bioluminescent domed fungus-walker that illuminates damp limestone grottoes."
+    },
+    {
+      "id": "crystal_crawler",
+      "name": "Dilithium Crystal Mite",
+      "era": "TOS",
+      "body_plan": "crystal_cluster",
+      "locomotion": "walk",
+      "size_scale": 0.7,
+      "primary_hex": "#4c1d95",
+      "secondary_hex": "#e879f9",
+      "glow_hex": "#f5d0fe",
+      "habitat_planets": [
+        "andoria",
+        "vulcan",
+        "janus_vi",
+        "remus",
+        "rura_penthe"
+      ],
+      "scan_unlock_block": "ore_dilithium",
+      "temperament": "curious",
+      "description": "Faceted six-legged mineral feeder that clusters near deep dilithium crystal seams."
+    },
+    {
+      "id": "cavern_glider",
+      "name": "Subterranean Echo-Ray",
+      "era": "TNG",
+      "body_plan": "manta_space",
+      "locomotion": "hover",
+      "size_scale": 1.15,
+      "primary_hex": "#1e293b",
+      "secondary_hex": "#38bdf8",
+      "glow_hex": "#7dd3fc",
+      "habitat_planets": [
+        "trill",
+        "andoria",
+        "earth",
+        "bajor",
+        "risa"
+      ],
+      "scan_unlock_block": "talos_singing_plant",
+      "temperament": "shy",
+      "description": "Silent bioluminescent manta gliding through vast underground cavern ceilings."
+    },
+    {
+      "id": "obsidian_wyrm",
+      "name": "Deep-Crust Magma Wyrm",
+      "era": "TOS",
+      "body_plan": "serpent",
+      "locomotion": "slither",
+      "size_scale": 1.1,
+      "primary_hex": "#291d1c",
+      "secondary_hex": "#b91c1c",
+      "glow_hex": "#f97316",
+      "habitat_planets": [
+        "vulcan",
+        "qonos",
+        "badlands",
+        "tholia",
+        "bajor"
+      ],
+      "scan_unlock_block": "vulcan_lava",
+      "temperament": "territorial",
+      "description": "Armored basalt subterranean worm whose glowing scales pulse with geothermal heat."
+    },
+    {
+      "id": "iconian_sentinel",
+      "name": "Ancient Iconian Vault Sentinel",
+      "era": "TNG",
+      "body_plan": "floating_poly",
+      "locomotion": "hover",
+      "size_scale": 0.95,
+      "primary_hex": "#2e2a3b",
+      "secondary_hex": "#f59e0b",
+      "glow_hex": "#fbbf24",
+      "habitat_planets": [
+        "iconia",
+        "sha_ka_ree",
+        "borg_unicomplex",
+        "voth_city_ship"
+      ],
+      "scan_unlock_block": "tech_iconian_stone",
+      "temperament": "enigmatic",
+      "description": "Silent geometric custodian patrolling ancient subterranean Iconian and precursor vaults."
+    },
+    {
+      "id": "spore_jelly",
+      "name": "Cavern Spore Lantern",
+      "era": "VOY",
+      "body_plan": "jelly_orb",
+      "locomotion": "hover",
+      "size_scale": 0.85,
+      "primary_hex": "#0f4c5c",
+      "secondary_hex": "#22d3ee",
+      "glow_hex": "#67e8f9",
+      "habitat_planets": [
+        "trill",
+        "fluidic_space",
+        "founders_homeworld",
+        "genesis_planet"
+      ],
+      "scan_unlock_block": "trill_pool",
+      "temperament": "friendly",
+      "description": "Gentle translucent medusa drifting lazily above glowing underground pools."
     }
   ]
 }

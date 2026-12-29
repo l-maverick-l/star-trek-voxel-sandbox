@@ -496,6 +496,79 @@ func build_creature(cdef: Dictionary) -> void:
 					var p := Vector3(cos(a) * 0.66, 0.74 + sin(a) * 0.66, 0) if ring == 0 else Vector3(cos(a) * 0.54, 0.74, sin(a) * 0.54)
 					_box(Vector3(0.10, 0.10, 0.10), p, m1 if ring == 0 else m2)
 
+		# --- SUBTERRANEAN CAVE & ANCIENT DUNGEON FAUNA ---
+		"glow_mycelite":
+			# Bioluminescent domed mushroom walker with 4 root-legs & under-cap spore lamps!
+			_box(Vector3(0.32, 0.44, 0.32), Vector3(0, 0.38, 0), m1)
+			_box(Vector3(0.92, 0.22, 0.92), Vector3(0, 0.66, 0), m2)
+			_box(Vector3(0.66, 0.18, 0.66), Vector3(0, 0.84, 0), m_glow)
+			_box(Vector3(0.34, 0.12, 0.34), Vector3(0, 0.96, 0), m2)
+			for i in range(4):
+				var a: float = i * PI * 0.5 + 0.4
+				_connect_limb(Vector3(cos(a) * 0.12, 0.24, sin(a) * 0.12), Vector3(cos(a) * 0.38, 0.04, sin(a) * 0.38), 0.11, 0.11, m1)
+				_box(Vector3(0.10, 0.16, 0.10), Vector3(cos(a) * 0.34, 0.52, sin(a) * 0.34), m_glow)
+			for sx: float in [-0.08, 0.08]:
+				_box(Vector3(0.06, 0.06, 0.06), Vector3(sx, 0.42, -0.17), m_eye)
+
+		"crystal_crawler":
+			# Faceted 6-legged dilithium crystal cluster mite with mandibles!
+			_box(Vector3(0.46, 0.26, 0.58), Vector3(0, 0.26, 0), m1)
+			for i in range(5):
+				var a: float = i * TAU / 5.0
+				_connect_limb(Vector3(cos(a) * 0.10, 0.32, sin(a) * 0.12), Vector3(cos(a) * 0.28, 0.72 + (i % 2) * 0.16, sin(a) * 0.28), 0.12, 0.12, m_glow)
+			for sx: float in [-1.0, 1.0]:
+				for i in range(3):
+					var z: float = -0.20 + i * 0.20
+					_connect_limb(Vector3(sx * 0.20, 0.22, z), Vector3(sx * 0.50, 0.04, z), 0.08, 0.08, m2)
+				_connect_limb(Vector3(sx * 0.12, 0.24, -0.26), Vector3(sx * 0.16, 0.22, -0.48), 0.07, 0.07, m_glow)
+
+		"cavern_glider":
+			# Wide bioluminescent cavern echo-ray with ribbed wings & whip tail!
+			_box(Vector3(0.42, 0.18, 0.76), Vector3(0, 0.52, 0), m1)
+			_box(Vector3(0.18, 0.14, 0.54), Vector3(0, 0.62, 0.04), m_glow)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.18, 0.52, -0.08), Vector3(sx * 0.88, 0.58, 0.08), 0.54, 0.07, m1)
+				_connect_limb(Vector3(sx * 0.82, 0.58, 0.08), Vector3(sx * 1.24, 0.54, 0.26), 0.28, 0.05, m_glow)
+				_box(Vector3(0.07, 0.07, 0.07), Vector3(sx * 0.14, 0.56, -0.38), m_eye)
+			_connect_limb(Vector3(0, 0.50, 0.34), Vector3(0, 0.44, 1.08), 0.07, 0.07, m2)
+
+		"obsidian_wyrm":
+			# Armored basalt & glowing magma-ring subterranean wyrm with horned drill head!
+			_box(Vector3(0.42, 0.36, 0.44), Vector3(0, 0.26, -0.78), m1)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.16, 0.34, -0.82), Vector3(sx * 0.30, 0.50, -0.62), 0.09, 0.09, m_glow)
+				_box(Vector3(0.08, 0.10, 0.18), Vector3(sx * 0.14, 0.20, -1.04), m_glow)
+			for i in range(7):
+				var z: float = -0.50 + i * 0.26
+				var sx_off: float = sin(i * 0.85) * 0.16
+				var w: float = 0.38 - i * 0.032
+				_box(Vector3(w, 0.30 - i * 0.02, 0.32), Vector3(sx_off, 0.20, z), m1 if i % 2 == 0 else m_glow)
+				_box(Vector3(0.10, 0.14, 0.14), Vector3(sx_off, 0.36 - i * 0.015, z), m2)
+
+		"iconian_sentinel":
+			# Geometric ancient Iconian vault guardian: obsidian-and-amber octa-core with 4 strutted fins!
+			_box(Vector3(0.46, 0.58, 0.46), Vector3(0, 0.68, 0), m1)
+			_box(Vector3(0.32, 0.32, 0.52), Vector3(0, 0.68, 0), m_glow)
+			_box(Vector3(0.52, 0.32, 0.32), Vector3(0, 0.68, 0), m2)
+			for i in range(4):
+				var a: float = i * PI * 0.5 + 0.785
+				var root_p := Vector3(cos(a) * 0.22, 0.68, sin(a) * 0.22)
+				var mid_p := Vector3(cos(a) * 0.56, 0.68, sin(a) * 0.56)
+				_connect_limb(root_p, mid_p, 0.08, 0.08, m2)
+				_box(Vector3(0.12, 0.54, 0.12), mid_p, m1)
+				_box(Vector3(0.14, 0.12, 0.14), mid_p + Vector3(0, 0.28, 0), m_glow)
+
+		"spore_jelly":
+			# Translucent domed cavern lantern medusa with 6 thick glowing tentacles!
+			_box(Vector3(0.68, 0.34, 0.68), Vector3(0, 0.88, 0), m1)
+			_box(Vector3(0.48, 0.22, 0.48), Vector3(0, 1.08, 0), m2)
+			_box(Vector3(0.34, 0.28, 0.34), Vector3(0, 0.82, 0), m_glow)
+			for i in range(6):
+				var a: float = i * TAU / 6.0
+				var top_p := Vector3(cos(a) * 0.26, 0.76, sin(a) * 0.26)
+				var bot_p := Vector3(cos(a) * 0.32, 0.16 + (i % 2) * 0.12, sin(a) * 0.32)
+				_connect_limb(top_p, bot_p, 0.08, 0.08, m_glow if i % 2 == 0 else m2)
+
 		_:
 			_quadruped_base(0.42, 0.34, 0.80, 0.34, m1, m2, m_eye)
 
@@ -562,8 +635,12 @@ func _pick_texture(cid: String, plan: String) -> String:
 		return "cre_whale_mottled"
 	if cid in ["bajoran_palukoo", "ceti_eel", "andorian_snow_beetle"]:
 		return "cre_carapace_shell"
-	if cid in ["chaotica_bot", "exocomp", "borg_spider_drone", "nanite_swarm"]:
+	if cid in ["chaotica_bot", "exocomp", "borg_spider_drone", "nanite_swarm", "iconian_sentinel"]:
 		return "cre_metal_bot"
+	if cid == "obsidian_wyrm":
+		return "skin_mineral_crust"
+	if cid == "glow_mycelite":
+		return "skin_bio_veins"
 	if cid == "baby_changeling":
 		return "skin_liquid_gold"
 	if plan == "avian":

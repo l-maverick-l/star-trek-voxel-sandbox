@@ -6,6 +6,13 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.3.0 — 128-Block Build Height & Depth, 3D Cave Networks, Star Trek Underground Dungeons & Cave Wildlife
+* **4× Deeper & Taller Worlds (128 Blocks Vertical):** Expanded chunks from 32 to **128 blocks tall**—giving you **54 blocks of deep underground strata** down to bedrock (`y = 0`) and **73+ blocks of open vertical build sky** above ground (with the drifting cloud deck raised cleanly above the 128m ceiling so tall starbases and towers never clip into clouds).
+* **Interconnected 3D Cave Networks & Cave Flora:** Explorable Minecraft-style winding spaghetti tunnels and soaring vaulted grottoes cut seamlessly across chunk boundaries, complete with **natural surface cave entrances** (including a Starfleet survey-beacon-marked cave entrance just East of your starter outpost!), **hanging stalactites**, **rising stalagmites**, **glowing bioluminescent cave mushrooms & hanging spore vines**, **subterranean magma/symbiont pools**, and **depth-tiered Star Trek mineral seams** (tritanium/duranium upper crust → pergium/latinum mid-caverns → rare dilithium, chroniton & benamite deep strata).
+* **Procedural Star Trek Underground Dungeons & Ancient Vaults:** Discover illuminated subterranean chambers with pillared colonnades, geometric energy floor conduits, central artifact pedestals, and 4 cave-linked entryways across **4 Star Trek vault themes**: *Iconian Subspace Ruin Vaults*, *Borg Sub-Surface Regeneration Nodes*, *Ancient Precursor Temple Crypts*, and *Abandoned Deep-Crust Dilithium Mining Outposts*.
+* **6 Brand-New Unique Subterranean Creatures (58 Total Species):** Caves and underground vaults are now inhabited by dedicated glowing cave & dungeon wildlife—**Mak'ala Cave Mycelite**, **Dilithium Crystal Mite**, **Subterranean Echo-Ray**, **Deep-Crust Magma Wyrm**, **Ancient Iconian Vault Sentinel**, and **Cavern Spore Lantern**—alongside canonical underground species like the *Janus VI Horta*, *Ceti Eel*, and *Borg Maintenance Spider*.
+* **Starfleet Wrist-Beacon Headlamp (`L`) & Depth HUD:** Press **`L`** anytime to toggle your personal Forward+ shadow-casting Starfleet Headlamp & cave fill glow, and track your live elevation zone (`HIGH SKY` / `SURFACE` / `CAVERNS` / `DEEP ABYSS`) in the LCARS top bar.
+
 ### v0.2.0 — Stutter-Free Threaded Chunks, Biome Variety, Animated Characters, Blue Ghost Previews & Tactile Digging Tools
 * **Zero-Stutter Background Chunk Streaming:** Terrain generation and fast direct-array voxel meshing now run off the main thread via Godot's `WorkerThreadPool` (committing at most one chunk per frame while keeping player edits instant), eliminating chunk-load lag even while sprinting.
 * **Distinct Planetary Terrains, Alien Flora & Multi-Species Wildlife:** Every planet now generates one of **8 distinct terrain shapes** (rolling hills, flat-top mesas & canyons, sharp volcanic crags, sculpted glacial ridges, tropical coral atolls, geometric Borg/ancient tech grids, undulating organic oceans, and terraced crystal basins), **8 unique alien flora & landform suites** (conical pines, broadleaf oaks, curved leaning palms, coral fans, saguaro cacti, eroded hoodoos, jagged crystal spires, volcanic chimneys, giant glowing mushrooms, Borg conduit pylons, and sweeping bio-arches), and **5 distinct native creature species** per world (including soaring aerial creatures, hoppers, and animated ground wanderers).
@@ -30,6 +37,7 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 | :--- | :--- |
 | `WASD` / `Shift` / `Space` | Move / Sprint / Jump (adapts to each planet's gravity) |
 | `F` | Toggle Jetpack Hover (`Space` Up / `Ctrl` Down) |
+| `L` | Toggle Starfleet Wrist-Beacon Headlamp (for caves & dungeons) |
 | `V` | Toggle 1st-Person / 3rd-Person (shows your custom character) |
 | `1` / `2` / `3` | Switch Tool Mode: **Full Block** / **1/8 Carved Stamp** / **Live 1/8 Chisel** |
 | `Hold Left-Click` / `Right-Click` | Excavate/Dig or Carve 1/8 Voxel / Place Block or Pattern (Blue Ghost) |

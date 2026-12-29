@@ -1,11 +1,12 @@
 class_name VoxelChunk
 extends StaticBody3D
-## 16x32x16 Voxel Column Chunk supporting both 1m PBR macro blocks
-## and 1/8 (8x8x8) carved/chiseled micro-voxel blocks with exact trimesh collision.
-## Uses fast direct PackedVector3Array/PackedVector2Array meshing (thread-safe pure builder).
+## 16x128x16 Voxel Column Chunk supporting deep underground cave/dungeon strata (y=0..48),
+## rich surface biomes (y=48..76), and 70+ blocks of open vertical build height (up to y=127).
+## Supports both 1m PBR macro blocks and 1/8 (8x8x8) carved/chiseled micro-voxel blocks
+## using fast thread-safe direct PackedVector3Array meshing with active-height bounds.
 
 const W := 16
-const H := 32
+const H := 128
 const D := 16
 
 var chunk_coord: Vector2i = Vector2i.ZERO
@@ -13,6 +14,7 @@ var macro_ids: PackedInt32Array = PackedInt32Array() # 0=air, >0=palette index+1
 var palette: Array[String] = []
 var palette_lookup: Dictionary = {}
 var micro_cells: Dictionary = {} # Vector3i(lx,ly,lz) -> {primary, accent, orientation, grid: PackedByteArray}
+var max_y: int = 0
 var is_dirty: bool = false
 var is_urgent_dirty: bool = false
 
@@ -49,8 +51,6 @@ const _QUADS := [
 const _UVS: Array[Vector2] = [
 	Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1),
 ]
-
-const _TRI_ORDER: Array[int] = [0, 2, 1, 0, 3, 2]
 
 
 func _init() -> void:
@@ -97,7 +97,10 @@ func set_macro(lx: int, ly: int, lz: int, block_id: String, urgent: bool = false
 	var k := Vector3i(lx, ly, lz)
 	if micro_cells.has(k):
 		micro_cells.erase(k)
-	macro_ids[_idx(lx, ly, lz)] = _get_or_add_palette(block_id)
+	var pid := _get_or_add_palette(block_id)
+	macro_ids[_idx(lx, ly, lz)] = pid
+	if pid > 0 and ly > max_y:
+		max_y = ly
 	is_dirty = true
 	if urgent:
 		is_urgent_dirty = true
@@ -144,6 +147,8 @@ func set_micro_cell(lx: int, ly: int, lz: int, primary: String, accent: String, 
 		"orientation": orientation,
 		"grid": grid,
 	}
+	if ly > max_y:
+		max_y = ly
 	is_dirty = true
 	if urgent:
 		is_urgent_dirty = true
@@ -168,13 +173,15 @@ func ensure_micro_from_block(lx: int, ly: int, lz: int, fallback_mat: String) ->
 static func build_macro_arrays_pure(
 	p_macro_ids: PackedInt32Array,
 	p_palette: Array[String],
-	edge_px: PackedInt32Array,
-	edge_nx: PackedInt32Array,
-	edge_pz: PackedInt32Array,
-	edge_nz: PackedInt32Array
+	p_max_y: int,
+	border_px: PackedByteArray,
+	border_nx: PackedByteArray,
+	border_pz: PackedByteArray,
+	border_nz: PackedByteArray
 ) -> Dictionary:
 	## 100% thread-safe pure-data mesher for 1m macro blocks using PackedVector3Array.
-	## edge_* arrays hold neighbor column top solid heights (size 16) so border underground faces cull off-thread!
+	## border_* arrays (size H*16) store exact cave-aware solidity of the adjacent column so
+	## underground caves crossing chunk boundaries render completely seamlessly with zero gaps!
 	var opaque_flags := PackedByteArray()
 	opaque_flags.resize(p_palette.size() + 1)
 	opaque_flags[0] = 0
@@ -183,15 +190,65 @@ static func build_macro_arrays_pure(
 
 	var buckets: Dictionary = {} # block_id -> [verts, norms, uvs]
 	var stride_y := W * D
+	var y_limit := mini(p_max_y + 1, H)
+	var has_bpx := border_px.size() == H * D
+	var has_bnx := border_nx.size() == H * D
+	var has_bpz := border_pz.size() == H * W
+	var has_bnz := border_nz.size() == H * W
 
-	for y in range(H):
+	for y in range(y_limit):
 		var row_y := y * stride_y
+		var by_off := y * D
+		var bwx_off := y * W
 		for z in range(D):
 			var row_yz := row_y + z * W
 			for x in range(W):
 				var raw := p_macro_ids[row_yz + x]
 				if raw <= 0:
 					continue
+
+				# Fast interior-occlusion short-circuit (skips 6-direction allocation for completely buried rock!)
+				var occ_px := false
+				if x + 1 < W:
+					var nr := p_macro_ids[row_yz + x + 1]
+					occ_px = nr > 0 and opaque_flags[nr] == 1
+				elif has_bpx:
+					occ_px = border_px[by_off + z] == 1
+
+				var occ_nx := false
+				if x - 1 >= 0:
+					var nr := p_macro_ids[row_yz + x - 1]
+					occ_nx = nr > 0 and opaque_flags[nr] == 1
+				elif has_bnx:
+					occ_nx = border_nx[by_off + z] == 1
+
+				var occ_py := false
+				if y + 1 < H:
+					var nr := p_macro_ids[row_yz + stride_y + x]
+					occ_py = nr > 0 and opaque_flags[nr] == 1
+
+				var occ_ny := true
+				if y - 1 >= 0:
+					var nr := p_macro_ids[row_yz - stride_y + x]
+					occ_ny = nr > 0 and opaque_flags[nr] == 1
+
+				var occ_pz := false
+				if z + 1 < D:
+					var nr := p_macro_ids[row_yz + W + x]
+					occ_pz = nr > 0 and opaque_flags[nr] == 1
+				elif has_bpz:
+					occ_pz = border_pz[bwx_off + x] == 1
+
+				var occ_nz := false
+				if z - 1 >= 0:
+					var nr := p_macro_ids[row_yz - W + x]
+					occ_nz = nr > 0 and opaque_flags[nr] == 1
+				elif has_bnz:
+					occ_nz = border_nz[bwx_off + x] == 1
+
+				if occ_px and occ_nx and occ_py and occ_ny and occ_pz and occ_nz:
+					continue
+
 				var bid: String = p_palette[raw - 1]
 				var bucket: Array
 				if buckets.has(bid):
@@ -207,63 +264,12 @@ static func build_macro_arrays_pure(
 				var py := float(y)
 				var pz := float(z)
 
-				# +X (fi = 0)
-				var occ_px := false
-				if x + 1 < W:
-					var nr := p_macro_ids[row_yz + x + 1]
-					occ_px = nr > 0 and opaque_flags[nr] == 1
-				elif edge_px.size() == D:
-					occ_px = y <= edge_px[z]
-				if not occ_px:
-					_append_quad_fast(verts, norms, uvs, px, py, pz, 0)
-
-				# -X (fi = 1)
-				var occ_nx := false
-				if x - 1 >= 0:
-					var nr := p_macro_ids[row_yz + x - 1]
-					occ_nx = nr > 0 and opaque_flags[nr] == 1
-				elif edge_nx.size() == D:
-					occ_nx = y <= edge_nx[z]
-				if not occ_nx:
-					_append_quad_fast(verts, norms, uvs, px, py, pz, 1)
-
-				# +Y (fi = 2)
-				var occ_py := false
-				if y + 1 < H:
-					var nr := p_macro_ids[row_yz + stride_y + x]
-					occ_py = nr > 0 and opaque_flags[nr] == 1
-				if not occ_py:
-					_append_quad_fast(verts, norms, uvs, px, py, pz, 2)
-
-				# -Y (fi = 3)
-				var occ_ny := false
-				if y - 1 >= 0:
-					var nr := p_macro_ids[row_yz - stride_y + x]
-					occ_ny = nr > 0 and opaque_flags[nr] == 1
-				else:
-					occ_ny = true # Never render bottom of bedrock world
-				if not occ_ny:
-					_append_quad_fast(verts, norms, uvs, px, py, pz, 3)
-
-				# +Z (fi = 4)
-				var occ_pz := false
-				if z + 1 < D:
-					var nr := p_macro_ids[row_yz + W + x]
-					occ_pz = nr > 0 and opaque_flags[nr] == 1
-				elif edge_pz.size() == W:
-					occ_pz = y <= edge_pz[x]
-				if not occ_pz:
-					_append_quad_fast(verts, norms, uvs, px, py, pz, 4)
-
-				# -Z (fi = 5)
-				var occ_nz := false
-				if z - 1 >= 0:
-					var nr := p_macro_ids[row_yz - W + x]
-					occ_nz = nr > 0 and opaque_flags[nr] == 1
-				elif edge_nz.size() == W:
-					occ_nz = y <= edge_nz[x]
-				if not occ_nz:
-					_append_quad_fast(verts, norms, uvs, px, py, pz, 5)
+				if not occ_px: _append_quad_fast(verts, norms, uvs, px, py, pz, 0)
+				if not occ_nx: _append_quad_fast(verts, norms, uvs, px, py, pz, 1)
+				if not occ_py: _append_quad_fast(verts, norms, uvs, px, py, pz, 2)
+				if not occ_ny: _append_quad_fast(verts, norms, uvs, px, py, pz, 3)
+				if not occ_pz: _append_quad_fast(verts, norms, uvs, px, py, pz, 4)
+				if not occ_nz: _append_quad_fast(verts, norms, uvs, px, py, pz, 5)
 
 	return buckets
 
@@ -342,9 +348,10 @@ func rebuild_mesh(world: Node) -> void:
 	var base_wx := chunk_coord.x * W
 	var base_wz := chunk_coord.y * D
 	var stride_y := W * D
+	var y_limit := mini(max_y + 1, H)
 
 	# 1. Fast direct-array face-culled 1m macro voxels
-	for y in range(H):
+	for y in range(y_limit):
 		var row_y := y * stride_y
 		for z in range(D):
 			var row_yz := row_y + z * W
@@ -352,6 +359,48 @@ func rebuild_mesh(world: Node) -> void:
 				var raw := macro_ids[row_yz + x]
 				if raw <= 0:
 					continue
+
+				var occ_px := false
+				if x + 1 < W:
+					var nr := macro_ids[row_yz + x + 1]
+					occ_px = nr > 0 and opaque_flags[nr] == 1
+				elif world != null:
+					occ_px = world.is_macro_opaque(base_wx + x + 1, y, base_wz + z)
+
+				var occ_nx := false
+				if x - 1 >= 0:
+					var nr := macro_ids[row_yz + x - 1]
+					occ_nx = nr > 0 and opaque_flags[nr] == 1
+				elif world != null:
+					occ_nx = world.is_macro_opaque(base_wx + x - 1, y, base_wz + z)
+
+				var occ_py := false
+				if y + 1 < H:
+					var nr := macro_ids[row_yz + stride_y + x]
+					occ_py = nr > 0 and opaque_flags[nr] == 1
+
+				var occ_ny := true
+				if y - 1 >= 0:
+					var nr := macro_ids[row_yz - stride_y + x]
+					occ_ny = nr > 0 and opaque_flags[nr] == 1
+
+				var occ_pz := false
+				if z + 1 < D:
+					var nr := macro_ids[row_yz + W + x]
+					occ_pz = nr > 0 and opaque_flags[nr] == 1
+				elif world != null:
+					occ_pz = world.is_macro_opaque(base_wx + x, y, base_wz + z + 1)
+
+				var occ_nz := false
+				if z - 1 >= 0:
+					var nr := macro_ids[row_yz - W + x]
+					occ_nz = nr > 0 and opaque_flags[nr] == 1
+				elif world != null:
+					occ_nz = world.is_macro_opaque(base_wx + x, y, base_wz + z - 1)
+
+				if occ_px and occ_nx and occ_py and occ_ny and occ_pz and occ_nz:
+					continue
+
 				var bid: String = palette[raw - 1]
 				var bucket: Array
 				if buckets.has(bid):
@@ -367,21 +416,12 @@ func rebuild_mesh(world: Node) -> void:
 				var py := float(y)
 				var pz := float(z)
 
-				for fi in range(6):
-					var d: Vector3i = _DIRS[fi]
-					var nx := x + d.x
-					var ny := y + d.y
-					var nz := z + d.z
-					var occ := false
-					if ny < 0:
-						occ = true
-					elif nx >= 0 and nx < W and ny < H and nz >= 0 and nz < D:
-						var nr := macro_ids[(ny * D + nz) * W + nx]
-						occ = nr > 0 and opaque_flags[nr] == 1
-					elif ny < H and world != null:
-						occ = world.is_macro_opaque(base_wx + nx, ny, base_wz + nz)
-					if not occ:
-						_append_quad_fast(verts, norms, uvs, px, py, pz, fi)
+				if not occ_px: _append_quad_fast(verts, norms, uvs, px, py, pz, 0)
+				if not occ_nx: _append_quad_fast(verts, norms, uvs, px, py, pz, 1)
+				if not occ_py: _append_quad_fast(verts, norms, uvs, px, py, pz, 2)
+				if not occ_ny: _append_quad_fast(verts, norms, uvs, px, py, pz, 3)
+				if not occ_pz: _append_quad_fast(verts, norms, uvs, px, py, pz, 4)
+				if not occ_nz: _append_quad_fast(verts, norms, uvs, px, py, pz, 5)
 
 	var mesh := ArrayMesh.new()
 	var catalog: Node = get_node_or_null("/root/AssetCatalog") if is_inside_tree() else null

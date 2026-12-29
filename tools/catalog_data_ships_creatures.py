@@ -455,4 +455,18 @@ CREATURES = [
               ["fair_haven", "earth"], "fair_haven_cobble", "friendly", "Playful holographic village dog greeting visitors by the pub."),
     _creature("quantum_anomaly_wisp", "Dormant Quantum Echo (Future Hook)", "VOY", "crystal_snowflake", "hover", 0.95, "#22d3ee", "#a855f7", "#f59e0b",
               ["unimatrix_zero", "iconia", "sha_ka_ree"], "tech_omega_node", "enigmatic", "Harmless shimmering subspace echo previewing your future Quantum Anomaly expansion."),
+
+    # --- SUBTERRANEAN CAVE & ANCIENT DUNGEON FAUNA ---
+    _creature("glow_mycelite", "Mak'ala Cave Mycelite", "DS9", "dome_crawler", "walk", 0.78, "#1e3a5f", "#38bdf8", "#a855f7",
+              ["trill", "earth", "ferenginar", "ocampa"], "flora_biolum_shroom", "peaceful", "Bioluminescent domed fungus-walker that illuminates damp limestone grottoes."),
+    _creature("crystal_crawler", "Dilithium Crystal Mite", "TOS", "crystal_cluster", "walk", 0.70, "#4c1d95", "#e879f9", "#f5d0fe",
+              ["andoria", "vulcan", "janus_vi", "remus", "rura_penthe"], "ore_dilithium", "curious", "Faceted six-legged mineral feeder that clusters near deep dilithium crystal seams."),
+    _creature("cavern_glider", "Subterranean Echo-Ray", "TNG", "manta_space", "hover", 1.15, "#1e293b", "#38bdf8", "#7dd3fc",
+              ["trill", "andoria", "earth", "bajor", "risa"], "talos_singing_plant", "shy", "Silent bioluminescent manta gliding through vast underground cavern ceilings."),
+    _creature("obsidian_wyrm", "Deep-Crust Magma Wyrm", "TOS", "serpent", "slither", 1.10, "#291d1c", "#b91c1c", "#f97316",
+              ["vulcan", "qonos", "badlands", "tholia", "bajor"], "vulcan_lava", "territorial", "Armored basalt subterranean worm whose glowing scales pulse with geothermal heat."),
+    _creature("iconian_sentinel", "Ancient Iconian Vault Sentinel", "TNG", "floating_poly", "hover", 0.95, "#2e2a3b", "#f59e0b", "#fbbf24",
+              ["iconia", "sha_ka_ree", "borg_unicomplex", "voth_city_ship"], "tech_iconian_stone", "enigmatic", "Silent geometric custodian patrolling ancient subterranean Iconian and precursor vaults."),
+    _creature("spore_jelly", "Cavern Spore Lantern", "VOY", "jelly_orb", "hover", 0.85, "#0f4c5c", "#22d3ee", "#67e8f9",
+              ["trill", "fluidic_space", "founders_homeworld", "genesis_planet"], "trill_pool", "friendly", "Gentle translucent medusa drifting lazily above glowing underground pools."),
 ]

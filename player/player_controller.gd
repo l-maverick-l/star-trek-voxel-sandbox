@@ -30,11 +30,14 @@ var stamp_mirrored: bool = false
 var chisel_mirror_x: bool = false
 var third_person: bool = false
 var jetpack_mode: bool = false
+var beacon_on: bool = false
 
 var _yaw: float = 0.0
 var _pitch: float = -0.18
 var _head: Node3D
 var _camera: Camera3D
+var _headlamp_spot: SpotLight3D
+var _headlamp_fill: OmniLight3D
 var _avatar: VoxelCharacterRig
 
 # Target highlights & BLUE ghost previews for ALL placement modes
@@ -109,6 +112,27 @@ func _ready() -> void:
 	_camera.far = 2600.0
 	_head.add_child(_camera)
 	_camera.make_current()
+
+	# Starfleet Personal Exploration Beacon / Cave Headlamp ([L] to toggle!)
+	_headlamp_spot = SpotLight3D.new()
+	_headlamp_spot.name = "StarfleetHeadlamp"
+	_headlamp_spot.light_color = Color("#e0f2fe")
+	_headlamp_spot.light_energy = 4.5
+	_headlamp_spot.spot_range = 36.0
+	_headlamp_spot.spot_angle = 48.0
+	_headlamp_spot.spot_attenuation = 1.25
+	_headlamp_spot.shadow_enabled = true
+	_headlamp_spot.visible = false
+	_head.add_child(_headlamp_spot)
+
+	_headlamp_fill = OmniLight3D.new()
+	_headlamp_fill.name = "StarfleetCaveGlow"
+	_headlamp_fill.light_color = Color("#bae6fd")
+	_headlamp_fill.light_energy = 1.35
+	_headlamp_fill.omni_range = 14.0
+	_headlamp_fill.omni_attenuation = 1.3
+	_headlamp_fill.visible = false
+	_head.add_child(_headlamp_fill)
 
 	_avatar = VoxelCharacterRig.new()
 	add_child(_avatar)
@@ -489,6 +513,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				jetpack_mode = not jetpack_mode
 				velocity.y = 0.0
 				status_message.emit("Jetpack Hover: %s (Space=Up, Ctrl=Down)" % ("ON" if jetpack_mode else "OFF"))
+			KEY_L:
+				beacon_on = not beacon_on
+				_headlamp_spot.visible = beacon_on
+				_headlamp_fill.visible = beacon_on
+				_play_sfx(_sfx_chisel, 1.25 if beacon_on else 0.85)
+				status_message.emit("Starfleet Wrist-Beacon Headlamp: %s" % ("ON" if beacon_on else "OFF"))
+				tool_state_changed.emit()
 			KEY_T:
 				if world != null:
 					world.time_of_day = fposmod(world.time_of_day + 0.125, 1.0)

@@ -51,10 +51,19 @@ func _process(delta: float) -> void:
 		var hrs := int(floor(world.time_of_day * 24.0))
 		var mins := int(floor(fmod(world.time_of_day * 24.0, 1.0) * 60.0))
 		var p := player.position
-		_hud_top.text = "LCARS // %s (%s Quadrant | %.2fg)  |  Local Time %02d:%02d  |  Pos (%.0f, %.0f, %.0f)  |  %d FPS" % [
+		var rel_y := int(round(p.y)) - VoxelWorld.SURFACE_BASE_Y
+		var stratum := "SURFACE"
+		if rel_y >= 18:
+			stratum = "HIGH SKY (+%dm)" % rel_y
+		elif rel_y <= -32:
+			stratum = "DEEP ABYSS (%dm)" % rel_y
+		elif rel_y <= -6:
+			stratum = "CAVERNS (%dm)" % rel_y
+		_hud_top.text = "LCARS // %s (%s | %.2fg)  |  %s  |  Time %02d:%02d  |  XYZ (%.0f, %.0f, %.0f)  |  %d FPS" % [
 			String(world.current_planet.get("name", "Unknown")),
 			String(world.current_planet.get("quadrant", "Alpha")),
 			world.get_gravity_g(),
+			stratum,
 			hrs, mins, p.x, p.y, p.z,
 			Engine.get_frames_per_second()
 		]
@@ -132,10 +141,11 @@ func _refresh_hud() -> void:
 		mode_str = "3: LIVE 1/8 CHISEL"
 	var blk_name := String(AssetCatalog.blocks_by_id.get(player.selected_block_id, {}).get("name", player.selected_block_id))
 	var pat_name := String(PatternBuffer.patterns_by_id.get(player.selected_pattern_id, {}).get("name", player.selected_pattern_id))
-	_hud_mode.text = "MODE: %s  |  Mat: %s  |  Pattern: %s (Ori %d/48%s)  |  Chisel Mirror: %s" % [
+	_hud_mode.text = "MODE: %s  |  Mat: %s  |  Pattern: %s (Ori %d/48%s)  |  Chisel Sym: %s  |  Beacon [L]: %s" % [
 		mode_str, blk_name, pat_name, player.get_effective_orientation(),
 		" MIR" if player.stamp_mirrored else "",
-		"ON" if player.chisel_mirror_x else "OFF"
+		"ON" if player.chisel_mirror_x else "OFF",
+		"ON" if player.beacon_on else "OFF"
 	]
 
 
@@ -246,7 +256,7 @@ func _build_hud() -> void:
 	bot_p.add_theme_stylebox_override("panel", lcars_box)
 	canvas.add_child(bot_p)
 	var bl := Label.new()
-	bl.text = "WASD: Move | Shift: Sprint | Space: Jump | F: Jetpack | V: 1st/3rd | 1/2/3: Block/Stamp/1-8 Chisel | Hold LMB: Dig/Carve | RMB: Place (Blue Ghost) | R/Shift+R: Rotate | M: Mirror | X: Chisel Sym | G: Capture 1/8 | B: Replicator | P: 57 Planets | C: Creator"
+	bl.text = "WASD: Move | Shift: Sprint | Space: Jump | F: Jetpack | L: Cave Beacon | V: 1st/3rd | 1/2/3: Block/Stamp/1-8 Chisel | Hold LMB: Dig | RMB: Place | R/M: Rotate/Mirror | X/G: Sym/Capture | B: Replicator | P: 57 Planets | C: Creator"
 	bl.add_theme_color_override("font_color", Color("#e2e8f0"))
 	bl.add_theme_font_size_override("font_size", 12)
 	bot_p.add_child(bl)

@@ -1050,6 +1050,130 @@
       "scan_unlock_block": "trill_pool",
       "temperament": "friendly",
       "description": "Gentle translucent medusa drifting lazily above glowing underground pools."
+    },
+    {
+      "id": "risa_reef_manta",
+      "name": "Risan Luminous Reef Ray",
+      "era": "TNG",
+      "body_plan": "manta_space",
+      "locomotion": "swim",
+      "size_scale": 1.2,
+      "primary_hex": "#0ea5e9",
+      "secondary_hex": "#fb7185",
+      "glow_hex": "#7dd3fc",
+      "habitat_planets": [
+        "risa",
+        "bolarus_ix",
+        "earth",
+        "luria",
+        "orion"
+      ],
+      "scan_unlock_block": "risa_coral",
+      "temperament": "friendly",
+      "description": "Graceful coral-rimmed ray gliding smoothly above sunlit tropical reefs."
+    },
+    {
+      "id": "cetacean_dolphin",
+      "name": "Starfleet Cetacean Bottlenose",
+      "era": "TNG",
+      "body_plan": "whale_aquatic",
+      "locomotion": "swim",
+      "size_scale": 1.35,
+      "primary_hex": "#64748b",
+      "secondary_hex": "#cbd5e1",
+      "glow_hex": "#38bdf8",
+      "habitat_planets": [
+        "earth",
+        "risa",
+        "betazed",
+        "bolarus_ix",
+        "bajor"
+      ],
+      "scan_unlock_block": "earth_water",
+      "temperament": "friendly",
+      "description": "Playful intelligent oceanic swimmer beloved by Starfleet Cetacean Ops."
+    },
+    {
+      "id": "trill_pool_nautilus",
+      "name": "Mak'ala Bioluminescent Nautilus",
+      "era": "DS9",
+      "body_plan": "bio_shell",
+      "locomotion": "swim",
+      "size_scale": 0.72,
+      "primary_hex": "#155e75",
+      "secondary_hex": "#22d3ee",
+      "glow_hex": "#a5f3fc",
+      "habitat_planets": [
+        "trill",
+        "idran_system",
+        "unimatrix_zero",
+        "kurill_prime"
+      ],
+      "scan_unlock_block": "trill_pool",
+      "temperament": "peaceful",
+      "description": "Spiral-shelled glowing cephalopod drifting serenely through luminous pools."
+    },
+    {
+      "id": "bajor_koi_leviathan",
+      "name": "Bajoran River Ribbon-Fish",
+      "era": "DS9",
+      "body_plan": "serpent",
+      "locomotion": "swim",
+      "size_scale": 0.9,
+      "primary_hex": "#ea580c",
+      "secondary_hex": "#fde047",
+      "glow_hex": "#fb923c",
+      "habitat_planets": [
+        "bajor",
+        "earth",
+        "organia",
+        "shore_leave",
+        "baku_briar_patch"
+      ],
+      "scan_unlock_block": "bajoran_gold_filigree",
+      "temperament": "friendly",
+      "description": "Flowing golden-orange finned swimmer weaving through shallow rivers and lagoons."
+    },
+    {
+      "id": "andorian_ice_jelly",
+      "name": "Andorian Cryo-Medusa",
+      "era": "TOS",
+      "body_plan": "jelly_orb",
+      "locomotion": "swim",
+      "size_scale": 0.88,
+      "primary_hex": "#38bdf8",
+      "secondary_hex": "#bae6fd",
+      "glow_hex": "#e0f2fe",
+      "habitat_planets": [
+        "andoria",
+        "breen_world",
+        "rura_penthe",
+        "bolarus_ix"
+      ],
+      "scan_unlock_block": "andoria_glacier",
+      "temperament": "shy",
+      "description": "Translucent arctic jellyfish trailing shimmering ice-blue ribbons beneath frozen bays."
+    },
+    {
+      "id": "deep_angler_leviathan",
+      "name": "Abyssal Bioluminescent Angler",
+      "era": "VOY",
+      "body_plan": "whale_aquatic",
+      "locomotion": "swim",
+      "size_scale": 1.05,
+      "primary_hex": "#1e1b4b",
+      "secondary_hex": "#6366f1",
+      "glow_hex": "#fde047",
+      "habitat_planets": [
+        "ferenginar",
+        "trill",
+        "demon_planet",
+        "founders_homeworld",
+        "fluidic_space"
+      ],
+      "scan_unlock_block": "ore_benamite",
+      "temperament": "curious",
+      "description": "Deep-water explorer fish guiding its way with a radiant arched forehead lure."
     }
   ]
 }

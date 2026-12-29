@@ -469,4 +469,18 @@ CREATURES = [
               ["iconia", "sha_ka_ree", "borg_unicomplex", "voth_city_ship"], "tech_iconian_stone", "enigmatic", "Silent geometric custodian patrolling ancient subterranean Iconian and precursor vaults."),
     _creature("spore_jelly", "Cavern Spore Lantern", "VOY", "jelly_orb", "hover", 0.85, "#0f4c5c", "#22d3ee", "#67e8f9",
               ["trill", "fluidic_space", "founders_homeworld", "genesis_planet"], "trill_pool", "friendly", "Gentle translucent medusa drifting lazily above glowing underground pools."),
+
+    # --- AQUATIC OCEAN, REEF & SYMBIONT-POOL WILDLIFE ---
+    _creature("risa_reef_manta", "Risan Luminous Reef Ray", "TNG", "manta_space", "swim", 1.20, "#0ea5e9", "#fb7185", "#7dd3fc",
+              ["risa", "bolarus_ix", "earth", "luria", "orion"], "risa_coral", "friendly", "Graceful coral-rimmed ray gliding smoothly above sunlit tropical reefs."),
+    _creature("cetacean_dolphin", "Starfleet Cetacean Bottlenose", "TNG", "whale_aquatic", "swim", 1.35, "#64748b", "#cbd5e1", "#38bdf8",
+              ["earth", "risa", "betazed", "bolarus_ix", "bajor"], "earth_water", "friendly", "Playful intelligent oceanic swimmer beloved by Starfleet Cetacean Ops."),
+    _creature("trill_pool_nautilus", "Mak'ala Bioluminescent Nautilus", "DS9", "bio_shell", "swim", 0.72, "#155e75", "#22d3ee", "#a5f3fc",
+              ["trill", "idran_system", "unimatrix_zero", "kurill_prime"], "trill_pool", "peaceful", "Spiral-shelled glowing cephalopod drifting serenely through luminous pools."),
+    _creature("bajor_koi_leviathan", "Bajoran River Ribbon-Fish", "DS9", "serpent", "swim", 0.90, "#ea580c", "#fde047", "#fb923c",
+              ["bajor", "earth", "organia", "shore_leave", "baku_briar_patch"], "bajoran_gold_filigree", "friendly", "Flowing golden-orange finned swimmer weaving through shallow rivers and lagoons."),
+    _creature("andorian_ice_jelly", "Andorian Cryo-Medusa", "TOS", "jelly_orb", "swim", 0.88, "#38bdf8", "#bae6fd", "#e0f2fe",
+              ["andoria", "breen_world", "rura_penthe", "bolarus_ix"], "andoria_glacier", "shy", "Translucent arctic jellyfish trailing shimmering ice-blue ribbons beneath frozen bays."),
+    _creature("deep_angler_leviathan", "Abyssal Bioluminescent Angler", "VOY", "whale_aquatic", "swim", 1.05, "#1e1b4b", "#6366f1", "#fde047",
+              ["ferenginar", "trill", "demon_planet", "founders_homeworld", "fluidic_space"], "ore_benamite", "curious", "Deep-water explorer fish guiding its way with a radiant arched forehead lure."),
 ]

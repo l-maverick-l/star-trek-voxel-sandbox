@@ -17,10 +17,10 @@ func _fingerprint_node(node: Node) -> String:
 func _collect_boxes(node: Node, out: PackedStringArray) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
-		if mi.mesh is BoxMesh:
-			var bm := mi.mesh as BoxMesh
+		if mi.mesh != null:
+			var aabb := mi.mesh.get_aabb()
 			var p := mi.position
-			var s := bm.size
+			var s := aabb.size * mi.scale
 			out.append("%.2f,%.2f,%.2f:%.2f,%.2f,%.2f" % [p.x, p.y, p.z, s.x, s.y, s.z])
 	for c in node.get_children():
 		_collect_boxes(c, out)
@@ -91,10 +91,9 @@ func _collect_world_aabbs(node: Node, parent_xform: Transform3D, out: Array[AABB
 		xform = parent_xform * (node as Node3D).transform
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
-		if mi.mesh is BoxMesh:
+		if mi.mesh != null:
 			var local_aabb := mi.mesh.get_aabb()
 			var world_aabb := xform * local_aabb
-			# Slight grow of +0.005 handles floating-point rounding on flush joints, while any >=1cm gap fails!
 			out.append(world_aabb.grow(0.005))
 	for c in node.get_children():
 		_collect_world_aabbs(c, xform, out)

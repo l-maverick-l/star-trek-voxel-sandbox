@@ -130,8 +130,9 @@ func _initialize() -> void:
 		if ch.is_dirty:
 			ch.rebuild_mesh(world)
 
-	# Test beaming across all 8 distinct biome profiles & verify surface + subterranean life
+	# Test beaming across all 8 distinct biome profiles & verify surface + subterranean + aquatic life
 	var seen_profiles: Dictionary = {}
+	var risa_aquatic := 0
 	for pid in ["andoria", "vulcan", "qonos", "bajor", "risa", "borg_unicomplex", "fluidic_space", "trill", "earth"]:
 		world.beam_to_planet(pid)
 		if String(world.current_planet.get("id", "")) != pid:
@@ -141,13 +142,21 @@ func _initialize() -> void:
 			errors.append("CelestialSky empty on planet '%s'" % pid)
 		if world._creatures.size() < 6 or world._cave_creatures.size() < 2:
 			errors.append("Insufficient fauna on '%s': surface=%d cave=%d" % [pid, world._creatures.size(), world._cave_creatures.size()])
+		if pid == "risa":
+			risa_aquatic = world._aquatic_creatures.size()
+			# Verify water is non-opaque & detectable via get_liquid_at_world
+			world.set_macro_block(Vector3i(4, world.SURFACE_BASE_Y + 3, 4), "earth_water")
+			if world.is_macro_opaque(4, world.SURFACE_BASE_Y + 3, 4):
+				errors.append("earth_water should NOT be opaque/solid!")
+			if world.get_liquid_at_world(Vector3i(4, world.SURFACE_BASE_Y + 3, 4)) != "earth_water":
+				errors.append("get_liquid_at_world failed to detect earth_water")
 		world._tick_peaceful_life(0.05)
 
 	if seen_profiles.size() < 8:
 		errors.append("Expected all 8 distinct biome profiles exercised, got %d" % seen_profiles.size())
 
-	print("MILESTONE_1_VERIFIED => Height:%d | Chunks:%d | BiomeProfiles:%d/8 | SurfaceFauna:%d | CaveFauna:%d | DungeonVaultAir:%d" % [
-		chunk_h, world.chunks.size(), seen_profiles.size(), world._creatures.size(), world._cave_creatures.size(), vault_air_count
+	print("MILESTONE_1_VERIFIED => Height:%d | Chunks:%d | BiomeProfiles:%d/8 | SurfaceFauna:%d | CaveFauna:%d | RisaAquatic:%d | DungeonVaultAir:%d" % [
+		chunk_h, world.chunks.size(), seen_profiles.size(), world._creatures.size(), world._cave_creatures.size(), risa_aquatic, vault_air_count
 	])
 
 	player.free()

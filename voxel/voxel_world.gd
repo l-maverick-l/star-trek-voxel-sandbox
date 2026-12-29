@@ -13,6 +13,7 @@ const LOAD_RADIUS := 3 # 7x7 chunks = 112m x 112m live area around player
 const MAX_INFLIGHT_TASKS := 4
 const SURFACE_BASE_Y := 54
 const MAX_CAVE_CREATURES := 16
+const MAX_AQUATIC_CREATURES := 14
 
 var current_planet: Dictionary = {}
 var current_biome_profile: String = "temperate_rolling"
@@ -34,6 +35,7 @@ var _celestial_sky: CelestialSky
 var _entities_root: Node3D
 var _creatures: Array[Dictionary] = []
 var _cave_creatures: Array[Dictionary] = []
+var _aquatic_creatures: Array[Dictionary] = []
 var _npcs: Array[Dictionary] = []
 
 var time_of_day: float = 0.34 # 0..1 (0.25=dawn, 0.5=noon, 0.75=dusk, 0.0=midnight)
@@ -347,6 +349,7 @@ func beam_to_planet(planet_id: String) -> void:
 		child.queue_free()
 	_creatures.clear()
 	_cave_creatures.clear()
+	_aquatic_creatures.clear()
 	_npcs.clear()
 	_last_player_chunk = Vector2i(99999, 99999)
 
@@ -414,6 +417,7 @@ func beam_to_planet(planet_id: String) -> void:
 
 	# Build center 3x3 chunks synchronously so player spawns immediately onto solid ground
 	var center_spawns: Array = []
+	var center_water_spawns: Array = []
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			var cc := Vector2i(dx, dz)
@@ -421,6 +425,8 @@ func beam_to_planet(planet_id: String) -> void:
 			_commit_chunk_payload(payload, false)
 			for sp in payload.get("cave_spawns", []):
 				center_spawns.append(sp)
+			for wsp in payload.get("water_spawns", []):
+				center_water_spawns.append(wsp)
 
 	_build_starter_outpost()
 
@@ -429,6 +435,7 @@ func beam_to_planet(planet_id: String) -> void:
 
 	_spawn_peaceful_life()
 	_spawn_cave_creatures_list(center_spawns)
+	_spawn_aquatic_creatures_list(center_water_spawns)
 
 	if _celestial_sky != null:
 		_celestial_sky.build_for_planet(current_planet)
@@ -473,6 +480,15 @@ func update_player_position(world_pos: Vector3) -> void:
 			n.queue_free()
 			_cave_creatures.remove_at(ci)
 		ci -= 1
+
+	var ai := _aquatic_creatures.size() - 1
+	while ai >= 0:
+		var entry: Dictionary = _aquatic_creatures[ai]
+		var n: Node3D = entry["node"]
+		if n.position.distance_to(world_pos) > 76.0:
+			n.queue_free()
+			_aquatic_creatures.remove_at(ai)
+		ai -= 1
 
 	# Queue nearby chunks sorted nearest-first
 	var wanted: Array[Vector2i] = []
@@ -787,7 +803,8 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 								macro_ids[(ly - sy) * stride_y + col_off] = pid_cave_flora
 				ly += 1
 
-	# 4. Place Surface Biome Flora, Landforms & Mineral Outcrops
+	# 4. Place Surface Biome Flora, Landforms, Mineral Outcrops & Underwater Aquatic Spawn Scanner
+	var water_spawns: Array = []
 	for lz in range(2, VoxelChunk.D - 2):
 		for lx in range(2, VoxelChunk.W - 2):
 			var wx := base_x + lx
@@ -798,6 +815,15 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 				continue
 
 			var h := heights[lz * VoxelChunk.W + lx]
+			if h <= water_level - 2 and water_spawns.size() < 2:
+				var wsh := _fast_hash3(wx, water_level, wz, pseed + 613) % 64
+				if wsh == 11:
+					var swim_y := lerpf(float(h + 1), float(water_level) - 0.5, 0.55)
+					water_spawns.append({
+						"pos": Vector3(float(wx) + 0.5, swim_y, float(wz) + 0.5),
+						"min_y": float(h + 1),
+						"max_y": float(water_level) - 0.45,
+					})
 			# Don't place surface tree floating over a carved surface cave mouth!
 			if macro_ids[h * stride_y + lz * VoxelChunk.W + lx] <= 0:
 				continue
@@ -827,17 +853,17 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 		var border_pz := PackedByteArray(); border_pz.resize(VoxelChunk.H * VoxelChunk.W)
 		var border_nz := PackedByteArray(); border_nz.resize(VoxelChunk.H * VoxelChunk.W)
 
+		var b_liq_is_liquid := VoxelChunk.is_liquid_id(b_liq)
+		var b_cave_liq_is_liquid := VoxelChunk.is_liquid_id(b_cave_liq)
 		for i in range(VoxelChunk.D):
 			var h_px := _sample_terrain_height(base_x + VoxelChunk.W, base_z + i, nh, nd, profile)
 			var h_nx := _sample_terrain_height(base_x - 1, base_z + i, nh, nd, profile)
 			var top_px := maxi(h_px, water_level)
 			var top_nx := maxi(h_nx, water_level)
 			for y in range(top_px + 1):
-				if _border_is_solid_at(base_x + VoxelChunk.W, y, base_z + i, h_px, water_level, nw1, nw2, nch):
-					border_px[y * VoxelChunk.D + i] = 1
+				border_px[y * VoxelChunk.D + i] = _border_cell_kind_at(base_x + VoxelChunk.W, y, base_z + i, h_px, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, nw1, nw2, nch)
 			for y in range(top_nx + 1):
-				if _border_is_solid_at(base_x - 1, y, base_z + i, h_nx, water_level, nw1, nw2, nch):
-					border_nx[y * VoxelChunk.D + i] = 1
+				border_nx[y * VoxelChunk.D + i] = _border_cell_kind_at(base_x - 1, y, base_z + i, h_nx, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, nw1, nw2, nch)
 
 		for i in range(VoxelChunk.W):
 			var h_pz := _sample_terrain_height(base_x + i, base_z + VoxelChunk.D, nh, nd, profile)
@@ -845,11 +871,9 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 			var top_pz := maxi(h_pz, water_level)
 			var top_nz := maxi(h_nz, water_level)
 			for y in range(top_pz + 1):
-				if _border_is_solid_at(base_x + i, y, base_z + VoxelChunk.D, h_pz, water_level, nw1, nw2, nch):
-					border_pz[y * VoxelChunk.W + i] = 1
+				border_pz[y * VoxelChunk.W + i] = _border_cell_kind_at(base_x + i, y, base_z + VoxelChunk.D, h_pz, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, nw1, nw2, nch)
 			for y in range(top_nz + 1):
-				if _border_is_solid_at(base_x + i, y, base_z - 1, h_nz, water_level, nw1, nw2, nch):
-					border_nz[y * VoxelChunk.W + i] = 1
+				border_nz[y * VoxelChunk.W + i] = _border_cell_kind_at(base_x + i, y, base_z - 1, h_nz, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, nw1, nw2, nch)
 
 		buckets = VoxelChunk.build_macro_arrays_pure(
 			macro_ids, palette, int(max_y_arr[0]),
@@ -865,21 +889,23 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 		"max_y": int(max_y_arr[0]),
 		"buckets": buckets,
 		"cave_spawns": cave_spawns,
+		"water_spawns": water_spawns,
 	}
 
 
-static func _border_is_solid_at(wx: int, y: int, wz: int, h: int, water_level: int, nw1: FastNoiseLite, nw2: FastNoiseLite, nch: FastNoiseLite) -> bool:
-	## Exact cave-aware solidity test for neighbor chunk borders so underground cave walls
-	## NEVER lose their collision faces when crossing chunk boundaries!
+static func _border_cell_kind_at(wx: int, y: int, wz: int, h: int, water_level: int, surf_is_liq: bool, cave_is_liq: bool, nw1: FastNoiseLite, nw2: FastNoiseLite, nch: FastNoiseLite) -> int:
+	## Exact 3-state chunk-border kind: 0 = air, 1 = opaque solid, 2 = liquid.
 	if y <= 0:
-		return true
+		return 1
 	if y > h:
-		return y <= water_level
-	if y <= 7:
-		return true
+		if y <= water_level:
+			return 2 if surf_is_liq else 1
+		return 0
 	if _is_cave_carved_at(wx, y, wz, h, nw1, nw2, nch):
-		return false
-	return true
+		if y <= 7:
+			return 2 if cave_is_liq else 1
+		return 0
+	return 1
 
 
 static func _trilerp(arr: PackedFloat32Array, i000: int, i100: int, i010: int, i110: int, i001: int, i101: int, i011: int, i111: int, fx: float, fy: float, fz: float) -> float:
@@ -1161,6 +1187,7 @@ func _commit_chunk_payload(payload: Dictionary, apply_mesh: bool = true) -> void
 	if apply_mesh:
 		ch.apply_precomputed_arrays(payload["buckets"])
 		_spawn_cave_creatures_list(payload.get("cave_spawns", []))
+		_spawn_aquatic_creatures_list(payload.get("water_spawns", []))
 
 
 func _build_starter_outpost() -> void:
@@ -1246,17 +1273,67 @@ func _spawn_cave_creatures_list(spawn_list: Array) -> void:
 		})
 
 
+func _spawn_aquatic_creatures_list(spawn_list: Array) -> void:
+	if spawn_list.is_empty() or _aquatic_creatures.size() >= MAX_AQUATIC_CREATURES:
+		return
+	var b_liq := String(_gen_cfg.get("b_liq", "earth_water"))
+	if not VoxelChunk.is_liquid_id(b_liq) or b_liq == "vulcan_lava":
+		return
+
+	var aquatic_ids: Array[String] = [
+		"risa_reef_manta", "cetacean_dolphin", "trill_pool_nautilus",
+		"bajor_koi_leviathan", "andorian_ice_jelly", "deep_angler_leviathan",
+		"trill_symbiont", "humpback_whale"
+	]
+	if current_biome_profile == "glacial_ridges":
+		aquatic_ids = ["andorian_ice_jelly", "trill_pool_nautilus", "deep_angler_leviathan", "humpback_whale"]
+	elif current_biome_profile == "tropical_islands":
+		aquatic_ids = ["risa_reef_manta", "cetacean_dolphin", "bajor_koi_leviathan", "trill_pool_nautilus"]
+	elif current_biome_profile == "organic_ocean":
+		aquatic_ids = ["deep_angler_leviathan", "trill_pool_nautilus", "trill_symbiont", "risa_reef_manta"]
+
+	for sp in spawn_list:
+		if _aquatic_creatures.size() >= MAX_AQUATIC_CREATURES:
+			break
+		var pos: Vector3 = sp["pos"]
+		var pick_hash := absi(hash(Vector3i(int(pos.x), int(pos.y), int(pos.z))))
+		var cid := aquatic_ids[pick_hash % aquatic_ids.size()]
+		var cdef: Dictionary = AssetCatalog.creatures_by_id.get(cid, AssetCatalog.creatures[0])
+
+		var node := VoxelCreatureBuilder.new()
+		_entities_root.add_child(node)
+		node.build_creature(cdef)
+		node.position = pos
+		_aquatic_creatures.append({
+			"node": node,
+			"cdef": cdef,
+			"home": pos,
+			"min_y": float(sp.get("min_y", pos.y - 1.0)),
+			"max_y": float(sp.get("max_y", pos.y + 0.5)),
+			"angle": float(pick_hash % 628) * 0.01,
+			"speed": 1.35 if cid in ["cetacean_dolphin", "risa_reef_manta", "bajor_koi_leviathan"] else 0.75,
+			"turn_t": 2.4,
+			"anim_t": float(pick_hash % 100) * 0.06,
+		})
+
+
 func _spawn_peaceful_life() -> void:
 	var pid := String(current_planet.get("id", "earth"))
 	var pera := String(current_planet.get("era", "TNG"))
 	var native_creatures: Array = []
 	var seen_ids: Dictionary = {}
 	var seen_plans: Dictionary = {}
-	var underground_only := {"glow_mycelite": true, "crystal_crawler": true, "cavern_glider": true, "obsidian_wyrm": true, "iconian_sentinel": true, "spore_jelly": true}
+	var special_only := {
+		"glow_mycelite": true, "crystal_crawler": true, "cavern_glider": true,
+		"obsidian_wyrm": true, "iconian_sentinel": true, "spore_jelly": true,
+		"risa_reef_manta": true, "cetacean_dolphin": true, "trill_pool_nautilus": true,
+		"bajor_koi_leviathan": true, "andorian_ice_jelly": true, "deep_angler_leviathan": true,
+		"humpback_whale": true, "trill_symbiont": true,
+	}
 
 	for c in AssetCatalog.creatures:
 		var cid := String(c["id"])
-		if underground_only.has(cid):
+		if special_only.has(cid):
 			continue
 		var habs: Array = c.get("habitat_planets", [])
 		if habs.has(pid):
@@ -1269,7 +1346,7 @@ func _spawn_peaceful_life() -> void:
 	var candidates: Array = []
 	for c in AssetCatalog.creatures:
 		var cid := String(c["id"])
-		if not seen_ids.has(cid) and not underground_only.has(cid):
+		if not seen_ids.has(cid) and not special_only.has(cid):
 			candidates.append(c)
 
 	for c in candidates:
@@ -1432,6 +1509,35 @@ func _tick_peaceful_life(delta: float) -> void:
 			n.rotation.z = sin(at) * 0.08
 		n.rotation.y = lerp_angle(n.rotation.y, ang + PI, clampf(delta * 4.0, 0.0, 1.0))
 
+	# Underwater Aquatic Wildlife (swims gracefully strictly inside water/oceans/pools!)
+	for entry in _aquatic_creatures:
+		var n: Node3D = entry["node"]
+		entry["anim_t"] = float(entry["anim_t"]) + delta * 4.2
+		var at: float = float(entry["anim_t"])
+		entry["turn_t"] = float(entry["turn_t"]) - delta
+		if float(entry["turn_t"]) <= 0.0:
+			entry["turn_t"] = randf_range(2.2, 4.8)
+			var to_home: Vector3 = (entry["home"] as Vector3) - n.position
+			to_home.y = 0.0
+			if to_home.length() > 11.0:
+				entry["angle"] = atan2(to_home.x, to_home.z)
+			else:
+				entry["angle"] = float(entry["angle"]) + randf_range(-1.1, 1.1)
+
+		var ang: float = entry["angle"]
+		var spd: float = entry["speed"]
+		var nx := n.position.x + sin(ang) * spd * delta
+		var nz := n.position.z + cos(ang) * spd * delta
+		var ty := clampf(lerpf(float(entry["min_y"]), float(entry["max_y"]), sin(at * 0.35) * 0.5 + 0.5), float(entry["min_y"]), float(entry["max_y"]))
+		if get_liquid_at_world(Vector3i(floori(nx), floori(ty), floori(nz))) != "":
+			n.position.x = nx
+			n.position.z = nz
+			n.position.y = lerpf(n.position.y, ty, clampf(delta * 2.5, 0.0, 1.0))
+		else:
+			entry["angle"] = ang + PI * 0.72
+		n.rotation.y = lerp_angle(n.rotation.y, ang + PI, clampf(delta * 3.2, 0.0, 1.0))
+		n.rotation.z = sin(at * 0.8) * 0.14
+
 	# Outpost NPCs with real walk animations
 	for npc in _npcs:
 		npc["phase"] = float(npc["phase"]) + delta * 0.55
@@ -1502,6 +1608,26 @@ func is_macro_opaque(wx: int, wy: int, wz: int) -> bool:
 	return ch.is_opaque_local(posmod(wx, VoxelChunk.W), wy, posmod(wz, VoxelChunk.D))
 
 
+func get_cell_kind_world(wx: int, wy: int, wz: int) -> int:
+	## 0 = air/glass, 1 = opaque solid, 2 = liquid
+	var cc := Vector2i(floori(float(wx) / float(VoxelChunk.W)), floori(float(wz) / float(VoxelChunk.D)))
+	if not chunks.has(cc):
+		return 0
+	var ch: VoxelChunk = chunks[cc]
+	var lx := posmod(wx, VoxelChunk.W)
+	var lz := posmod(wz, VoxelChunk.D)
+	if ch.get_liquid_local(lx, wy, lz) != "":
+		return 2
+	return 1 if ch.is_opaque_local(lx, wy, lz) else 0
+
+
+func get_liquid_at_world(wpos: Vector3i) -> String:
+	var ch := _get_chunk_for_world(wpos)
+	if ch == null:
+		return ""
+	return ch.get_liquid_local(posmod(wpos.x, VoxelChunk.W), wpos.y, posmod(wpos.z, VoxelChunk.D))
+
+
 func get_block_at_world(wpos: Vector3i) -> String:
 	var ch := _get_chunk_for_world(wpos)
 	if ch == null:
@@ -1523,7 +1649,7 @@ func find_aimed_creature(ray_origin: Vector3, ray_dir: Vector3, max_dist: float 
 	var best: Dictionary = {}
 	var best_t := max_dist
 
-	for pool in [_creatures, _cave_creatures]:
+	for pool in [_creatures, _cave_creatures, _aquatic_creatures]:
 		for entry in pool:
 			var n: Node3D = entry.get("node", null)
 			if not is_instance_valid(n):

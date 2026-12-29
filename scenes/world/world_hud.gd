@@ -12,6 +12,8 @@ var _hud_mode: Label
 var _hud_buffs: Label
 var _hud_toast: Label
 var _hud_interact: Label
+var _underwater_tint: ColorRect
+var _underwater_lbl: Label
 var _toast_timer: float = 0.0
 var _dig_bar_box: VBoxContainer
 var _dig_bar: ProgressBar
@@ -71,6 +73,7 @@ func _ready() -> void:
 	player.tricorder_telemetry_changed.connect(_on_tricorder_telemetry)
 	player.interact_prompt_changed.connect(_on_interact_prompt)
 	player.interact_requested.connect(_on_interact_requested)
+	player.underwater_state_changed.connect(_on_underwater_state_changed)
 
 	GameState.unlocks_changed.connect(_refresh_replicator_blocks)
 	GameState.buffs_changed.connect(_refresh_buffs_label)
@@ -205,6 +208,33 @@ func _on_interact_prompt(prompt: String) -> void:
 		_hud_interact.visible = (prompt != "")
 
 
+func _on_underwater_state_changed(liquid_id: String) -> void:
+	if _underwater_tint == null:
+		return
+	if liquid_id == "":
+		_underwater_tint.visible = false
+		_underwater_lbl.visible = false
+		return
+	_underwater_tint.visible = true
+	_underwater_lbl.visible = true
+	match liquid_id:
+		"trill_pool":
+			_underwater_tint.color = Color(0.05, 0.58, 0.68, 0.30)
+			_underwater_lbl.text = "SUBMERGED IN SYMBIONT POOL — [Space] Swim Up / [Ctrl] Dive"
+		"great_link_gold":
+			_underwater_tint.color = Color(0.75, 0.50, 0.08, 0.34)
+			_underwater_lbl.text = "SUBMERGED IN THE GREAT LINK — [Space] Surface / [Ctrl] Dive"
+		"demon_silver_blood":
+			_underwater_tint.color = Color(0.62, 0.68, 0.74, 0.34)
+			_underwater_lbl.text = "SUBMERGED IN SILVER-BLOOD — [Space] Surface / [Ctrl] Dive"
+		"vulcan_lava":
+			_underwater_tint.color = Color(0.88, 0.28, 0.04, 0.38)
+			_underwater_lbl.text = "THERMAL SHIELDING ACTIVE (MAGMA) — [Space] Rise!"
+		_:
+			_underwater_tint.color = Color(0.04, 0.32, 0.55, 0.30)
+			_underwater_lbl.text = "UNDERWATER — [Space] Swim Up / [Ctrl] Dive"
+
+
 func _on_interact_requested(kind: String, payload: Dictionary) -> void:
 	match kind:
 		"replicator":
@@ -309,6 +339,23 @@ func _make_lcars_box(border_hex: String = "#f59e0b") -> StyleBoxFlat:
 func _build_hud() -> void:
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
+
+	# Full-screen translucent underwater tint overlay (hidden unless camera is submerged!)
+	_underwater_tint = ColorRect.new()
+	_underwater_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_underwater_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_underwater_tint.color = Color(0.04, 0.32, 0.55, 0.30)
+	_underwater_tint.visible = false
+	canvas.add_child(_underwater_tint)
+
+	_underwater_lbl = Label.new()
+	_underwater_lbl.position = Vector2(440, 146)
+	_underwater_lbl.size = Vector2(720, 28)
+	_underwater_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_underwater_lbl.add_theme_color_override("font_color", Color("#bae6fd"))
+	_underwater_lbl.add_theme_font_size_override("font_size", 14)
+	_underwater_lbl.visible = false
+	canvas.add_child(_underwater_lbl)
 
 	var lcars_box := _make_lcars_box("#f59e0b")
 	var cyan_box := _make_lcars_box("#38bdf8")

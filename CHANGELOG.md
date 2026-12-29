@@ -2,6 +2,13 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.5.0 — 2026-12-29 (Real Swimmable Water, 6 Aquatic Creatures & Sculpted Organic Living Models)
+### Added & Improved
+- **Translucent Animated Swimmable Liquids:** Split liquid blocks (`earth_water`, `trill_pool`, `great_link_gold`, `demon_silver_blood`, `vulcan_lava`) onto a dedicated non-colliding `ChunkLiquidMesh` with an animated dual-wave Fresnel/caustic shader (`cull_disabled` so water looks great from both above and underwater), recessed shorelines, seamless liquid-to-liquid chunk culling, and visible underwater seabeds & coral reefs.
+- **Buoyancy, Swimming Physics & Underwater Tint:** Added fluid underwater swimming (`Space` to swim up / crest onto shore, `Ctrl` to dive), synthesized splash & swim stroke SFX, water droplet bursts, and per-liquid underwater camera tint overlays.
+- **6 Brand-New Aquatic Species (64 Total Unique Creatures):** Added *Risan Luminous Reef Ray*, *Starfleet Cetacean Bottlenose*, *Mak'ala Bioluminescent Nautilus*, *Bajoran River Ribbon-Fish*, *Andorian Cryo-Medusa*, and *Abyssal Bioluminescent Angler*, spawning and swimming dynamically inside planet lakes, oceans, and reefs (all scannable via Tricorder `[4]`).
+- **Less Blocky, More Alive Sculpted Models:** Upgraded biological creatures and all 73 character races from rigid cubes to smooth sculpted ellipsoids & tapered cylinders (preserving crisp faceted geometry for robots, Borg, and crystal entities), and added live per-part animations (breathing torsos, flapping wings & fins, alternating striding legs, wagging tails, swaying tentacles, and glancing heads).
+
 ## v0.4.2 — 2026-12-29 (Phaser Beam Visibility Fix)
 ### Fixed
 - **Stuck Phaser Beam:** Ensured `_tool_beam` immediately hides in `_reset_dig_state()` and on every non-firing frame of `_tick_tool_actions()`, so aiming at indestructible bedrock or releasing Left-Click never leaves the laser frozen on screen.

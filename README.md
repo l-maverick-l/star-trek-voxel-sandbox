@@ -6,6 +6,11 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.5.0 — Real Swimmable Rippling Water, 6 New Aquatic Creatures & Sculpted Living Character/Creature Models
+* **Real Translucent, Rippling, Swimmable Water & Alien Oceans:** All 5 planetary liquids (**Class-M Ocean Water**, **Trill Glowing Symbiont Pools**, **Great Link Golden Ocean**, **Demon Silver-Blood**, and **Vulcan Magma**) now render on a separate translucent, animated wave-rippling shader mesh with zero solid-floor barrier — splash right in, see clearly down to sandy seabeds and glowing coral reefs, swim up with **`Space`**, dive with **`Ctrl`**, hear synthesized water splash & swim audio, and experience a custom underwater screen tint when submerged.
+* **6 Brand-New Aquatic Species Swimming Underwater (64 Unique Creatures Total):** Oceans, lagoons, coral reefs, and symbiont pools are now inhabited by **Risan Luminous Reef Rays**, **Starfleet Cetacean Ops Bottlenose Dolphins**, **Mak'ala Bioluminescent Nautiluses**, **Bajoran River Ribbon-Fish**, **Andorian Cryo-Medusas**, and **Abyssal Bioluminescent Anglers** (all scannable with your Mark IX Tricorder!).
+* **Sculpted, Organic, More-Alive Characters & Creatures:** Upgraded biological characters, outpost NPCs, and wildlife from sharp cube blocks to smooth sculpted ellipsoids, tapered cylindrical limbs, rounded shoulders/boots, and contoured torsos (while preserving crisp faceted tech/crystal geometry for Borg, robotic, and mineral entities). Added **live per-part procedural animations** across creatures (breathing chests, flapping wings & swimming fins, striding legs, wagging/undulating tails, swaying jellyfish tentacles, and glancing heads) plus chest breathing on characters!
+
 ### v0.4.2 — Phaser Beam Cleanup Fix
 * **Fixed Stuck Phaser Beam:** Fixed a bug where the phaser beam could stay frozen on screen after releasing Left-Click or aiming at indestructible bedrock (`y = 0`).
 
@@ -58,7 +63,7 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 ### In-Game Controls
 | Key / Input | Action |
 | :--- | :--- |
-| `WASD` / `Shift` / `Space` | Move / Sprint / Jump (adapts to each planet's gravity) |
+| `WASD` / `Shift` / `Space` / `Ctrl` | Move / Sprint / Jump or **Swim Up** / **Dive Underwater** (adapts to gravity) |
 | `F` | Toggle Jetpack Hover (`Space` Up / `Ctrl` Down) |
 | `L` | Toggle Starfleet Wrist-Beacon Headlamp (for caves & dungeons) |
 | `H` | Site-to-Site Transport back to the Starter Outpost Pad |

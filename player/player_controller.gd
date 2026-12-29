@@ -12,6 +12,7 @@ signal dig_progress_changed(ratio: float, block_name: String)
 signal tricorder_telemetry_changed(info: Dictionary)
 signal interact_prompt_changed(prompt: String)
 signal interact_requested(kind: String, payload: Dictionary)
+signal underwater_state_changed(liquid_id: String)
 
 enum ToolMode { FULL_BLOCK = 1, CARVED_STAMP = 2, MICRO_CHISEL = 3, TRICORDER = 4 }
 
@@ -79,6 +80,10 @@ var _scan_sfx_accum: float = 0.0
 var _last_interact_prompt: String = ""
 var _current_interactable: Dictionary = {}
 var _last_telemetry_empty: bool = true
+var _in_liquid: bool = false
+var _last_eye_liquid: String = ""
+var _swim_sfx_accum: float = 0.0
+var _sfx_splash: AudioStreamWAV
 
 # Progressive hold-to-dig & hold-to-chisel state
 var _digging_vox: Vector3i = Vector3i(999999, 999999, 999999)
@@ -469,6 +474,33 @@ func _setup_sfx() -> void:
 	_sfx_chisel = _synth_micro_phaser_pulse(0.09)
 	_sfx_tricorder = _synth_tricorder_warble(0.24)
 	_sfx_unlock = _synth_unlock_chime(0.38)
+	_sfx_splash = _synth_splash_sfx(0.26)
+
+
+func _synth_splash_sfx(dur: float) -> AudioStreamWAV:
+	## Bubbly filtered noise burst for splashing into / swimming through water!
+	var rate := 22050
+	var count := int(dur * float(rate))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var lp := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8080
+	for i in range(count):
+		var t := float(i) / float(maxi(count - 1, 1))
+		var env := minf(t / 0.08, 1.0) * pow(1.0 - t, 1.4)
+		var raw := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, raw, 0.14 + 0.18 * (1.0 - t))
+		var bubble := sin(t * TAU * (280.0 + t * 420.0)) * 0.22 * (1.0 - t)
+		var s := clampi(int((lp * 0.85 + bubble) * env * 0.42 * 32767.0), -32767, 32767)
+		pcm[i * 2] = s & 0xFF
+		pcm[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = pcm
+	return wav
 
 
 func _synth_phaser_ignition(dur: float) -> AudioStreamWAV:
@@ -896,11 +928,31 @@ func _physics_process(delta: float) -> void:
 	if input_vec.length() > 1.0:
 		input_vec = input_vec.normalized()
 
+	# Detect swimming / buoyancy inside translucent planets' water, symbiont pools, Great Link & oceans!
+	var feet_liq := world.get_liquid_at_world(_world_to_voxel(position + Vector3(0.0, 0.30, 0.0))) if world != null else ""
+	var mid_liq := world.get_liquid_at_world(_world_to_voxel(position + Vector3(0.0, 0.92, 0.0))) if world != null else ""
+	var eye_liq := world.get_liquid_at_world(_world_to_voxel(_camera.global_position)) if world != null else ""
+	var now_in_liq := (feet_liq != "" or mid_liq != "")
+	if now_in_liq != _in_liquid:
+		_in_liquid = now_in_liq
+		_play_sfx(_sfx_splash, 1.0 if now_in_liq else 1.25)
+		var splash_col := Color("#7dd3fc")
+		if feet_liq == "great_link_gold" or mid_liq == "great_link_gold": splash_col = Color("#fde047")
+		elif feet_liq == "vulcan_lava" or mid_liq == "vulcan_lava": splash_col = Color("#fb923c")
+		elif feet_liq == "trill_pool" or mid_liq == "trill_pool": splash_col = Color("#22d3ee")
+		_spawn_voxel_burst(position + Vector3(0.0, 0.7, 0.0), splash_col, 8, 0.09, false)
+	if eye_liq != _last_eye_liquid:
+		_last_eye_liquid = eye_liq
+		underwater_state_changed.emit(eye_liq)
+
 	var move_dir := (global_basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
 	var spd_mult := 1.28 if GameState.has_buff("earl_grey") else 1.0
-	var spd := (FLY_SPEED if jetpack_mode else (SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED)) * spd_mult
-	velocity.x = lerpf(velocity.x, move_dir.x * spd, clampf(delta * 12.0, 0.0, 1.0))
-	velocity.z = lerpf(velocity.z, move_dir.z * spd, clampf(delta * 12.0, 0.0, 1.0))
+	var base_spd := FLY_SPEED if jetpack_mode else (SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED)
+	if _in_liquid and not jetpack_mode:
+		base_spd *= 0.76
+	var spd := base_spd * spd_mult
+	velocity.x = lerpf(velocity.x, move_dir.x * spd, clampf(delta * (6.5 if _in_liquid else 12.0), 0.0, 1.0))
+	velocity.z = lerpf(velocity.z, move_dir.z * spd, clampf(delta * (6.5 if _in_liquid else 12.0), 0.0, 1.0))
 
 	# Update Risan Nectar soft cave-vision aura (illuminates dark caves even with headlamp OFF!)
 	var has_aura := GameState.has_buff("risan_nectar")
@@ -924,6 +976,19 @@ func _physics_process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_SPACE): vy += 7.5
 		if Input.is_key_pressed(KEY_CTRL): vy -= 7.5
 		velocity.y = lerpf(velocity.y, vy, clampf(delta * 10.0, 0.0, 1.0))
+	elif _in_liquid:
+		# Smooth buoyant swimming physics: Space swims up / hops out at surface, Ctrl dives down!
+		var target_vy := -1.15
+		if Input.is_key_pressed(KEY_SPACE):
+			target_vy = 5.4 if mid_liq == "" else 4.2
+		elif Input.is_key_pressed(KEY_CTRL):
+			target_vy = -4.2
+		velocity.y = lerpf(velocity.y, target_vy, clampf(delta * 6.5, 0.0, 1.0))
+		if input_vec.length() > 0.1 or Input.is_key_pressed(KEY_SPACE):
+			_swim_sfx_accum += delta
+			if _swim_sfx_accum >= 0.62:
+				_swim_sfx_accum = 0.0
+				_play_sfx(_sfx_splash, randf_range(0.75, 0.95))
 	else:
 		if not is_on_floor():
 			velocity.y -= grav * delta
@@ -960,10 +1025,10 @@ func _physics_process(delta: float) -> void:
 	if world != null:
 		world.update_player_position(position)
 
-	# Drive articulated character animation (walk / sprint / jump / hover)
+	# Drive articulated character animation (walk / sprint / jump / swim / hover)
 	var horiz_spd := Vector2(velocity.x, velocity.z).length()
 	var speed_ratio := horiz_spd / WALK_SPEED
-	_avatar.set_motion_state(speed_ratio, not is_on_floor(), jetpack_mode)
+	_avatar.set_motion_state(speed_ratio, (not is_on_floor()) or _in_liquid, jetpack_mode or _in_liquid)
 
 	# Animate 1st-person held Starfleet Multi-Tool bob & recoil
 	_update_viewmodel_motion(delta, speed_ratio)

@@ -1,33 +1,83 @@
 class_name VoxelCreatureBuilder
 extends Node3D
-## Builds 52 individually sculpted, species-unique 3D voxel Star Trek creatures & spaceborne entities
-## with dedicated 256x256 seamless PBR textures and guaranteed-attached limbs, tusks, horns, and wings.
+## Builds 64 individually sculpted, species-unique Star Trek creatures (surface, subterranean & aquatic)
+## using smooth organic sculpted ellipsoids/capsules (or faceted tech/crystals for robotic/mineral species),
+## dedicated 256x256 seamless PBR textures, guaranteed-attached anatomy, and live per-part animations
+## (breathing torsos, flapping wings/fins, striding legs, wagging tails, swaying tentacles & glancing heads!).
+
+static var _unit_sphere: SphereMesh = null
 
 var _anim_root: Node3D
 var _locomotion: String = "walk"
 var _time: float = 0.0
+var _use_organic: bool = true
+var _anim_parts: Array[Dictionary] = []
+
+
+static func _get_unit_sphere() -> SphereMesh:
+	if _unit_sphere == null:
+		_unit_sphere = SphereMesh.new()
+		_unit_sphere.radius = 0.5
+		_unit_sphere.height = 1.0
+		_unit_sphere.radial_segments = 14
+		_unit_sphere.rings = 8
+	return _unit_sphere
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	if _anim_root == null:
 		return
+
+	# Root locomotion bounce / swim / hover
 	match _locomotion:
 		"space_float", "hover", "fly":
 			_anim_root.position.y = 0.56 + sin(_time * 2.4) * 0.14
-			_anim_root.rotation.y = sin(_time * 0.9) * 0.22
+			_anim_root.rotation.y = sin(_time * 0.9) * 0.16
 		"hop":
 			_anim_root.position.y = absf(sin(_time * 4.0)) * 0.20
 		"swim":
-			_anim_root.position.y = 0.42 + sin(_time * 1.8) * 0.08
-			_anim_root.rotation.z = sin(_time * 2.2) * 0.09
+			_anim_root.position.y = 0.40 + sin(_time * 2.0) * 0.09
+			_anim_root.rotation.z = sin(_time * 2.6) * 0.08
 		_:
-			_anim_root.position.y = absf(sin(_time * 2.2)) * 0.025
+			_anim_root.position.y = absf(sin(_time * 3.2)) * 0.028
+
+	# Per-part living procedural animations (breathing, wings, fins, legs, tails, heads, tentacles!)
+	for entry in _anim_parts:
+		var mi: Node3D = entry["node"]
+		if not is_instance_valid(mi):
+			continue
+		var role: String = entry["role"]
+		var base_rot: Vector3 = entry["base_rot"]
+		var base_scale: Vector3 = entry["base_scale"]
+		var ph: float = float(entry["phase"])
+		match role:
+			"body":
+				var breath := 1.0 + sin(_time * 2.4 + ph) * 0.032
+				mi.scale = Vector3(base_scale.x * breath, base_scale.y * breath, base_scale.z)
+			"head":
+				mi.rotation = base_rot + Vector3(sin(_time * 1.9 + ph) * 0.06, sin(_time * 1.1 + ph) * 0.14, 0.0)
+			"wing_l":
+				var flap := sin(_time * (5.2 if _locomotion == "fly" else 3.2)) * (0.42 if _locomotion == "fly" else 0.24)
+				mi.rotation = base_rot + Vector3(0.0, 0.0, flap)
+			"wing_r":
+				var flap := -sin(_time * (5.2 if _locomotion == "fly" else 3.2)) * (0.42 if _locomotion == "fly" else 0.24)
+				mi.rotation = base_rot + Vector3(0.0, 0.0, flap)
+			"leg_a":
+				mi.rotation = base_rot + Vector3(sin(_time * 5.8 + ph) * 0.34, 0.0, 0.0)
+			"leg_b":
+				mi.rotation = base_rot + Vector3(-sin(_time * 5.8 + ph) * 0.34, 0.0, 0.0)
+			"tail":
+				var wag := sin(_time * (5.5 if _locomotion == "swim" else 3.6) + ph) * (0.34 if _locomotion == "swim" else 0.22)
+				mi.rotation = base_rot + Vector3(0.0, wag, 0.0)
+			"tentacle":
+				mi.rotation = base_rot + Vector3(sin(_time * 2.8 + ph) * 0.22, 0.0, cos(_time * 2.3 + ph) * 0.18)
 
 
 func build_creature(cdef: Dictionary) -> void:
 	for child in get_children():
 		child.queue_free()
+	_anim_parts.clear()
 	_anim_root = Node3D.new()
 	add_child(_anim_root)
 
@@ -36,6 +86,12 @@ func build_creature(cdef: Dictionary) -> void:
 	_locomotion = String(cdef.get("locomotion", "walk"))
 	var plan := String(cdef.get("body_plan", "quadruped_sleek"))
 	var sc := clampf(float(cdef.get("size_scale", 1.0)), 0.35, 2.2)
+
+	# Keep genuinely robotic / geometric crystal constructs crisp-faceted; sculpt ALL biological creatures smoothly!
+	_use_organic = cid not in [
+		"chaotica_bot", "exocomp", "borg_spider_drone", "iconian_sentinel",
+		"crystal_crawler", "crystalline_entity", "nanite_swarm", "quantum_anomaly_wisp",
+	]
 
 	var c1 := Color(String(cdef.get("primary_hex", "#a88b63")))
 	var c2 := Color(String(cdef.get("secondary_hex", "#6e5638")))
@@ -560,14 +616,93 @@ func build_creature(cdef: Dictionary) -> void:
 
 		"spore_jelly":
 			# Translucent domed cavern lantern medusa with 6 thick glowing tentacles!
-			_box(Vector3(0.68, 0.34, 0.68), Vector3(0, 0.88, 0), m1)
-			_box(Vector3(0.48, 0.22, 0.48), Vector3(0, 1.08, 0), m2)
+			_box(Vector3(0.68, 0.34, 0.68), Vector3(0, 0.88, 0), m1, Vector3.ZERO, "body")
+			_box(Vector3(0.48, 0.22, 0.48), Vector3(0, 1.08, 0), m2, Vector3.ZERO, "body")
 			_box(Vector3(0.34, 0.28, 0.34), Vector3(0, 0.82, 0), m_glow)
 			for i in range(6):
 				var a: float = i * TAU / 6.0
 				var top_p := Vector3(cos(a) * 0.26, 0.76, sin(a) * 0.26)
 				var bot_p := Vector3(cos(a) * 0.32, 0.16 + (i % 2) * 0.12, sin(a) * 0.32)
-				_connect_limb(top_p, bot_p, 0.08, 0.08, m_glow if i % 2 == 0 else m2)
+				_connect_limb(top_p, bot_p, 0.08, 0.08, m_glow if i % 2 == 0 else m2, "tentacle", float(i) * 0.9)
+
+		# --- AQUATIC OCEAN, REEF & SYMBIONT-POOL WILDLIFE ---
+		"risa_reef_manta":
+			# Sculpted graceful diamond-wing coral reef ray with sweeping gliding wings & long whip tail!
+			_box(Vector3(0.48, 0.20, 0.86), Vector3(0, 0.48, 0), m1, Vector3.ZERO, "body")
+			_box(Vector3(0.28, 0.14, 0.42), Vector3(0, 0.56, -0.14), m2)
+			for sx: float in [-1.0, 1.0]:
+				var wrole := "wing_l" if sx < 0.0 else "wing_r"
+				_connect_limb(Vector3(sx * 0.16, 0.48, -0.14), Vector3(sx * 0.92, 0.52, 0.06), 0.58, 0.08, m1, wrole)
+				_connect_limb(Vector3(sx * 0.82, 0.52, 0.06), Vector3(sx * 1.28, 0.48, 0.24), 0.30, 0.055, m2, wrole)
+				_connect_limb(Vector3(sx * 0.12, 0.46, -0.36), Vector3(sx * 0.20, 0.44, -0.62), 0.09, 0.07, m_glow)
+				_box(Vector3(0.07, 0.07, 0.07), Vector3(sx * 0.16, 0.54, -0.34), m_eye)
+			_connect_limb(Vector3(0, 0.46, 0.38), Vector3(0, 0.42, 1.32), 0.07, 0.07, m_glow, "tail")
+
+		"cetacean_dolphin":
+			# Streamlined Starfleet Cetacean Ops Bottlenose with swept dorsal fin, pectoral flippers & fluke tail!
+			_box(Vector3(0.44, 0.42, 1.18), Vector3(0, 0.50, 0), m1, Vector3.ZERO, "body")
+			_box(Vector3(0.36, 0.24, 0.98), Vector3(0, 0.38, -0.04), m2)
+			_box(Vector3(0.32, 0.30, 0.44), Vector3(0, 0.54, -0.62), m1, Vector3.ZERO, "head")
+			_box(Vector3(0.16, 0.13, 0.38), Vector3(0, 0.46, -0.92), m1, Vector3.ZERO, "head") # bottlenose rostrum
+			_connect_limb(Vector3(0, 0.66, 0.0), Vector3(0, 0.94, 0.24), 0.10, 0.22, m1) # swept dorsal fin
+			for sx: float in [-1.0, 1.0]:
+				var wrole := "wing_l" if sx < 0.0 else "wing_r"
+				_connect_limb(Vector3(sx * 0.18, 0.40, -0.18), Vector3(sx * 0.54, 0.24, 0.06), 0.22, 0.07, m1, wrole)
+				_box(Vector3(0.06, 0.06, 0.06), Vector3(sx * 0.16, 0.56, -0.72), m_eye)
+			_connect_limb(Vector3(0, 0.48, 0.52), Vector3(0, 0.48, 1.10), 0.24, 0.22, m1, "tail")
+			_box(Vector3(0.74, 0.09, 0.28), Vector3(0, 0.48, 1.16), m2, Vector3.ZERO, "tail") # horizontal tail fluke
+
+		"trill_pool_nautilus":
+			# Spiral-shelled glowing chambered cephalopod drifting in symbiont pools & lagoons!
+			_box(Vector3(0.46, 0.58, 0.62), Vector3(0, 0.58, 0.08), m1, Vector3.ZERO, "body")
+			_box(Vector3(0.52, 0.36, 0.38), Vector3(0, 0.64, 0.22), m2, Vector3.ZERO, "body")
+			_box(Vector3(0.32, 0.28, 0.34), Vector3(0, 0.46, -0.26), m_glow, Vector3.ZERO, "head")
+			for sx: float in [-0.14, 0.14]:
+				_box(Vector3(0.08, 0.08, 0.08), Vector3(sx, 0.52, -0.34), m_eye)
+			for i in range(6):
+				var a: float = -0.8 + i * 0.32
+				_connect_limb(Vector3(sin(a) * 0.12, 0.42, -0.36), Vector3(sin(a) * 0.26, 0.24 + (i % 2) * 0.14, -0.78), 0.065, 0.065, m_glow if i % 2 == 0 else m2, "tentacle", float(i) * 0.7)
+
+		"bajor_koi_leviathan":
+			# Flowing golden-orange & crimson finned ribbon-fish!
+			_box(Vector3(0.30, 0.30, 0.44), Vector3(0, 0.46, -0.64), m1, Vector3.ZERO, "head")
+			for sx: float in [-1.0, 1.0]:
+				_box(Vector3(0.06, 0.06, 0.06), Vector3(sx * 0.14, 0.50, -0.76), m_eye)
+				_connect_limb(Vector3(sx * 0.10, 0.40, -0.78), Vector3(sx * 0.28, 0.32, -0.96), 0.045, 0.045, m2, "tentacle") # koi barbels!
+				var wrole := "wing_l" if sx < 0.0 else "wing_r"
+				_connect_limb(Vector3(sx * 0.14, 0.40, -0.32), Vector3(sx * 0.48, 0.34, -0.06), 0.26, 0.06, m2, wrole)
+			for i in range(6):
+				var z: float = -0.36 + i * 0.26
+				var sx_o: float = sin(i * 0.75) * 0.10
+				var w: float = 0.28 - i * 0.032
+				_box(Vector3(w, 0.30 - i * 0.025, 0.34), Vector3(sx_o, 0.46, z), m1 if i % 2 == 0 else m2, Vector3.ZERO, "tail", float(i) * 0.65)
+				_box(Vector3(0.06, 0.26, 0.28), Vector3(sx_o, 0.66 - i * 0.02, z), m_glow, Vector3.ZERO, "tail", float(i) * 0.65)
+			_box(Vector3(0.08, 0.48, 0.36), Vector3(0, 0.46, 1.24), m_glow, Vector3.ZERO, "tail", 4.0)
+
+		"andorian_ice_jelly":
+			# Translucent arctic crystal-blue dome medusa with trailing luminous frost ribbons!
+			_box(Vector3(0.76, 0.38, 0.76), Vector3(0, 0.92, 0), m1, Vector3.ZERO, "body")
+			_box(Vector3(0.56, 0.24, 0.56), Vector3(0, 1.12, 0), m_glow, Vector3.ZERO, "body")
+			_box(Vector3(0.84, 0.12, 0.84), Vector3(0, 0.76, 0), m2, Vector3.ZERO, "body")
+			for i in range(8):
+				var a: float = i * TAU / 8.0
+				_connect_limb(Vector3(cos(a) * 0.30, 0.76, sin(a) * 0.30), Vector3(cos(a) * 0.22, 0.08 + (i % 2) * 0.14, sin(a) * 0.22), 0.065, 0.065, m_glow if i % 2 == 0 else m2, "tentacle", float(i) * 0.8)
+
+		"deep_angler_leviathan":
+			# Sculpted deep-water fish with wide jaws, spiny pectoral fins & arched glowing forehead lure!
+			_box(Vector3(0.54, 0.52, 0.78), Vector3(0, 0.50, 0), m1, Vector3.ZERO, "body")
+			_box(Vector3(0.46, 0.22, 0.42), Vector3(0, 0.34, -0.34), m2, Vector3.ZERO, "head") # protruding lower jaw
+			for sx: float in [-1.0, 1.0]:
+				var wrole := "wing_l" if sx < 0.0 else "wing_r"
+				_connect_limb(Vector3(sx * 0.24, 0.44, -0.02), Vector3(sx * 0.60, 0.38, 0.22), 0.26, 0.08, m2, wrole)
+				_box(Vector3(0.08, 0.08, 0.08), Vector3(sx * 0.20, 0.58, -0.32), m_eye)
+				_box(Vector3(0.05, 0.12, 0.05), Vector3(sx * 0.14, 0.42, -0.48), m_bone)
+			# Arched bioluminescent angler lure stalk & glowing lantern orb!
+			_connect_limb(Vector3(0, 0.72, -0.18), Vector3(0, 0.96, -0.56), 0.05, 0.05, m2)
+			_connect_limb(Vector3(0, 0.96, -0.56), Vector3(0, 0.78, -0.78), 0.05, 0.05, m2)
+			_box(Vector3(0.18, 0.18, 0.18), Vector3(0, 0.74, -0.80), m_glow, Vector3.ZERO, "head")
+			_connect_limb(Vector3(0, 0.50, 0.34), Vector3(0, 0.50, 0.84), 0.18, 0.28, m1, "tail")
+			_box(Vector3(0.09, 0.52, 0.32), Vector3(0, 0.50, 0.92), m2, Vector3.ZERO, "tail")
 
 		_:
 			_quadruped_base(0.42, 0.34, 0.80, 0.34, m1, m2, m_eye)
@@ -580,21 +715,21 @@ func _quadruped_base(bw: float, bh: float, bl: float, lh: float, m1: Material, m
 	var body_top := lh + bh
 	var body_front := -bl * 0.5
 	var body_back := bl * 0.5
-	_box(Vector3(bw, bh, bl), Vector3(0, body_y, 0), m1)
+	_box(Vector3(bw, bh, bl), Vector3(0, body_y, 0), m1, Vector3.ZERO, "body")
 
 	var hw := bw * 0.76
 	var hh := bh * 0.78
 	var hd := 0.36
 	var hc := Vector3(0, lh + bh * 0.72, body_front - hd * 0.28)
-	# Solid neck bridging body front into head
+	# Solid sculpted neck bridging body front into head
 	_box(Vector3(hw * 0.82, hh * 0.82, 0.28), Vector3(0, body_y + bh * 0.14, body_front + 0.02), m1)
-	_box(Vector3(hw, hh, hd), hc, m1)
+	_box(Vector3(hw, hh, hd), hc, m1, Vector3.ZERO, "head")
 
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			# Legs extend slightly into the belly (+0.08) so they never detach!
-			_box(Vector3(0.15, lh + 0.08, 0.15), Vector3(sx * bw * 0.36, (lh + 0.08) * 0.5, sz * bl * 0.35), m2)
-		_box(Vector3(0.065, 0.065, 0.06), Vector3(sx * bw * 0.24, hc.y + hh * 0.14, hc.z - hd * 0.48), m_eye)
+			var lrole := "leg_a" if (sx * sz > 0.0) else "leg_b"
+			_box(Vector3(0.15, lh + 0.08, 0.15), Vector3(sx * bw * 0.36, (lh + 0.08) * 0.5, sz * bl * 0.35), m2, Vector3.ZERO, lrole)
+		_box(Vector3(0.068, 0.068, 0.068), Vector3(sx * bw * 0.24, hc.y + hh * 0.14, hc.z - hd * 0.44), m_eye)
 
 	return {
 		"head_center": hc,
@@ -606,20 +741,28 @@ func _quadruped_base(bw: float, bh: float, bl: float, lh: float, m1: Material, m
 	}
 
 
-func _connect_limb(a: Vector3, b: Vector3, width: float, height: float, mat: Material) -> void:
+func _connect_limb(a: Vector3, b: Vector3, width: float, height: float, mat: Material, role: String = "", phase: float = 0.0) -> void:
 	var diff := b - a
 	var dist := diff.length()
 	if dist < 0.001:
 		return
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(width, height, dist + 0.08)
-	mi.mesh = bm
-	mi.material_override = mat
 	var dir := diff / dist
 	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.94 else Vector3.RIGHT
-	mi.transform = Transform3D(Basis.looking_at(dir, up), (a + b) * 0.5)
+	var bas := Basis.looking_at(dir, up)
+	if _use_organic:
+		mi.mesh = _get_unit_sphere()
+		var sc := Vector3(width * 1.12, height * 1.12, dist + 0.14)
+		mi.transform = Transform3D(bas.scaled_local(sc), (a + b) * 0.5)
+	else:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(width, height, dist + 0.08)
+		mi.mesh = bm
+		mi.transform = Transform3D(bas, (a + b) * 0.5)
+	mi.material_override = mat
 	_anim_root.add_child(mi)
+	if role != "":
+		_anim_parts.append({"node": mi, "role": role, "base_rot": mi.rotation, "base_scale": mi.scale, "phase": phase})
 
 
 func _pick_texture(cid: String, plan: String) -> String:
@@ -631,8 +774,10 @@ func _pick_texture(cid: String, plan: String) -> String:
 		return "cre_fur_bristle"
 	if cid == "horta_mother":
 		return "skin_mineral_crust"
-	if cid == "humpback_whale":
+	if cid in ["humpback_whale", "cetacean_dolphin", "deep_angler_leviathan"]:
 		return "cre_whale_mottled"
+	if cid in ["risa_reef_manta", "andorian_ice_jelly", "trill_pool_nautilus", "bajor_koi_leviathan"]:
+		return "skin_bio_veins"
 	if cid in ["bajoran_palukoo", "ceti_eel", "andorian_snow_beetle"]:
 		return "cre_carapace_shell"
 	if cid in ["chaotica_bot", "exocomp", "borg_spider_drone", "nanite_swarm", "iconian_sentinel"]:
@@ -665,15 +810,24 @@ func _bio_mat(catalog: Node, style: String, tint: Color, metal: float, em: Color
 	return _flat(tint, 0.72, metal, em, em_e)
 
 
-func _box(sz: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> void:
+func _box(sz: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO, role: String = "", phase: float = 0.0) -> void:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = sz
-	mi.mesh = bm
+	if _use_organic:
+		mi.mesh = _get_unit_sphere()
+		mi.scale = sz * 1.08
+	else:
+		var bm := BoxMesh.new()
+		bm.size = sz
+		mi.mesh = bm
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = rot
 	_anim_root.add_child(mi)
+	var eff_role := role
+	if eff_role == "" and sz.x >= 0.42 and sz.y >= 0.24 and sz.z >= 0.42 and absf(pos.x) < 0.12:
+		eff_role = "body"
+	if eff_role != "":
+		_anim_parts.append({"node": mi, "role": eff_role, "base_rot": rot, "base_scale": mi.scale, "phase": phase})
 
 
 func _flat(col: Color, rough: float, metal: float, em: Color = Color.BLACK, em_energy: float = 0.0) -> StandardMaterial3D:

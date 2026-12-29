@@ -6,6 +6,9 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.5.1 — Crisp Voxel Silhouette Restored + Sculpted Contour & Bevel-Shading Shader
+* **Crisp Voxel Block Geometry + Rich Contour Shading:** Reverted the rounded/blobby sphere shapes back to the sharp, authentic **Star Trek voxel-block style** across all **73 races** and **64 creatures**, and upgraded every character, uniform, and creature material with a custom **Bevel-AO & Contour Shading PBR Shader** (subtle darkened seam bevels, warm top-to-bottom directional shading, center-face crown shading, stronger 256×256 normal relief, and soft Fresnel rim lighting) while keeping all **live per-part creature animations** and **real swimmable water**!
+
 ### v0.5.0 — Real Swimmable Rippling Water, 6 New Aquatic Creatures & Sculpted Living Character/Creature Models
 * **Real Translucent, Rippling, Swimmable Water & Alien Oceans:** All 5 planetary liquids (**Class-M Ocean Water**, **Trill Glowing Symbiont Pools**, **Great Link Golden Ocean**, **Demon Silver-Blood**, and **Vulcan Magma**) now render on a separate translucent, animated wave-rippling shader mesh with zero solid-floor barrier — splash right in, see clearly down to sandy seabeds and glowing coral reefs, swim up with **`Space`**, dive with **`Ctrl`**, hear synthesized water splash & swim audio, and experience a custom underwater screen tint when submerged.
 * **6 Brand-New Aquatic Species Swimming Underwater (64 Unique Creatures Total):** Oceans, lagoons, coral reefs, and symbiont pools are now inhabited by **Risan Luminous Reef Rays**, **Starfleet Cetacean Ops Bottlenose Dolphins**, **Mak'ala Bioluminescent Nautiluses**, **Bajoran River Ribbon-Fish**, **Andorian Cryo-Medusas**, and **Abyssal Bioluminescent Anglers** (all scannable with your Mark IX Tricorder!).

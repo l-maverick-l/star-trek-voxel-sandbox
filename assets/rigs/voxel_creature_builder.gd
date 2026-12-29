@@ -1,27 +1,14 @@
 class_name VoxelCreatureBuilder
 extends Node3D
-## Builds 64 individually sculpted, species-unique Star Trek creatures (surface, subterranean & aquatic)
-## using smooth organic sculpted ellipsoids/capsules (or faceted tech/crystals for robotic/mineral species),
-## dedicated 256x256 seamless PBR textures, guaranteed-attached anatomy, and live per-part animations
-## (breathing torsos, flapping wings/fins, striding legs, wagging tails, swaying tentacles & glancing heads!).
-
-static var _unit_sphere: SphereMesh = null
+## Builds 64 individually sculpted, species-unique crisp voxel Star Trek creatures
+## (surface, subterranean & aquatic) with contoured bevel-shaded 256x256 PBR textures,
+## guaranteed-attached anatomy, and live per-part animations (breathing torsos, flapping
+## wings/fins, striding legs, wagging tails, swaying tentacles & glancing heads!).
 
 var _anim_root: Node3D
 var _locomotion: String = "walk"
 var _time: float = 0.0
-var _use_organic: bool = true
 var _anim_parts: Array[Dictionary] = []
-
-
-static func _get_unit_sphere() -> SphereMesh:
-	if _unit_sphere == null:
-		_unit_sphere = SphereMesh.new()
-		_unit_sphere.radius = 0.5
-		_unit_sphere.height = 1.0
-		_unit_sphere.radial_segments = 14
-		_unit_sphere.rings = 8
-	return _unit_sphere
 
 
 func _process(delta: float) -> void:
@@ -86,12 +73,6 @@ func build_creature(cdef: Dictionary) -> void:
 	_locomotion = String(cdef.get("locomotion", "walk"))
 	var plan := String(cdef.get("body_plan", "quadruped_sleek"))
 	var sc := clampf(float(cdef.get("size_scale", 1.0)), 0.35, 2.2)
-
-	# Keep genuinely robotic / geometric crystal constructs crisp-faceted; sculpt ALL biological creatures smoothly!
-	_use_organic = cid not in [
-		"chaotica_bot", "exocomp", "borg_spider_drone", "iconian_sentinel",
-		"crystal_crawler", "crystalline_entity", "nanite_swarm", "quantum_anomaly_wisp",
-	]
 
 	var c1 := Color(String(cdef.get("primary_hex", "#a88b63")))
 	var c2 := Color(String(cdef.get("secondary_hex", "#6e5638")))
@@ -750,15 +731,10 @@ func _connect_limb(a: Vector3, b: Vector3, width: float, height: float, mat: Mat
 	var dir := diff / dist
 	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.94 else Vector3.RIGHT
 	var bas := Basis.looking_at(dir, up)
-	if _use_organic:
-		mi.mesh = _get_unit_sphere()
-		var sc := Vector3(width * 1.12, height * 1.12, dist + 0.14)
-		mi.transform = Transform3D(bas.scaled_local(sc), (a + b) * 0.5)
-	else:
-		var bm := BoxMesh.new()
-		bm.size = Vector3(width, height, dist + 0.08)
-		mi.mesh = bm
-		mi.transform = Transform3D(bas, (a + b) * 0.5)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(width, height, dist + 0.08)
+	mi.mesh = bm
+	mi.transform = Transform3D(bas, (a + b) * 0.5)
 	mi.material_override = mat
 	_anim_root.add_child(mi)
 	if role != "":
@@ -803,7 +779,7 @@ func _pick_texture(cid: String, plan: String) -> String:
 	return "cre_scales_reptile"
 
 
-func _bio_mat(catalog: Node, style: String, tint: Color, metal: float, em: Color, em_e: float) -> StandardMaterial3D:
+func _bio_mat(catalog: Node, style: String, tint: Color, metal: float, em: Color, em_e: float) -> Material:
 	if catalog != null and catalog.has_method("get_bio_material"):
 		var uv_s := 3.2 if style == "cre_scales_reptile" else 2.2
 		return catalog.get_bio_material(style, tint, metal, em, em_e, uv_s)
@@ -812,13 +788,9 @@ func _bio_mat(catalog: Node, style: String, tint: Color, metal: float, em: Color
 
 func _box(sz: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO, role: String = "", phase: float = 0.0) -> void:
 	var mi := MeshInstance3D.new()
-	if _use_organic:
-		mi.mesh = _get_unit_sphere()
-		mi.scale = sz * 1.08
-	else:
-		var bm := BoxMesh.new()
-		bm.size = sz
-		mi.mesh = bm
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = rot
@@ -830,7 +802,10 @@ func _box(sz: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO,
 		_anim_parts.append({"node": mi, "role": eff_role, "base_rot": rot, "base_scale": mi.scale, "phase": phase})
 
 
-func _flat(col: Color, rough: float, metal: float, em: Color = Color.BLACK, em_energy: float = 0.0) -> StandardMaterial3D:
+func _flat(col: Color, rough: float, metal: float, em: Color = Color.BLACK, em_energy: float = 0.0) -> Material:
+	var catalog: Node = get_node_or_null("/root/AssetCatalog") if is_inside_tree() else null
+	if catalog != null and catalog.has_method("get_contoured_flat_material"):
+		return catalog.get_contoured_flat_material(col, rough, metal, em, em_energy)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
 	m.roughness = rough

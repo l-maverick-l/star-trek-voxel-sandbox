@@ -17,36 +17,130 @@ var creatures_by_id: Dictionary = {}
 
 var _material_cache: Dictionary = {}
 var _bio_tex_cache: Dictionary = {}
+var _contour_shader: Shader = null
+
+const CONTOURED_VOXEL_SHADER_CODE := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+uniform vec4 tint_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool has_albedo = false;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform bool has_normal = false;
+uniform sampler2D roughness_tex : filter_linear_mipmap, repeat_enable;
+uniform bool has_roughness = false;
+
+uniform float uv_scale = 2.0;
+uniform float metallic_val = 0.0;
+uniform float roughness_val = 0.68;
+uniform float normal_strength = 1.30;
+uniform vec3 emission_color : source_color = vec3(0.0);
+uniform float emission_energy = 0.0;
+uniform bool is_transparent = false;
+
+varying vec3 v_local_pos;
+varying vec3 v_local_norm;
+
+void vertex() {
+	v_local_pos = VERTEX;
+	v_local_norm = NORMAL;
+}
+
+void fragment() {
+	// Per-face UV for crisp subtle bevel-edge ambient occlusion & sculpted contour shading!
+	vec2 fuv = fract(UV);
+	float edge_x = min(fuv.x, 1.0 - fuv.x);
+	float edge_y = min(fuv.y, 1.0 - fuv.y);
+	float edge_d = min(edge_x, edge_y);
+
+	// Soft sculpted bevel crease near block seams + gentle rounded face crown in the center
+	float bevel_ao = mix(0.78, 1.04, smoothstep(0.0, 0.14, edge_d));
+	float corner_ao = mix(0.86, 1.0, smoothstep(0.0, 0.22, length(vec2(edge_x, edge_y))));
+
+	// Directional contour shading: top catches subtle warm studio light, underside deepens softly
+	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float vertical_contour = mix(0.84, 1.12, wn.y * 0.5 + 0.5);
+	// Soft face-center micro-highlight so flat voxel faces look subtly contoured & sculptural
+	vec2 centered = (fuv - vec2(0.5)) * 2.0;
+	float crown = 1.0 - dot(centered, centered) * 0.07;
+
+	// Triplanar-like detail UV scaled cleanly across the voxel surface
+	vec2 det_uv = UV * uv_scale;
+	vec3 tex_col = has_albedo ? texture(albedo_tex, det_uv).rgb : vec3(1.0);
+	vec3 base_col = tex_col * tint_color.rgb * bevel_ao * corner_ao * vertical_contour * crown;
+
+	// Subtle Fresnel rim sheen along silhouette edges so characters & creatures pop naturally
+	float ndv = max(dot(normalize(VIEW), normalize(NORMAL)), 0.0);
+	float rim = pow(1.0 - ndv, 3.2) * 0.16;
+	base_col += base_col * rim + vec3(0.08, 0.10, 0.13) * rim;
+
+	ALBEDO = base_col;
+	METALLIC = metallic_val;
+	float r_tex = has_roughness ? texture(roughness_tex, det_uv).r : roughness_val;
+	ROUGHNESS = clamp(r_tex * mix(1.08, 0.94, smoothstep(0.0, 0.15, edge_d)), 0.08, 0.98);
+
+	if (has_normal) {
+		NORMAL_MAP = texture(normal_tex, det_uv).rgb;
+		NORMAL_MAP_DEPTH = normal_strength;
+	}
+	if (emission_energy > 0.01) {
+		EMISSION = emission_color * emission_energy * mix(0.85, 1.15, crown);
+	}
+	if (is_transparent) {
+		ALPHA = tint_color.a;
+	}
+}
+"""
 
 
-func get_bio_material(style_name: String, tint: Color, metallic: float = 0.0, emission: Color = Color.BLACK, emission_energy: float = 0.0, uv_scale: float = 1.6) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = tint
-	mat.metallic = metallic
-	mat.roughness = 1.0
-	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+func _get_contour_shader() -> Shader:
+	if _contour_shader == null:
+		_contour_shader = Shader.new()
+		_contour_shader.code = CONTOURED_VOXEL_SHADER_CODE
+	return _contour_shader
+
+
+func get_contoured_flat_material(col: Color, rough: float = 0.55, metal: float = 0.0, em: Color = Color.BLACK, em_energy: float = 0.0) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = _get_contour_shader()
+	mat.set_shader_parameter("tint_color", col)
+	mat.set_shader_parameter("has_albedo", false)
+	mat.set_shader_parameter("has_normal", false)
+	mat.set_shader_parameter("has_roughness", false)
+	mat.set_shader_parameter("metallic_val", metal)
+	mat.set_shader_parameter("roughness_val", rough)
+	mat.set_shader_parameter("emission_color", em)
+	mat.set_shader_parameter("emission_energy", em_energy)
+	mat.set_shader_parameter("is_transparent", col.a < 0.99)
+	return mat
+
+
+func get_bio_material(style_name: String, tint: Color, metallic: float = 0.0, emission: Color = Color.BLACK, emission_energy: float = 0.0, uv_scale: float = 1.6) -> Material:
+	var mat := ShaderMaterial.new()
+	mat.shader = _get_contour_shader()
+	mat.set_shader_parameter("tint_color", tint)
+	mat.set_shader_parameter("uv_scale", uv_scale)
+	mat.set_shader_parameter("metallic_val", metallic)
+	mat.set_shader_parameter("roughness_val", 0.68)
+	mat.set_shader_parameter("normal_strength", 1.35)
+	mat.set_shader_parameter("emission_color", emission)
+	mat.set_shader_parameter("emission_energy", emission_energy)
+	mat.set_shader_parameter("is_transparent", tint.a < 0.99)
 
 	var alb_path := "res://assets/textures/bio/%s_albedo.png" % style_name
 	var nrm_path := "res://assets/textures/bio/%s_normal.png" % style_name
 	var rgh_path := "res://assets/textures/bio/%s_roughness.png" % style_name
 
 	if ResourceLoader.exists(alb_path):
-		mat.albedo_texture = _load_bio_tex(alb_path)
+		mat.set_shader_parameter("albedo_tex", _load_bio_tex(alb_path))
+		mat.set_shader_parameter("has_albedo", true)
 	if ResourceLoader.exists(nrm_path):
-		mat.normal_enabled = true
-		mat.normal_scale = 1.05
-		mat.normal_texture = _load_bio_tex(nrm_path)
+		mat.set_shader_parameter("normal_tex", _load_bio_tex(nrm_path))
+		mat.set_shader_parameter("has_normal", true)
 	if ResourceLoader.exists(rgh_path):
-		mat.roughness_texture = _load_bio_tex(rgh_path)
-	else:
-		mat.roughness = 0.72
-
-	if emission_energy > 0.0:
-		mat.emission_enabled = true
-		mat.emission = emission
-		mat.emission_energy_multiplier = emission_energy
+		mat.set_shader_parameter("roughness_tex", _load_bio_tex(rgh_path))
+		mat.set_shader_parameter("has_roughness", true)
 	return mat
 
 

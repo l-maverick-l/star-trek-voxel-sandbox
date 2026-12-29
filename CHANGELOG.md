@@ -2,6 +2,11 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.5.1 — 2026-12-29 (Crisp Voxel Models Restored + Sculpted Contour & Bevel-Shading Shader)
+### Changed & Improved
+- **Restored Crisp Voxel Geometry:** Replaced the rounded ellipsoid/cylinder shapes on characters and creatures back with crisp `BoxMesh` voxel geometry while keeping all 64 species (including the 6 aquatic creatures) and all live per-part breathing, wing-flapping, leg-striding, tail-wagging, and tentacle-swaying animations.
+- **Bevel-Edge AO & Contour Shading Shader:** Added a custom PBR contour shader in `AssetCatalog` (`get_bio_material` & `get_contoured_flat_material`) that adds subtle seam bevel ambient occlusion, top-to-bottom studio contour shading, soft face-center crown highlights, stronger 256×256 normal-map relief, and soft Fresnel silhouette rim lighting to every voxel character, uniform, and creature part.
+
 ## v0.5.0 — 2026-12-29 (Real Swimmable Water, 6 Aquatic Creatures & Sculpted Organic Living Models)
 ### Added & Improved
 - **Translucent Animated Swimmable Liquids:** Split liquid blocks (`earth_water`, `trill_pool`, `great_link_gold`, `demon_silver_blood`, `vulcan_lava`) onto a dedicated non-colliding `ChunkLiquidMesh` with an animated dual-wave Fresnel/caustic shader (`cull_disabled` so water looks great from both above and underwater), recessed shorelines, seamless liquid-to-liquid chunk culling, and visible underwater seabeds & coral reefs.

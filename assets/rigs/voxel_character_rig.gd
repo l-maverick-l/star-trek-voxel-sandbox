@@ -1,11 +1,7 @@
 class_name VoxelCharacterRig
 extends Node3D
-## Modular Sculpted Star Trek Character & NPC Rig with 256x256 PBR Skin & Uniform Textures,
-## smooth rounded organic anatomy (shoulders, tapered limbs, sculpted heads, contoured torsos),
+## Modular 1/8-scale Voxel Character & NPC Rig with contoured bevel-shaded 256x256 PBR Skin & Uniforms
 ## and full articulated Walk, Sprint, Jump, Swim, Jetpack Hover, Breathing & Tool-Use animations.
-
-static var _unit_sphere: SphereMesh = null
-static var _unit_cyl: CylinderMesh = null
 
 var current_config: Dictionary = {}
 var _body_root: Node3D
@@ -17,27 +13,6 @@ var _right_leg: Node3D
 var _rear_leg: Node3D
 var _torso_mesh: Node3D
 var _torso_base_scale: Vector3 = Vector3.ONE
-var _sculpt_organic: bool = true
-
-
-static func _get_unit_sphere() -> SphereMesh:
-	if _unit_sphere == null:
-		_unit_sphere = SphereMesh.new()
-		_unit_sphere.radius = 0.5
-		_unit_sphere.height = 1.0
-		_unit_sphere.radial_segments = 14
-		_unit_sphere.rings = 8
-	return _unit_sphere
-
-
-static func _get_unit_cyl() -> CylinderMesh:
-	if _unit_cyl == null:
-		_unit_cyl = CylinderMesh.new()
-		_unit_cyl.top_radius = 0.50
-		_unit_cyl.bottom_radius = 0.44
-		_unit_cyl.height = 1.0
-		_unit_cyl.radial_segments = 14
-	return _unit_cyl
 
 var _time: float = 0.0
 var _walk_phase: float = 0.0
@@ -164,7 +139,6 @@ func build_from_config(cfg: Dictionary) -> void:
 	var layout := String(cfg.get("body_layout", "biped"))
 	var pattern := String(cfg.get("skin_pattern", "none"))
 	_is_floating = (layout == "floating")
-	_sculpt_organic = (layout != "crystalline")
 
 	var mat_skin := _make_skin_mat(catalog, pattern, skin_col)
 	var mat_hair := _make_bio_or_flat(catalog, "cre_fur_shaggy", hair_col, 0.0, Color.BLACK, 0.0, 2.4)
@@ -216,22 +190,19 @@ func build_from_config(cfg: Dictionary) -> void:
 			var lp := Node3D.new()
 			lp.position = Vector3(sx * 0.13 * build_s, leg_h, 0.0)
 			_body_root.add_child(lp)
-			_add_cyl(lp, Vector3(0.19 * build_s, leg_h * 0.78, 0.21 * build_s), Vector3(0, -leg_h * 0.39, 0.0), mat_sec)
-			_add_sphere(lp, Vector3(0.20 * build_s, leg_h * 0.28, 0.26 * build_s), Vector3(0, -leg_h * 0.86, 0.025), mat_boot)
+			_add_box(lp, Vector3(0.18 * build_s, leg_h * 0.78, 0.20 * build_s), Vector3(0, -leg_h * 0.39, 0.0), mat_sec)
+			_add_box(lp, Vector3(0.19 * build_s, leg_h * 0.26, 0.24 * build_s), Vector3(0, -leg_h * 0.87, 0.02), mat_boot)
 			if sx < 0.0:
 				_left_leg = lp
 			else:
 				_right_leg = lp
 
-	# Contoured Sculpted Torso & Bespoke Uniform Sculpting
+	# Crisp Voxel Torso with Contoured Bevel-Shaded Uniform PBR
 	var torso_y := leg_h + torso_h * 0.5
 	var collar_type := String(udef.get("collar", "mandarin_pip"))
 	var main_torso_mat := mat_skin if uniform_id == "organic_bio" else mat_pri
-	_torso_mesh = _add_cyl(_body_root, Vector3(torso_w * 1.04, torso_h, torso_d * 1.08), Vector3(0, torso_y, 0), main_torso_mat)
+	_torso_mesh = _add_box(_body_root, Vector3(torso_w, torso_h, torso_d), Vector3(0, torso_y, 0), main_torso_mat)
 	_torso_base_scale = _torso_mesh.scale
-	# Smooth rounded hip pelvis & shoulder cap bridging arms & legs seamlessly!
-	_add_sphere(_body_root, Vector3(torso_w * 0.96, 0.22, torso_d * 1.04), Vector3(0, leg_h + 0.05, 0), mat_sec)
-	_add_sphere(_body_root, Vector3(torso_w * 1.06, 0.20, torso_d * 1.08), Vector3(0, leg_h + torso_h - 0.05, 0), main_torso_mat)
 
 	match collar_type:
 		"high_drape", "ceremonial":
@@ -294,42 +265,41 @@ func build_from_config(cfg: Dictionary) -> void:
 			_add_box(_body_root, Vector3(0.14, 0.30, 0.14), Vector3(sx * (torso_w * 0.54), torso_y + torso_h * 0.46, 0), mat_skin, Vector3(0, 0, sx * -0.48))
 			_add_box(_body_root, Vector3(0.10, 0.22, 0.10), Vector3(sx * (torso_w * 0.36), torso_y + torso_h * 0.54, -0.08), mat_skin, Vector3(-0.3, 0, sx * -0.25))
 
-	# Sculpted Arms with Rounded Shoulder Caps, Tapered Sleeves & Rounded Hands!
+	# Articulated Voxel Arms
 	var arm_h := 0.62 * height_s
-	var arm_w := 0.155 * build_s
+	var arm_w := 0.15 * build_s
 	var arm_mat := mat_skin if uniform_id == "organic_bio" else mat_pri
 	for sx: float in [-1.0, 1.0]:
 		var pivot := Node3D.new()
-		pivot.position = Vector3(sx * (torso_w * 0.50 + arm_w * 0.42), leg_h + torso_h - 0.08, 0)
+		pivot.position = Vector3(sx * (torso_w * 0.5 + arm_w * 0.55), leg_h + torso_h - 0.08, 0)
 		_body_root.add_child(pivot)
-		_add_sphere(pivot, Vector3(arm_w * 1.18, arm_w * 1.18, arm_w * 1.18), Vector3(0, -0.02, 0), arm_mat)
-		_add_cyl(pivot, Vector3(arm_w, arm_h * 0.76, arm_w), Vector3(0, -arm_h * 0.39, 0), arm_mat)
+		_add_box(pivot, Vector3(arm_w, arm_h * 0.78, arm_w), Vector3(0, -arm_h * 0.39, 0), arm_mat)
 		if collar_type == "vneck_black":
-			_add_cyl(pivot, Vector3(arm_w * 1.08, 0.045, arm_w * 1.08), Vector3(0, -arm_h * 0.68, 0), mat_trim)
-		_add_sphere(pivot, Vector3(arm_w * 0.94, arm_h * 0.24, arm_w * 0.94), Vector3(0, -arm_h * 0.86, 0), mat_skin)
+			_add_box(pivot, Vector3(arm_w * 1.06, 0.045, arm_w * 1.06), Vector3(0, -arm_h * 0.68, 0), mat_trim)
+		_add_box(pivot, Vector3(arm_w * 0.92, arm_h * 0.22, arm_w * 0.92), Vector3(0, -arm_h * 0.89, 0), mat_skin)
 		if sx < 0.0:
 			_left_arm = pivot
 		else:
 			_right_arm = pivot
 
-	# Smooth Cylindrical Neck & Head Pivot
+	# Neck & Head Pivot
 	_head_pivot = Node3D.new()
 	_head_pivot.position = Vector3(0, leg_h + torso_h + 0.06, 0)
 	_body_root.add_child(_head_pivot)
 	if pattern == "neck_ridges":
 		var mat_neck := _make_bio_or_flat(catalog, "skin_neck_ridges", skin_col.darkened(0.05), 0.0, Color.BLACK, 0.0, 2.8)
-		_add_cyl(_head_pivot, Vector3(0.18 * build_s, 0.14, 0.18 * build_s), Vector3(0, 0.02, 0), mat_neck)
+		_add_box(_head_pivot, Vector3(0.17 * build_s, 0.12, 0.17 * build_s), Vector3(0, 0.02, 0), mat_neck)
 		for sx: float in [-1.0, 1.0]:
-			_add_sphere(_head_pivot, Vector3(0.075, 0.16, 0.12), Vector3(sx * 0.115 * build_s, 0.03, -0.02), mat_neck, Vector3(0, 0, sx * 0.18))
-			_add_sphere(_body_root, Vector3(0.12 * build_s, 0.085, 0.16), Vector3(sx * 0.16 * build_s, leg_h + torso_h + 0.01, 0.03), mat_neck, Vector3(0, 0, sx * -0.26))
+			_add_box(_head_pivot, Vector3(0.065, 0.15, 0.11), Vector3(sx * 0.115 * build_s, 0.03, -0.02), mat_neck, Vector3(0, 0, sx * 0.18))
+			_add_box(_body_root, Vector3(0.11 * build_s, 0.075, 0.15), Vector3(sx * 0.16 * build_s, leg_h + torso_h + 0.01, 0.03), mat_neck, Vector3(0, 0, sx * -0.26))
 	else:
-		_add_cyl(_head_pivot, Vector3(0.165 * build_s, 0.12, 0.165 * build_s), Vector3(0, 0.02, 0), mat_skin)
+		_add_box(_head_pivot, Vector3(0.16 * build_s, 0.10, 0.16 * build_s), Vector3(0, 0.02, 0), mat_skin)
 
 	_build_head(cfg, catalog, mat_skin, mat_hair, mat_eye, mat_trim, mat_sec)
 	_build_accessories(cfg, torso_w, torso_h, torso_d, leg_h, torso_y, mat_trim, mat_sec)
 
 
-func _build_head(cfg: Dictionary, _catalog: Node, mat_skin: StandardMaterial3D, mat_hair: StandardMaterial3D, mat_eye: StandardMaterial3D, mat_trim: StandardMaterial3D, mat_sec: StandardMaterial3D) -> void:
+func _build_head(cfg: Dictionary, _catalog: Node, mat_skin: Material, mat_hair: Material, mat_eye: Material, mat_trim: Material, mat_sec: Material) -> void:
 	var head_shape := String(cfg.get("head_shape", "standard"))
 	var ear_style := String(cfg.get("ear_style", "human"))
 	var forehead := String(cfg.get("forehead_feature", "none"))
@@ -337,7 +307,8 @@ func _build_head(cfg: Dictionary, _catalog: Node, mat_skin: StandardMaterial3D, 
 	var antennae := String(cfg.get("antennae_style", "none"))
 	var pattern := String(cfg.get("skin_pattern", "none"))
 	var hair_style := String(cfg.get("hair_style", "short_neat"))
-	var ridge_mat := _make_flat(mat_skin.albedo_color.darkened(0.20), 0.72, 0.0)
+	var base_skin_col := Color(String(cfg.get("skin_color", "#e6bc98")))
+	var ridge_mat := _make_flat(base_skin_col.darkened(0.20), 0.72, 0.0)
 	var bone_mat := _make_flat(Color("#e8dfc8"), 0.50, 0.05)
 
 	var hw := 0.34
@@ -560,7 +531,7 @@ func _build_head(cfg: Dictionary, _catalog: Node, mat_skin: StandardMaterial3D, 
 				_add_box(_head_pivot, Vector3(hw * 1.04, 0.18, 0.08), Vector3(0, hy + 0.06, -hd * 0.45), mat_hair)
 
 
-func _build_accessories(cfg: Dictionary, tw: float, th: float, td: float, leg_h: float, torso_y: float, _mat_trim: StandardMaterial3D, mat_sec: StandardMaterial3D) -> void:
+func _build_accessories(cfg: Dictionary, tw: float, th: float, td: float, leg_h: float, torso_y: float, _mat_trim: Material, mat_sec: Material) -> void:
 	var accs: Array = cfg.get("accessories", [])
 	for acc in accs:
 		var a := String(acc)
@@ -589,7 +560,7 @@ func _build_accessories(cfg: Dictionary, tw: float, th: float, td: float, leg_h:
 			_add_box(_left_arm, Vector3(0.15, 0.032, 0.19), Vector3(0, -0.56, 0.10), _make_flat(Color("#334155"), 0.3, 0.5, Color("#f59e0b"), 0.9))
 
 
-func _build_amorphous_body(mat_skin: StandardMaterial3D, mat_eye: StandardMaterial3D, h: float, b: float, form: String = "dome_mineral") -> void:
+func _build_amorphous_body(mat_skin: Material, mat_eye: Material, h: float, b: float, form: String = "dome_mineral") -> void:
 	if form == "amorphous_dark":
 		_add_box(_body_root, Vector3(0.84 * b, 0.30 * h, 0.84 * b), Vector3(0, 0.15 * h, 0), mat_skin)
 		_add_box(_body_root, Vector3(0.66 * b, 0.56 * h, 0.62 * b), Vector3(0, 0.54 * h, 0), mat_skin)
@@ -605,7 +576,7 @@ func _build_amorphous_body(mat_skin: StandardMaterial3D, mat_eye: StandardMateri
 			_add_box(_body_root, Vector3(0.08, 0.08, 0.08), Vector3(sx, 0.48 * h, 0.38 * b), mat_eye)
 
 
-func _build_floating_body(mat_skin: StandardMaterial3D, mat_trim: StandardMaterial3D, mat_eye: StandardMaterial3D, h: float, b: float, shape: String) -> void:
+func _build_floating_body(mat_skin: Material, mat_trim: Material, mat_eye: Material, h: float, b: float, shape: String) -> void:
 	if shape == "containment_cube":
 		_add_box(_body_root, Vector3(0.54 * b, 0.54 * h, 0.54 * b), Vector3(0, 0.74, 0), mat_trim)
 		_add_box(_body_root, Vector3(0.36 * b, 0.36 * h, 0.58 * b), Vector3(0, 0.74, 0), mat_skin)
@@ -623,7 +594,7 @@ func _build_floating_body(mat_skin: StandardMaterial3D, mat_trim: StandardMateri
 		_add_box(_body_root, Vector3(0.20, 0.20, 0.20), Vector3(0, 0.90, 0.18), mat_eye)
 
 
-func _make_skin_mat(catalog: Node, pattern: String, skin_col: Color) -> StandardMaterial3D:
+func _make_skin_mat(catalog: Node, pattern: String, skin_col: Color) -> Material:
 	var tex_name := "skin_smooth"
 	var metal := 0.0
 	var em := Color.BLACK
@@ -662,11 +633,8 @@ func _make_skin_mat(catalog: Node, pattern: String, skin_col: Color) -> Standard
 		"neck_ridges": tex_name = "skin_smooth"
 
 	var uv_s := 3.4 if tex_name == "skin_scales" else 2.2
-	var m := _make_bio_or_flat(catalog, tex_name, skin_col, metal, em, em_e, uv_s)
-	if pattern == "holo_shimmer":
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color.a = 0.82
-	return m
+	var tint := Color(skin_col.r, skin_col.g, skin_col.b, 0.82 if pattern == "holo_shimmer" else 1.0)
+	return _make_bio_or_flat(catalog, tex_name, tint, metal, em, em_e, uv_s)
 
 
 func _pick_uniform_texture(uniform_id: String) -> String:
@@ -680,48 +648,17 @@ func _pick_uniform_texture(uniform_id: String) -> String:
 	return "uni_starfleet_cloth"
 
 
-func _make_bio_or_flat(catalog: Node, style_name: String, tint: Color, metal: float, em: Color, em_e: float, uv_s: float) -> StandardMaterial3D:
+func _make_bio_or_flat(catalog: Node, style_name: String, tint: Color, metal: float, em: Color, em_e: float, uv_s: float) -> Material:
 	if catalog != null and catalog.has_method("get_bio_material"):
 		return catalog.get_bio_material(style_name, tint, metal, em, em_e, uv_s)
 	return _make_flat(tint, 0.72, metal, em, em_e)
 
 
-func _add_sphere(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = _get_unit_sphere()
-	mi.scale = sz
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation = rot
-	parent.add_child(mi)
-	return mi
-
-
-func _add_cyl(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	if _sculpt_organic:
-		mi.mesh = _get_unit_cyl()
-		mi.scale = sz
-	else:
-		var bm := BoxMesh.new()
-		bm.size = sz
-		mi.mesh = bm
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation = rot
-	parent.add_child(mi)
-	return mi
-
-
 func _add_box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	if _sculpt_organic and sz.x >= 0.055 and sz.y >= 0.055 and sz.z >= 0.055:
-		mi.mesh = _get_unit_sphere()
-		mi.scale = sz * 1.06
-	else:
-		var bm := BoxMesh.new()
-		bm.size = sz
-		mi.mesh = bm
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = rot
@@ -729,7 +666,10 @@ func _add_box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot: Vec
 	return mi
 
 
-func _make_flat(col: Color, rough: float, metal: float, em: Color = Color.BLACK, em_energy: float = 0.0) -> StandardMaterial3D:
+func _make_flat(col: Color, rough: float, metal: float, em: Color = Color.BLACK, em_energy: float = 0.0) -> Material:
+	var catalog: Node = get_node_or_null("/root/AssetCatalog") if is_inside_tree() else null
+	if catalog != null and catalog.has_method("get_contoured_flat_material"):
+		return catalog.get_contoured_flat_material(col, rough, metal, em, em_energy)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
 	m.roughness = rough

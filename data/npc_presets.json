@@ -1,0 +1,339 @@
+{
+  "version": 1,
+  "npc_presets": [
+    {
+      "id": "npc_tos_captain",
+      "name": "Captain Vance (TOS Era)",
+      "race_id": "human",
+      "uniform": "starfleet_tos_cmd",
+      "role": "Command",
+      "era": "TOS",
+      "skin_idx": 0,
+      "hair_idx": 2,
+      "eye_idx": 0,
+      "accessories": [
+        "phaser_holster",
+        "tricorder_strap"
+      ]
+    },
+    {
+      "id": "npc_tos_science",
+      "name": "Cmdr. T'Pau-Lin (Vulcan Science)",
+      "race_id": "vulcan",
+      "uniform": "starfleet_tos_sci",
+      "role": "Science",
+      "era": "TOS",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "tricorder_strap"
+      ]
+    },
+    {
+      "id": "npc_tos_engineer",
+      "name": "Lt. Cmdr. MacLeod (Chief Engineer)",
+      "race_id": "human",
+      "uniform": "starfleet_tos_ops",
+      "role": "Engineering",
+      "era": "TOS",
+      "skin_idx": 1,
+      "hair_idx": 1,
+      "eye_idx": 2,
+      "accessories": [
+        "hyperspanner"
+      ]
+    },
+    {
+      "id": "npc_movie_admiral",
+      "name": "Admiral Soval (Movie Era)",
+      "race_id": "vulcan",
+      "uniform": "starfleet_movie_maroon",
+      "role": "Command",
+      "era": "MOVIES_TOS",
+      "skin_idx": 1,
+      "hair_idx": 2,
+      "eye_idx": 1,
+      "accessories": [
+        "datapadd"
+      ]
+    },
+    {
+      "id": "npc_tng_captain",
+      "name": "Captain Mercer-Picard (TNG)",
+      "race_id": "human",
+      "uniform": "starfleet_tng_cmd",
+      "role": "Command",
+      "era": "TNG",
+      "skin_idx": 0,
+      "hair_idx": 3,
+      "eye_idx": 0,
+      "accessories": [
+        "combage"
+      ]
+    },
+    {
+      "id": "npc_tng_android",
+      "name": "Lt. Cmdr. Lore-Soong (Operations)",
+      "race_id": "android_soong",
+      "uniform": "starfleet_tng_ops",
+      "role": "Operations",
+      "era": "TNG",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "combage",
+        "tricorder_strap"
+      ]
+    },
+    {
+      "id": "npc_tng_counselor",
+      "name": "Cmdr. Deanna-Vey (Betazoid)",
+      "race_id": "betazoid",
+      "uniform": "starfleet_tng_sci",
+      "role": "Counselor",
+      "era": "TNG",
+      "skin_idx": 1,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "combage"
+      ]
+    },
+    {
+      "id": "npc_tng_klingon",
+      "name": "Lt. Kor-Mogh (Tactical)",
+      "race_id": "klingon_tng",
+      "uniform": "starfleet_tng_ops",
+      "role": "Security",
+      "era": "TNG",
+      "skin_idx": 1,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "klingon_baldric",
+        "combage"
+      ]
+    },
+    {
+      "id": "npc_ds9_trill",
+      "name": "Lt. Cmdr. Jadzia-Ren (Science)",
+      "race_id": "trill",
+      "uniform": "starfleet_ds9_voy_sci",
+      "role": "Science",
+      "era": "DS9",
+      "skin_idx": 0,
+      "hair_idx": 1,
+      "eye_idx": 0,
+      "accessories": [
+        "combage",
+        "tricorder_strap"
+      ]
+    },
+    {
+      "id": "npc_ds9_bajoran",
+      "name": "Major Kira-Sol (Liaison)",
+      "race_id": "bajoran",
+      "uniform": "bajoran_militia",
+      "role": "Outpost Liaison",
+      "era": "DS9",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 1,
+      "accessories": [
+        "bajoran_earring",
+        "datapadd"
+      ]
+    },
+    {
+      "id": "npc_ds9_ferengi",
+      "name": "Quartermaster Brunt-Quark",
+      "race_id": "ferengi",
+      "uniform": "ferengi_merchant",
+      "role": "Quartermaster",
+      "era": "DS9",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "latinum_slip"
+      ]
+    },
+    {
+      "id": "npc_ds9_cardassian",
+      "name": "Elim-Tain (Plain Simple Tailor)",
+      "race_id": "cardassian",
+      "uniform": "civilian_colonist",
+      "role": "Artisan",
+      "era": "DS9",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "datapadd"
+      ]
+    },
+    {
+      "id": "npc_ds9_changeling",
+      "name": "Constable Odo-Link",
+      "race_id": "changeling",
+      "uniform": "bajoran_militia",
+      "role": "Chief of Security",
+      "era": "DS9",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": []
+    },
+    {
+      "id": "npc_voy_talaxian",
+      "name": "Chef Neelix-Rax (Morale Officer)",
+      "race_id": "talaxian",
+      "uniform": "risa_resort",
+      "role": "Morale & Galley",
+      "era": "VOY",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "leola_basket"
+      ]
+    },
+    {
+      "id": "npc_voy_emh",
+      "name": "EMH Mark I (Chief Medical)",
+      "race_id": "photonic_emh",
+      "uniform": "starfleet_ds9_voy_sci",
+      "role": "Medical",
+      "era": "VOY",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "mobile_emitter",
+        "tricorder_strap"
+      ]
+    },
+    {
+      "id": "npc_voy_xborg",
+      "name": "Seven-of-Ten (Astrometrics)",
+      "race_id": "borg_drone",
+      "uniform": "starfleet_fc_grey",
+      "role": "Astrometrics",
+      "era": "VOY",
+      "skin_idx": 2,
+      "hair_idx": 0,
+      "eye_idx": 1,
+      "accessories": [
+        "borg_ocular"
+      ]
+    },
+    {
+      "id": "npc_andorian_envoy",
+      "name": "Cmdr. Shran-Vex (Imperial Envoy)",
+      "race_id": "andorian",
+      "uniform": "andorian_guard",
+      "role": "Diplomat",
+      "era": "TOS",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 1,
+      "accessories": [
+        "tricorder_strap"
+      ]
+    },
+    {
+      "id": "npc_romulan_observer",
+      "name": "Sub-Commander T'Rul (Observer)",
+      "race_id": "romulan",
+      "uniform": "romulan_uniform",
+      "role": "Cloaking Tech",
+      "era": "DS9",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "datapadd"
+      ]
+    },
+    {
+      "id": "npc_bolian_barber",
+      "name": "Mot-Lan (Outpost Barber)",
+      "race_id": "bolian",
+      "uniform": "civilian_colonist",
+      "role": "Civilian",
+      "era": "TNG",
+      "skin_idx": 1,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": []
+    },
+    {
+      "id": "npc_el_aurian_host",
+      "name": "Guinan-Tel (Ten Forward Host)",
+      "race_id": "el_aurian",
+      "uniform": "risa_resort",
+      "role": "Lounge Host",
+      "era": "TNG",
+      "skin_idx": 2,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "wide_hat"
+      ]
+    },
+    {
+      "id": "npc_jemhadar_scout",
+      "name": "First Ikat'ika (Honor Guard)",
+      "race_id": "jemhadar",
+      "uniform": "dominion_jemhadar",
+      "role": "Scout",
+      "era": "DS9",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": []
+    },
+    {
+      "id": "npc_hirogen_tracker",
+      "name": "Alpha Karr (Delta Tracker)",
+      "race_id": "hirogen",
+      "uniform": "hirogen_armor",
+      "role": "Guide",
+      "era": "VOY",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": []
+    },
+    {
+      "id": "npc_ocampa_botanist",
+      "name": "Kes-Lira (Aeroponics Botanist)",
+      "race_id": "ocampa",
+      "uniform": "civilian_colonist",
+      "role": "Botanist",
+      "era": "VOY",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "tricorder_strap"
+      ]
+    },
+    {
+      "id": "npc_voth_scholar",
+      "name": "Professor Gegen (Paleontologist)",
+      "race_id": "voth",
+      "uniform": "vulcan_robes",
+      "role": "Scholar",
+      "era": "VOY",
+      "skin_idx": 0,
+      "hair_idx": 0,
+      "eye_idx": 0,
+      "accessories": [
+        "datapadd"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,932 @@
+{
+  "version": 1,
+  "creatures": [
+    {
+      "id": "tribble",
+      "name": "Tribble",
+      "era": "TOS",
+      "body_plan": "fluff_sphere",
+      "locomotion": "hop",
+      "size_scale": 0.35,
+      "primary_hex": "#c49a6c",
+      "secondary_hex": "#8c6239",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "earth",
+        "shore_leave",
+        "deep_space_9"
+      ],
+      "scan_unlock_block": "sf_tng_carpet",
+      "temperament": "friendly",
+      "description": "Purring, endlessly adorable furballs that calm anyone who holds them."
+    },
+    {
+      "id": "horta_mother",
+      "name": "Janus VI Horta",
+      "era": "TOS",
+      "body_plan": "dome_crawler",
+      "locomotion": "burrow",
+      "size_scale": 1.35,
+      "primary_hex": "#8c4a2e",
+      "secondary_hex": "#522818",
+      "glow_hex": "#f97316",
+      "habitat_planets": [
+        "janus_vi",
+        "vulcan"
+      ],
+      "scan_unlock_block": "ore_pergium",
+      "temperament": "peaceful",
+      "description": "Intelligent silicon mother protecting her crystalline nodules."
+    },
+    {
+      "id": "sehlat",
+      "name": "Vulcan Sehlat",
+      "era": "TOS",
+      "body_plan": "quadruped_heavy",
+      "locomotion": "walk",
+      "size_scale": 1.25,
+      "primary_hex": "#a66c44",
+      "secondary_hex": "#704528",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "vulcan"
+      ],
+      "scan_unlock_block": "vulcan_stone",
+      "temperament": "friendly",
+      "description": "Furry Vulcan teddy-bear-like guardian with dramatic fangs."
+    },
+    {
+      "id": "mugato",
+      "name": "Mugato",
+      "era": "TOS",
+      "body_plan": "biped_beast",
+      "locomotion": "walk",
+      "size_scale": 1.4,
+      "primary_hex": "#eceef2",
+      "secondary_hex": "#cfd4db",
+      "glow_hex": "#f59e0b",
+      "habitat_planets": [
+        "cestus_iii",
+        "veridian_iii"
+      ],
+      "scan_unlock_block": "ore_corbomite",
+      "temperament": "territorial",
+      "description": "Snow-white horned highland primate from Neural."
+    },
+    {
+      "id": "salt_vampire",
+      "name": "M-113 Creature",
+      "era": "TOS",
+      "body_plan": "biped_slim",
+      "locomotion": "walk",
+      "size_scale": 1.05,
+      "primary_hex": "#b8a898",
+      "secondary_hex": "#7a6b5e",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "ceti_alpha_v",
+        "nimbus_iii"
+      ],
+      "scan_unlock_block": "ore_tritanium",
+      "temperament": "shy",
+      "description": "Ancient shapeshifting desert survivor that seeks mineral salts."
+    },
+    {
+      "id": "denebian_slime_devil",
+      "name": "Denebian Slime Devil",
+      "era": "TOS",
+      "body_plan": "ooze_crawler",
+      "locomotion": "slither",
+      "size_scale": 0.75,
+      "primary_hex": "#4d8c45",
+      "secondary_hex": "#2d5c27",
+      "glow_hex": "#86efac",
+      "habitat_planets": [
+        "deneb_iv",
+        "ferenginar"
+      ],
+      "scan_unlock_block": "ferenginar_moss",
+      "temperament": "curious",
+      "description": "Squishy emerald invertebrate famed in Klingon tavern insults."
+    },
+    {
+      "id": "regulan_bloodworm",
+      "name": "Regulan Bloodworm",
+      "era": "TOS",
+      "body_plan": "serpent",
+      "locomotion": "slither",
+      "size_scale": 0.55,
+      "primary_hex": "#b84040",
+      "secondary_hex": "#7a2222",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "genesis_planet",
+        "ferenginar"
+      ],
+      "scan_unlock_block": "flora_klingon_moss",
+      "temperament": "shy",
+      "description": "Soft crimson subterranean burrower."
+    },
+    {
+      "id": "space_amoeba",
+      "name": "Giant Space Amoeba",
+      "era": "TOS",
+      "body_plan": "jelly_orb",
+      "locomotion": "space_float",
+      "size_scale": 2.8,
+      "primary_hex": "#22c55e",
+      "secondary_hex": "#facc15",
+      "glow_hex": "#4ade80",
+      "habitat_planets": [
+        "sha_ka_ree",
+        "idran_system"
+      ],
+      "scan_unlock_block": "ore_metaphasic",
+      "temperament": "curious",
+      "description": "Luminous single-celled cosmic entity drifting between star systems."
+    },
+    {
+      "id": "ceti_eel",
+      "name": "Ceti Eel",
+      "era": "MOVIES_TOS",
+      "body_plan": "insect_larva",
+      "locomotion": "burrow",
+      "size_scale": 0.45,
+      "primary_hex": "#bfa075",
+      "secondary_hex": "#7d603b",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "ceti_alpha_v"
+      ],
+      "scan_unlock_block": "ceti_alpha_dune",
+      "temperament": "shy",
+      "description": "Armored desert sand-burrower indigenous to Ceti Alpha V."
+    },
+    {
+      "id": "humpback_whale",
+      "name": "Terran Humpback Whale (George & Gracie)",
+      "era": "MOVIES_TOS",
+      "body_plan": "whale_aquatic",
+      "locomotion": "swim",
+      "size_scale": 3.2,
+      "primary_hex": "#384d63",
+      "secondary_hex": "#cbd5e1",
+      "glow_hex": "#38bdf8",
+      "habitat_planets": [
+        "earth",
+        "risa"
+      ],
+      "scan_unlock_block": "earth_water",
+      "temperament": "friendly",
+      "description": "Majestic singing ocean giants honored across the Federation."
+    },
+    {
+      "id": "genesis_worm",
+      "name": "Genesis Evolving Microbe",
+      "era": "MOVIES_TOS",
+      "body_plan": "serpent",
+      "locomotion": "slither",
+      "size_scale": 0.85,
+      "primary_hex": "#4ade80",
+      "secondary_hex": "#166534",
+      "glow_hex": "#86efac",
+      "habitat_planets": [
+        "genesis_planet"
+      ],
+      "scan_unlock_block": "genesis_turf",
+      "temperament": "curious",
+      "description": "Rapidly mutating luminescent fauna of the Genesis Planet."
+    },
+    {
+      "id": "tarkalean_hawk",
+      "name": "Tarkalean Hawk",
+      "era": "DS9",
+      "body_plan": "avian",
+      "locomotion": "fly",
+      "size_scale": 0.7,
+      "primary_hex": "#8c5b32",
+      "secondary_hex": "#e6c79c",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "bajor",
+        "risa",
+        "earth"
+      ],
+      "scan_unlock_block": "bajoran_sandstone",
+      "temperament": "peaceful",
+      "description": "Swift soaring raptor found across Alpha Quadrant valleys."
+    },
+    {
+      "id": "le_matya",
+      "name": "Vulcan Le-Matya",
+      "era": "TOS",
+      "body_plan": "quadruped_sleek",
+      "locomotion": "walk",
+      "size_scale": 1.15,
+      "primary_hex": "#b87a42",
+      "secondary_hex": "#6e4220",
+      "glow_hex": "#f59e0b",
+      "habitat_planets": [
+        "vulcan"
+      ],
+      "scan_unlock_block": "vulcan_sand",
+      "temperament": "territorial",
+      "description": "Graceful tawny desert prowler of Vulcan's Forge."
+    },
+    {
+      "id": "tiberian_bat",
+      "name": "Tiberian Bat",
+      "era": "TOS",
+      "body_plan": "avian",
+      "locomotion": "fly",
+      "size_scale": 0.5,
+      "primary_hex": "#47404f",
+      "secondary_hex": "#241f29",
+      "glow_hex": "#a855f7",
+      "habitat_planets": [
+        "qonos",
+        "boreth"
+      ],
+      "scan_unlock_block": "qonos_crag",
+      "temperament": "shy",
+      "description": "Nocturnal winged cave dweller."
+    },
+    {
+      "id": "klingon_targ",
+      "name": "Klingon Targ",
+      "era": "TNG",
+      "body_plan": "quadruped_heavy",
+      "locomotion": "walk",
+      "size_scale": 1.1,
+      "primary_hex": "#5c4a3d",
+      "secondary_hex": "#382c24",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "qonos",
+        "khitomer",
+        "boreth"
+      ],
+      "scan_unlock_block": "klingon_hull",
+      "temperament": "friendly",
+      "description": "Spiny, loyal Klingon boar-like pet cherished by warriors."
+    },
+    {
+      "id": "crystalline_entity",
+      "name": "Crystalline Entity",
+      "era": "TNG",
+      "body_plan": "crystal_snowflake",
+      "locomotion": "space_float",
+      "size_scale": 3.4,
+      "primary_hex": "#e0f2fe",
+      "secondary_hex": "#7dd3fc",
+      "glow_hex": "#38bdf8",
+      "habitat_planets": [
+        "andoria",
+        "sha_ka_ree",
+        "neutral_zone"
+      ],
+      "scan_unlock_block": "talos_singing_plant",
+      "temperament": "enigmatic",
+      "description": "Breathtaking fractal crystal intelligence that chimes across subspace."
+    },
+    {
+      "id": "farpoint_jellyfish",
+      "name": "Farpoint Space Jellyfish",
+      "era": "TNG",
+      "body_plan": "jelly_orb",
+      "locomotion": "space_float",
+      "size_scale": 2.9,
+      "primary_hex": "#f472b6",
+      "secondary_hex": "#38bdf8",
+      "glow_hex": "#a855f7",
+      "habitat_planets": [
+        "deneb_iv",
+        "risa"
+      ],
+      "scan_unlock_block": "ore_metaphasic",
+      "temperament": "friendly",
+      "description": "Bioluminescent spacefaring creature able to convert energy into matter."
+    },
+    {
+      "id": "gomtuu",
+      "name": "Gomtuu (Tin Man)",
+      "era": "TNG",
+      "body_plan": "bio_shell",
+      "locomotion": "space_float",
+      "size_scale": 2.8,
+      "primary_hex": "#a88b63",
+      "secondary_hex": "#6e5638",
+      "glow_hex": "#fde68a",
+      "habitat_planets": [
+        "sha_ka_ree",
+        "baku_briar_patch"
+      ],
+      "scan_unlock_block": "species8472_bio",
+      "temperament": "peaceful",
+      "description": "Ancient telepathic living starship seeking companionship."
+    },
+    {
+      "id": "exocomp",
+      "name": "Exocomp (Peanut Hamper Lineage)",
+      "era": "TNG",
+      "body_plan": "floating_poly",
+      "locomotion": "hover",
+      "size_scale": 0.45,
+      "primary_hex": "#cbd5e1",
+      "secondary_hex": "#475569",
+      "glow_hex": "#38bdf8",
+      "habitat_planets": [
+        "earth",
+        "deneb_iv"
+      ],
+      "scan_unlock_block": "sf_bioneural_gel",
+      "temperament": "friendly",
+      "description": "Clever miniature autonomous engineering drones with emerging sentience."
+    },
+    {
+      "id": "spot_cat",
+      "name": "Terran Feline (Spot)",
+      "era": "TNG",
+      "body_plan": "quadruped_sleek",
+      "locomotion": "walk",
+      "size_scale": 0.4,
+      "primary_hex": "#d98836",
+      "secondary_hex": "#f2cfa2",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "earth",
+        "risa",
+        "fair_haven"
+      ],
+      "scan_unlock_block": "sf_tng_carpet",
+      "temperament": "friendly",
+      "description": "Beloved orange tabby cat roaming starship quarters."
+    },
+    {
+      "id": "microbrain",
+      "name": "Velara III Microbrain",
+      "era": "TNG",
+      "body_plan": "crystal_cluster",
+      "locomotion": "hover",
+      "size_scale": 0.6,
+      "primary_hex": "#38bdf8",
+      "secondary_hex": "#cbd5e1",
+      "glow_hex": "#7dd3fc",
+      "habitat_planets": [
+        "ceti_alpha_v",
+        "vulcan"
+      ],
+      "scan_unlock_block": "ore_corbomite",
+      "temperament": "peaceful",
+      "description": "Collective inorganic sand-crystal intelligence."
+    },
+    {
+      "id": "calamarain",
+      "name": "Calamarain",
+      "era": "TNG",
+      "body_plan": "energy_wisp",
+      "locomotion": "space_float",
+      "size_scale": 1.5,
+      "primary_hex": "#c084fc",
+      "secondary_hex": "#38bdf8",
+      "glow_hex": "#e879f9",
+      "habitat_planets": [
+        "badlands",
+        "idran_system"
+      ],
+      "scan_unlock_block": "ore_chroniton",
+      "temperament": "enigmatic",
+      "description": "Swirling ionized gas clouds with sharp telepathic awareness."
+    },
+    {
+      "id": "armus_tar",
+      "name": "Vagra II Shadow Pool (Dormant)",
+      "era": "TNG",
+      "body_plan": "ooze_crawler",
+      "locomotion": "slither",
+      "size_scale": 1.3,
+      "primary_hex": "#14161a",
+      "secondary_hex": "#2b3038",
+      "glow_hex": "#38bdf8",
+      "habitat_planets": [
+        "remus",
+        "badlands"
+      ],
+      "scan_unlock_block": "remus_basalt",
+      "temperament": "enigmatic",
+      "description": "Eerie iridescent tar entity slumbering in dark craters."
+    },
+    {
+      "id": "spaceborn_junior",
+      "name": "Spaceborn Infant (Junior)",
+      "era": "TNG",
+      "body_plan": "manta_space",
+      "locomotion": "space_float",
+      "size_scale": 2.4,
+      "primary_hex": "#a382c7",
+      "secondary_hex": "#5c427a",
+      "glow_hex": "#e9d5ff",
+      "habitat_planets": [
+        "baku_briar_patch",
+        "idran_system"
+      ],
+      "scan_unlock_block": "ore_benamite",
+      "temperament": "friendly",
+      "description": "Gentle vacuum-dwelling newborn that loves gliding beside starships."
+    },
+    {
+      "id": "nanite_swarm",
+      "name": "Evolved Nanite Colony",
+      "era": "TNG",
+      "body_plan": "energy_wisp",
+      "locomotion": "hover",
+      "size_scale": 0.5,
+      "primary_hex": "#7dd3fc",
+      "secondary_hex": "#38bdf8",
+      "glow_hex": "#bae6fd",
+      "habitat_planets": [
+        "earth",
+        "borg_unicomplex"
+      ],
+      "scan_unlock_block": "sf_bioneural_gel",
+      "temperament": "curious",
+      "description": "Microscopic cooperative machines forming sparkling blue clouds."
+    },
+    {
+      "id": "baku_rhinoceroid",
+      "name": "Ba'ku Meadow Grazer",
+      "era": "MOVIES_TNG",
+      "body_plan": "quadruped_heavy",
+      "locomotion": "walk",
+      "size_scale": 1.3,
+      "primary_hex": "#8c7a62",
+      "secondary_hex": "#5e503f",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "baku_briar_patch"
+      ],
+      "scan_unlock_block": "briar_patch_grass",
+      "temperament": "peaceful",
+      "description": "Docile valley herbivore thriving in the metaphasic Briar Patch."
+    },
+    {
+      "id": "dikironium_cloud",
+      "name": "Dikironium Cloud Creature",
+      "era": "TOS",
+      "body_plan": "energy_wisp",
+      "locomotion": "hover",
+      "size_scale": 1.8,
+      "primary_hex": "#e879f9",
+      "secondary_hex": "#a855f7",
+      "glow_hex": "#f0abfc",
+      "habitat_planets": [
+        "sha_ka_ree",
+        "badlands"
+      ],
+      "scan_unlock_block": "ore_dilithium",
+      "temperament": "enigmatic",
+      "description": "Shimmering gaseous lifeform that phases smoothly through barriers."
+    },
+    {
+      "id": "cardassian_vole",
+      "name": "Cardassian Vole",
+      "era": "DS9",
+      "body_plan": "quadruped_sleek",
+      "locomotion": "walk",
+      "size_scale": 0.42,
+      "primary_hex": "#8c7d6e",
+      "secondary_hex": "#594f45",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "cardassia_prime",
+        "bajor"
+      ],
+      "scan_unlock_block": "cardassian_promenade",
+      "temperament": "curious",
+      "description": "Cheeky six-legged rodent notorious for nibbling bulkhead conduits."
+    },
+    {
+      "id": "bajoran_palukoo",
+      "name": "Bajoran Palukoo",
+      "era": "DS9",
+      "body_plan": "quadruped_sleek",
+      "locomotion": "walk",
+      "size_scale": 0.55,
+      "primary_hex": "#b58e62",
+      "secondary_hex": "#785c3d",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "bajor",
+        "new_bajor"
+      ],
+      "scan_unlock_block": "flora_bajor_jumja",
+      "temperament": "friendly",
+      "description": "Lively coastal spider-crab creature native to Bajor's beaches."
+    },
+    {
+      "id": "trill_symbiont",
+      "name": "Trill Symbiont",
+      "era": "DS9",
+      "body_plan": "serpent",
+      "locomotion": "swim",
+      "size_scale": 0.65,
+      "primary_hex": "#d9b89c",
+      "secondary_hex": "#a88367",
+      "glow_hex": "#22d3ee",
+      "habitat_planets": [
+        "trill"
+      ],
+      "scan_unlock_block": "trill_pool",
+      "temperament": "peaceful",
+      "description": "Wise, ancient aquatic being dwelling in the glowing Pools of Mak'ala."
+    },
+    {
+      "id": "wormhole_prophet",
+      "name": "Wormhole Prophet (Orb Entity)",
+      "era": "DS9",
+      "body_plan": "energy_wisp",
+      "locomotion": "space_float",
+      "size_scale": 2.2,
+      "primary_hex": "#60a5fa",
+      "secondary_hex": "#fde68a",
+      "glow_hex": "#93c5fd",
+      "habitat_planets": [
+        "idran_system",
+        "bajor"
+      ],
+      "scan_unlock_block": "bajoran_gold_filigree",
+      "temperament": "enigmatic",
+      "description": "Non-linear luminous guardians of the Celestial Temple."
+    },
+    {
+      "id": "pah_wraith_spark",
+      "name": "Fire Cave Ember Spirit (Dormant)",
+      "era": "DS9",
+      "body_plan": "energy_wisp",
+      "locomotion": "hover",
+      "size_scale": 1.5,
+      "primary_hex": "#dc2626",
+      "secondary_hex": "#f97316",
+      "glow_hex": "#ef4444",
+      "habitat_planets": [
+        "bajor"
+      ],
+      "scan_unlock_block": "bajor_fire_rock",
+      "temperament": "enigmatic",
+      "description": "Smoldering crimson energy flicker deep inside the Bajoran Fire Caves."
+    },
+    {
+      "id": "baby_changeling",
+      "name": "Infant Changeling",
+      "era": "DS9",
+      "body_plan": "ooze_crawler",
+      "locomotion": "slither",
+      "size_scale": 0.5,
+      "primary_hex": "#e8b45a",
+      "secondary_hex": "#b87f24",
+      "glow_hex": "#fde047",
+      "habitat_planets": [
+        "founders_homeworld",
+        "bajor"
+      ],
+      "scan_unlock_block": "great_link_gold",
+      "temperament": "friendly",
+      "description": "Playful golden morphogenic mimic learning to form geometric shapes."
+    },
+    {
+      "id": "ferengi_tube_grub",
+      "name": "Ferenginar Tube Grub",
+      "era": "DS9",
+      "body_plan": "insect_larva",
+      "locomotion": "slither",
+      "size_scale": 0.35,
+      "primary_hex": "#c2b894",
+      "secondary_hex": "#8c8262",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "ferenginar"
+      ],
+      "scan_unlock_block": "ferenginar_mud",
+      "temperament": "shy",
+      "description": "Plump mossy grub considered the ultimate Ferengi delicacy."
+    },
+    {
+      "id": "andorian_snow_beetle",
+      "name": "Andorian Ice-Stalker Beetle",
+      "era": "TOS",
+      "body_plan": "insect_larva",
+      "locomotion": "walk",
+      "size_scale": 0.65,
+      "primary_hex": "#7dd3fc",
+      "secondary_hex": "#38bdf8",
+      "glow_hex": "#bae6fd",
+      "habitat_planets": [
+        "andoria",
+        "breen_world"
+      ],
+      "scan_unlock_block": "andoria_glacier",
+      "temperament": "curious",
+      "description": "Iridescent frost-shelled beetle skittering over glacial ridges."
+    },
+    {
+      "id": "risa_sunbird",
+      "name": "Risan Paradise Sunbird",
+      "era": "TNG",
+      "body_plan": "avian",
+      "locomotion": "fly",
+      "size_scale": 0.55,
+      "primary_hex": "#fb7185",
+      "secondary_hex": "#facc15",
+      "glow_hex": "#fda4af",
+      "habitat_planets": [
+        "risa",
+        "betazed"
+      ],
+      "scan_unlock_block": "risa_coral",
+      "temperament": "friendly",
+      "description": "Jewel-feathered songbird gliding above Risa's resorts."
+    },
+    {
+      "id": "romulan_flitter",
+      "name": "Romulan Emerald Canopy Glider",
+      "era": "TNG",
+      "body_plan": "avian",
+      "locomotion": "fly",
+      "size_scale": 0.65,
+      "primary_hex": "#34d399",
+      "secondary_hex": "#0f766e",
+      "glow_hex": "#6ee7b7",
+      "habitat_planets": [
+        "romulus"
+      ],
+      "scan_unlock_block": "flora_romulan_fern",
+      "temperament": "shy",
+      "description": "Silently gliding forest flyer native to Romulan valleys."
+    },
+    {
+      "id": "macrovirus",
+      "name": "Delta Macrovirus",
+      "era": "VOY",
+      "body_plan": "floating_poly",
+      "locomotion": "hover",
+      "size_scale": 0.85,
+      "primary_hex": "#84cc16",
+      "secondary_hex": "#4d7c0f",
+      "glow_hex": "#bef264",
+      "habitat_planets": [
+        "malon_sector",
+        "vidiian_homeworld"
+      ],
+      "scan_unlock_block": "malon_slag",
+      "temperament": "curious",
+      "description": "Oversized floating biological spore observed in the Delta Quadrant."
+    },
+    {
+      "id": "species8472_stalker",
+      "name": "Fluidic Bio-Leaper",
+      "era": "VOY",
+      "body_plan": "triped_alien",
+      "locomotion": "walk",
+      "size_scale": 1.45,
+      "primary_hex": "#c7a265",
+      "secondary_hex": "#7d5c28",
+      "glow_hex": "#facc15",
+      "habitat_planets": [
+        "fluidic_space"
+      ],
+      "scan_unlock_block": "species8472_bio",
+      "temperament": "enigmatic",
+      "description": "Agile tripedal fauna native to golden Fluidic Space."
+    },
+    {
+      "id": "pitcher_plant_entity",
+      "name": "Telepathic Pitcher-Plant Organism",
+      "era": "VOY",
+      "body_plan": "jelly_orb",
+      "locomotion": "space_float",
+      "size_scale": 3.5,
+      "primary_hex": "#4ade80",
+      "secondary_hex": "#c084fc",
+      "glow_hex": "#86efac",
+      "habitat_planets": [
+        "caretaker_array",
+        "talax"
+      ],
+      "scan_unlock_block": "flora_biolum_shroom",
+      "temperament": "enigmatic",
+      "description": "Colossal spacefaring bio-nebula emitting enticing illusory beacons."
+    },
+    {
+      "id": "nucleogenic_entity",
+      "name": "Nucleogenic Star-Wisp",
+      "era": "VOY",
+      "body_plan": "energy_wisp",
+      "locomotion": "space_float",
+      "size_scale": 1.25,
+      "primary_hex": "#38bdf8",
+      "secondary_hex": "#a855f7",
+      "glow_hex": "#e0f2fe",
+      "habitat_planets": [
+        "unimatrix_zero",
+        "krenim_space"
+      ],
+      "scan_unlock_block": "ore_benamite",
+      "temperament": "peaceful",
+      "description": "Radiant higher-dimensional creature drifting gracefully in subspace."
+    },
+    {
+      "id": "talaxian_furfly",
+      "name": "Talaxian Meadow Furfly",
+      "era": "VOY",
+      "body_plan": "avian",
+      "locomotion": "fly",
+      "size_scale": 0.45,
+      "primary_hex": "#f59e0b",
+      "secondary_hex": "#d97706",
+      "glow_hex": "#fde68a",
+      "habitat_planets": [
+        "talax",
+        "ocampa"
+      ],
+      "scan_unlock_block": "flora_leola_root",
+      "temperament": "friendly",
+      "description": "Golden buzzing pollinator dancing over Leola root groves."
+    },
+    {
+      "id": "voth_saurian_mount",
+      "name": "Voth Archosaur",
+      "era": "VOY",
+      "body_plan": "quadruped_heavy",
+      "locomotion": "walk",
+      "size_scale": 1.5,
+      "primary_hex": "#8c7a56",
+      "secondary_hex": "#5c4d32",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "voth_city_ship"
+      ],
+      "scan_unlock_block": "voth_ancient_alloy",
+      "temperament": "peaceful",
+      "description": "Gentle crested herbivore kept inside Voth botanical decks."
+    },
+    {
+      "id": "silver_blood_mimic",
+      "name": "Demon-Class Silver-Blood Blob",
+      "era": "VOY",
+      "body_plan": "ooze_crawler",
+      "locomotion": "slither",
+      "size_scale": 0.9,
+      "primary_hex": "#cbd5e1",
+      "secondary_hex": "#94a3b8",
+      "glow_hex": "#f8fafc",
+      "habitat_planets": [
+        "demon_planet"
+      ],
+      "scan_unlock_block": "demon_silver_blood",
+      "temperament": "curious",
+      "description": "Mirror-bright liquid-metal lifeform that copies nearby shapes."
+    },
+    {
+      "id": "chaotica_bot",
+      "name": "Satan's Robot (Holodeck Automaton)",
+      "era": "VOY",
+      "body_plan": "biped_robot",
+      "locomotion": "walk",
+      "size_scale": 1.15,
+      "primary_hex": "#94a3b8",
+      "secondary_hex": "#475569",
+      "glow_hex": "#ef4444",
+      "habitat_planets": [
+        "fair_haven"
+      ],
+      "scan_unlock_block": "sf_holodeck_grid",
+      "temperament": "friendly",
+      "description": "Retro silver tin-man robot from Captain Proton's holodeck adventures."
+    },
+    {
+      "id": "kazon_desert_hound",
+      "name": "Kazon Dune Jackal",
+      "era": "VOY",
+      "body_plan": "quadruped_sleek",
+      "locomotion": "walk",
+      "size_scale": 0.95,
+      "primary_hex": "#a86c42",
+      "secondary_hex": "#6e4224",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "caretaker_array",
+        "nimbus_iii"
+      ],
+      "scan_unlock_block": "kazon_plate",
+      "temperament": "shy",
+      "description": "Lean desert runner adapted to dry Delta Quadrant canyons."
+    },
+    {
+      "id": "borg_spider_drone",
+      "name": "Borg Maintenance Spider",
+      "era": "VOY",
+      "body_plan": "floating_poly",
+      "locomotion": "walk",
+      "size_scale": 0.55,
+      "primary_hex": "#26332e",
+      "secondary_hex": "#121716",
+      "glow_hex": "#22ff66",
+      "habitat_planets": [
+        "borg_unicomplex"
+      ],
+      "scan_unlock_block": "borg_hull",
+      "temperament": "peaceful",
+      "description": "Compact multi-legged repair unit patrolling Borg conduits."
+    },
+    {
+      "id": "ocampa_glowmoth",
+      "name": "Ocampa Hydroponic Glowmoth",
+      "era": "VOY",
+      "body_plan": "avian",
+      "locomotion": "fly",
+      "size_scale": 0.4,
+      "primary_hex": "#a7f3d0",
+      "secondary_hex": "#34d399",
+      "glow_hex": "#6ee7b7",
+      "habitat_planets": [
+        "ocampa",
+        "unimatrix_zero"
+      ],
+      "scan_unlock_block": "ocampa_hydro_soil",
+      "temperament": "friendly",
+      "description": "Luminous pale-green moth fluttering through underground gardens."
+    },
+    {
+      "id": "krenim_chrono_jelly",
+      "name": "Chroniton Phase-Manta",
+      "era": "VOY",
+      "body_plan": "manta_space",
+      "locomotion": "hover",
+      "size_scale": 1.35,
+      "primary_hex": "#60a5fa",
+      "secondary_hex": "#3b82f6",
+      "glow_hex": "#bfdbfe",
+      "habitat_planets": [
+        "krenim_space",
+        "iconia"
+      ],
+      "scan_unlock_block": "ore_chroniton",
+      "temperament": "enigmatic",
+      "description": "Translucent blue manta that flickers gently across seconds."
+    },
+    {
+      "id": "sikarian_song_lizard",
+      "name": "Sikarian Crystal Gecko",
+      "era": "VOY",
+      "body_plan": "quadruped_sleek",
+      "locomotion": "walk",
+      "size_scale": 0.45,
+      "primary_hex": "#c4b5fd",
+      "secondary_hex": "#818cf8",
+      "glow_hex": "#e0e7ff",
+      "habitat_planets": [
+        "sikaris"
+      ],
+      "scan_unlock_block": "betazed_marble",
+      "temperament": "friendly",
+      "description": "Tiny musical lizard basking on warm marble terraces."
+    },
+    {
+      "id": "fair_haven_setter",
+      "name": "Fair Haven Irish Setter",
+      "era": "VOY",
+      "body_plan": "quadruped_sleek",
+      "locomotion": "walk",
+      "size_scale": 0.75,
+      "primary_hex": "#8f3d24",
+      "secondary_hex": "#5c2414",
+      "glow_hex": "#000000",
+      "habitat_planets": [
+        "fair_haven",
+        "earth"
+      ],
+      "scan_unlock_block": "fair_haven_cobble",
+      "temperament": "friendly",
+      "description": "Playful holographic village dog greeting visitors by the pub."
+    },
+    {
+      "id": "quantum_anomaly_wisp",
+      "name": "Dormant Quantum Echo (Future Hook)",
+      "era": "VOY",
+      "body_plan": "crystal_snowflake",
+      "locomotion": "hover",
+      "size_scale": 0.95,
+      "primary_hex": "#22d3ee",
+      "secondary_hex": "#a855f7",
+      "glow_hex": "#f59e0b",
+      "habitat_planets": [
+        "unimatrix_zero",
+        "iconia",
+        "sha_ka_ree"
+      ],
+      "scan_unlock_block": "tech_omega_node",
+      "temperament": "enigmatic",
+      "description": "Harmless shimmering subspace echo previewing your future Quantum Anomaly expansion."
+    }
+  ]
+}

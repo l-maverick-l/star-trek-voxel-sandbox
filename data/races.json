@@ -1,0 +1,2718 @@
+{
+  "version": 1,
+  "uniform_styles": [
+    {
+      "id": "starfleet_tos_cmd",
+      "name": "Starfleet TOS Command (Gold)",
+      "era": "TOS",
+      "primary": "#d4a62a",
+      "secondary": "#1d2229",
+      "trim": "#f3d26b",
+      "collar": "vneck_black"
+    },
+    {
+      "id": "starfleet_tos_sci",
+      "name": "Starfleet TOS Science (Blue)",
+      "era": "TOS",
+      "primary": "#2d7db8",
+      "secondary": "#1d2229",
+      "trim": "#7fc3f5",
+      "collar": "vneck_black"
+    },
+    {
+      "id": "starfleet_tos_ops",
+      "name": "Starfleet TOS Engineering (Red)",
+      "era": "TOS",
+      "primary": "#c4332b",
+      "secondary": "#1d2229",
+      "trim": "#f39a88",
+      "collar": "vneck_black"
+    },
+    {
+      "id": "starfleet_movie_maroon",
+      "name": "Starfleet Movie Era (Monster Maroon)",
+      "era": "MOVIES_TOS",
+      "primary": "#7a1d24",
+      "secondary": "#1c1f24",
+      "trim": "#e7dfc8",
+      "collar": "turtleneck_white"
+    },
+    {
+      "id": "starfleet_tng_cmd",
+      "name": "Starfleet TNG Command (Crimson)",
+      "era": "TNG",
+      "primary": "#9f2431",
+      "secondary": "#16191f",
+      "trim": "#e2b857",
+      "collar": "mandarin_pip"
+    },
+    {
+      "id": "starfleet_tng_ops",
+      "name": "Starfleet TNG Operations (Gold)",
+      "era": "TNG",
+      "primary": "#c79a2e",
+      "secondary": "#16191f",
+      "trim": "#e2b857",
+      "collar": "mandarin_pip"
+    },
+    {
+      "id": "starfleet_tng_sci",
+      "name": "Starfleet TNG Science (Teal)",
+      "era": "TNG",
+      "primary": "#20768a",
+      "secondary": "#16191f",
+      "trim": "#e2b857",
+      "collar": "mandarin_pip"
+    },
+    {
+      "id": "starfleet_ds9_voy_cmd",
+      "name": "Starfleet DS9/VOY Jumpsuit (Command)",
+      "era": "DS9_VOY",
+      "primary": "#1d222b",
+      "secondary": "#9e2a35",
+      "trim": "#7a8594",
+      "collar": "shoulder_yoke"
+    },
+    {
+      "id": "starfleet_ds9_voy_ops",
+      "name": "Starfleet DS9/VOY Jumpsuit (Ops)",
+      "era": "DS9_VOY",
+      "primary": "#1d222b",
+      "secondary": "#c79a2e",
+      "trim": "#7a8594",
+      "collar": "shoulder_yoke"
+    },
+    {
+      "id": "starfleet_ds9_voy_sci",
+      "name": "Starfleet DS9/VOY Jumpsuit (Science)",
+      "era": "DS9_VOY",
+      "primary": "#1d222b",
+      "secondary": "#23788c",
+      "trim": "#7a8594",
+      "collar": "shoulder_yoke"
+    },
+    {
+      "id": "starfleet_fc_grey",
+      "name": "Starfleet First Contact / Late DS9",
+      "era": "MOVIES_TNG",
+      "primary": "#20242c",
+      "secondary": "#6e7785",
+      "trim": "#9f2431",
+      "collar": "quilted_grey"
+    },
+    {
+      "id": "vulcan_robes",
+      "name": "Vulcan Science Academy Robes",
+      "era": "ALL",
+      "primary": "#7d3d28",
+      "secondary": "#c79a6b",
+      "trim": "#e0b774",
+      "collar": "high_drape"
+    },
+    {
+      "id": "klingon_armor",
+      "name": "Klingon Defense Force Armor",
+      "era": "ALL",
+      "primary": "#383b42",
+      "secondary": "#5c2124",
+      "trim": "#9ca3af",
+      "collar": "sash_metal"
+    },
+    {
+      "id": "romulan_uniform",
+      "name": "Romulan Star Empire Tunic",
+      "era": "TNG",
+      "primary": "#3a5c53",
+      "secondary": "#283836",
+      "trim": "#8fa39b",
+      "collar": "broad_shoulders"
+    },
+    {
+      "id": "cardassian_armor",
+      "name": "Cardassian Central Command Armor",
+      "era": "DS9",
+      "primary": "#4a433d",
+      "secondary": "#8c6130",
+      "trim": "#d49b4b",
+      "collar": "ribbed_plate"
+    },
+    {
+      "id": "bajoran_militia",
+      "name": "Bajoran Militia Uniform",
+      "era": "DS9",
+      "primary": "#8a3c32",
+      "secondary": "#61423a",
+      "trim": "#d6a449",
+      "collar": "bajoran_sash"
+    },
+    {
+      "id": "bajoran_vedek",
+      "name": "Bajoran Vedek Robes",
+      "era": "DS9",
+      "primary": "#a33329",
+      "secondary": "#d99d43",
+      "trim": "#f3d184",
+      "collar": "ceremonial"
+    },
+    {
+      "id": "ferengi_merchant",
+      "name": "Ferengi Commerce Attire",
+      "era": "DS9",
+      "primary": "#6b3e5e",
+      "secondary": "#b57c2d",
+      "trim": "#f0c954",
+      "collar": "layered_vest"
+    },
+    {
+      "id": "borg_exoplating",
+      "name": "Borg Collective Exoplating",
+      "era": "TNG_VOY",
+      "primary": "#1d2428",
+      "secondary": "#2d3b38",
+      "trim": "#22ff66",
+      "collar": "cyber_tubing"
+    },
+    {
+      "id": "dominion_vorta",
+      "name": "Dominion Vorta Tunic",
+      "era": "DS9",
+      "primary": "#4f3a6b",
+      "secondary": "#2c243b",
+      "trim": "#a882db",
+      "collar": "high_collar"
+    },
+    {
+      "id": "dominion_jemhadar",
+      "name": "Jem'Hadar Tactical Harness",
+      "era": "DS9",
+      "primary": "#3a3947",
+      "secondary": "#5a4d75",
+      "trim": "#c084fc",
+      "collar": "ketracel_tube"
+    },
+    {
+      "id": "breen_envsuit",
+      "name": "Breen Refrigeration Suit",
+      "era": "DS9",
+      "primary": "#4d5952",
+      "secondary": "#2a332e",
+      "trim": "#7dd3fc",
+      "collar": "helmet_visor"
+    },
+    {
+      "id": "andorian_guard",
+      "name": "Andorian Imperial Guard Uniform",
+      "era": "TOS",
+      "primary": "#264e78",
+      "secondary": "#cbd5e1",
+      "trim": "#38bdf8",
+      "collar": "imperial_crest"
+    },
+    {
+      "id": "hirogen_armor",
+      "name": "Hirogen Hunter Exosuit",
+      "era": "VOY",
+      "primary": "#4a4842",
+      "secondary": "#2c2b28",
+      "trim": "#d97706",
+      "collar": "heavy_pauldron"
+    },
+    {
+      "id": "civilian_colonist",
+      "name": "Frontier Colonist Attire",
+      "era": "ALL",
+      "primary": "#5a6b5c",
+      "secondary": "#8c7a62",
+      "trim": "#d9c8a9",
+      "collar": "casual_jacket"
+    },
+    {
+      "id": "risa_resort",
+      "name": "Risa Resort Wear",
+      "era": "TNG_DS9",
+      "primary": "#1e8fa6",
+      "secondary": "#f2a950",
+      "trim": "#f7e7ce",
+      "collar": "open_tunic"
+    },
+    {
+      "id": "organic_bio",
+      "name": "Natural Carapace / No Uniform",
+      "era": "ALL",
+      "primary": "#7c6542",
+      "secondary": "#524129",
+      "trim": "#d4af37",
+      "collar": "none"
+    }
+  ],
+  "races": [
+    {
+      "id": "human",
+      "name": "Human",
+      "era": "TOS",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#f1cfb4",
+          "#dfb18c",
+          "#b8825a",
+          "#8a5a3a",
+          "#573724"
+        ],
+        "hair_palette": [
+          "#241c18",
+          "#5c3c24",
+          "#b89056",
+          "#cfd4db"
+        ],
+        "eye_palette": [
+          "#3a5f8a",
+          "#523a28",
+          "#3a6b48"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_tng_cmd",
+      "description": "Adaptable Terran explorers and co-founders of the United Federation of Planets."
+    },
+    {
+      "id": "vulcan",
+      "name": "Vulcan",
+      "era": "TOS",
+      "faction": "Federation",
+      "homeworld_id": "vulcan",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "pointed_tall",
+        "forehead_feature": "arched_brow",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#e2c7a3",
+          "#cfa97e",
+          "#9d7652",
+          "#6e4e35"
+        ],
+        "hair_palette": [
+          "#151517",
+          "#292320",
+          "#8c8f96"
+        ],
+        "eye_palette": [
+          "#3b2c22",
+          "#47593a"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "vulcan_robes",
+      "description": "Telepathic logicians from the desert world Vulcan with green copper-based blood."
+    },
+    {
+      "id": "romulan",
+      "name": "Romulan",
+      "era": "TOS",
+      "faction": "Romulan Star Empire",
+      "homeworld_id": "romulus",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "pointed_tall",
+        "forehead_feature": "v_ridge",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#dec7a6",
+          "#c7ab88",
+          "#a88f6f"
+        ],
+        "hair_palette": [
+          "#17171a",
+          "#2e2a28",
+          "#6e7378"
+        ],
+        "eye_palette": [
+          "#33473c",
+          "#423426"
+        ],
+        "height_scale": 1.03,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "romulan_uniform",
+      "description": "Secretive offshoot of Vulcan civilization wielding cloaked warbirds and fierce cunning."
+    },
+    {
+      "id": "klingon_tos",
+      "name": "Klingon (TOS Classic)",
+      "era": "TOS",
+      "faction": "Klingon Empire",
+      "homeworld_id": "qonos",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "heavy_brow",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#9e6b43",
+          "#825432",
+          "#694126"
+        ],
+        "hair_palette": [
+          "#171412",
+          "#2b2420"
+        ],
+        "eye_palette": [
+          "#3b281c",
+          "#5e3c24"
+        ],
+        "height_scale": 1.06,
+        "build_scale": 1.12,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "klingon_armor",
+      "description": "23rd-century Klingon warrior caste bearing smooth brows from the augment virus era."
+    },
+    {
+      "id": "andorian",
+      "name": "Andorian",
+      "era": "TOS",
+      "faction": "Federation",
+      "homeworld_id": "andoria",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "andorian_dual",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#4a90d6",
+          "#66a9e8",
+          "#3572b5",
+          "#8cc4f2"
+        ],
+        "hair_palette": [
+          "#eef4fa",
+          "#d2e2f0",
+          "#ffffff"
+        ],
+        "eye_palette": [
+          "#1f3b5c",
+          "#38bdf8"
+        ],
+        "height_scale": 1.01,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "andorian_guard",
+      "description": "Passionate blue-skinned warriors from the icy moon Andoria with expressive cranial antennae."
+    },
+    {
+      "id": "tellarite",
+      "name": "Tellarite",
+      "era": "TOS",
+      "faction": "Federation",
+      "homeworld_id": "tellar_prime",
+      "anatomy": {
+        "head_shape": "broad",
+        "ear_style": "human",
+        "forehead_feature": "brow_tufts",
+        "nose_feature": "snout_tellarite",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d49d85",
+          "#bd836c",
+          "#9e6b56"
+        ],
+        "hair_palette": [
+          "#4d3222",
+          "#75523b",
+          "#9e8878"
+        ],
+        "eye_palette": [
+          "#3a2820",
+          "#5e4132"
+        ],
+        "height_scale": 0.92,
+        "build_scale": 1.18,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_tos_ops",
+      "description": "Stout, argumentative Federation founders famed for engineering mastery and debate."
+    },
+    {
+      "id": "orion",
+      "name": "Orion",
+      "era": "TOS",
+      "faction": "Orion Syndicate",
+      "homeworld_id": "orion",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#5aa854",
+          "#448c40",
+          "#76bd6a",
+          "#367334"
+        ],
+        "hair_palette": [
+          "#1a1e18",
+          "#3d241c",
+          "#8f2c24"
+        ],
+        "eye_palette": [
+          "#2b6e35",
+          "#c79a2e"
+        ],
+        "height_scale": 1.02,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Emerald-skinned merchants, privateers, and resourceful explorers of the Orion sector."
+    },
+    {
+      "id": "gorn",
+      "name": "Gorn",
+      "era": "TOS",
+      "faction": "Gorn Hegemony",
+      "homeworld_id": "cestus_iii",
+      "anatomy": {
+        "head_shape": "reptilian",
+        "ear_style": "none",
+        "forehead_feature": "none",
+        "nose_feature": "reptilian_snout",
+        "antennae_style": "none",
+        "skin_pattern": "scales",
+        "skin_palette": [
+          "#5c733d",
+          "#495c2f",
+          "#748a4f"
+        ],
+        "hair_palette": [
+          "#495c2f"
+        ],
+        "eye_palette": [
+          "#c2f03a",
+          "#e5a93c"
+        ],
+        "height_scale": 1.18,
+        "build_scale": 1.24,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "klingon_armor",
+      "description": "Towering, powerfully built reptilian warriors with faceted compound eyes."
+    },
+    {
+      "id": "tholian",
+      "name": "Tholian",
+      "era": "TOS",
+      "faction": "Tholian Assembly",
+      "homeworld_id": "tholia",
+      "anatomy": {
+        "head_shape": "crystalline",
+        "ear_style": "none",
+        "forehead_feature": "none",
+        "nose_feature": "none",
+        "antennae_style": "none",
+        "skin_pattern": "glow_veins",
+        "skin_palette": [
+          "#f06c1f",
+          "#d44219",
+          "#ff9e2c"
+        ],
+        "hair_palette": [
+          "#ff9e2c"
+        ],
+        "eye_palette": [
+          "#fff3b0",
+          "#ff6d00"
+        ],
+        "height_scale": 1.08,
+        "build_scale": 0.96,
+        "body_layout": "crystalline",
+        "default_accessories": []
+      },
+      "default_uniform": "organic_bio",
+      "description": "Crystalline, non-humanoid silicon lifeforms thriving in extreme high-temperature habitats."
+    },
+    {
+      "id": "talosian",
+      "name": "Talosian",
+      "era": "TOS",
+      "faction": "Talosian",
+      "homeworld_id": "talos_iv",
+      "anatomy": {
+        "head_shape": "bulbous_cranium",
+        "ear_style": "human",
+        "forehead_feature": "veined_cranium",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d9d2c5",
+          "#c4bdb0",
+          "#e6dfd3"
+        ],
+        "hair_palette": [
+          "#c4bdb0"
+        ],
+        "eye_palette": [
+          "#242a33",
+          "#4c5c70"
+        ],
+        "height_scale": 0.96,
+        "build_scale": 0.86,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "vulcan_robes",
+      "description": "Subterranean telepaths capable of projecting hyper-real mental illusions."
+    },
+    {
+      "id": "horta",
+      "name": "Horta",
+      "era": "TOS",
+      "faction": "Federation",
+      "homeworld_id": "janus_vi",
+      "anatomy": {
+        "head_shape": "dome_mineral",
+        "ear_style": "none",
+        "forehead_feature": "none",
+        "nose_feature": "none",
+        "antennae_style": "none",
+        "skin_pattern": "mineral_crust",
+        "skin_palette": [
+          "#7a4c36",
+          "#9c5e3a",
+          "#5e3628"
+        ],
+        "hair_palette": [
+          "#ff7b29"
+        ],
+        "eye_palette": [
+          "#ff9933"
+        ],
+        "height_scale": 0.72,
+        "build_scale": 1.35,
+        "body_layout": "amorphous",
+        "default_accessories": []
+      },
+      "default_uniform": "organic_bio",
+      "description": "Gentle silicon-based tunnelers from Janus VI capable of moving smoothly through solid rock."
+    },
+    {
+      "id": "organian",
+      "name": "Organian",
+      "era": "TOS",
+      "faction": "Non-Aligned",
+      "homeworld_id": "organia",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "glow_aura",
+        "skin_palette": [
+          "#ebd8b7",
+          "#fff2cc"
+        ],
+        "hair_palette": [
+          "#e6e6e6",
+          "#d9c498"
+        ],
+        "eye_palette": [
+          "#fff8d6",
+          "#7dd3fc"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Ancient beings of pure luminous energy who adopt serene humanoid shells for visitors."
+    },
+    {
+      "id": "metron",
+      "name": "Metron",
+      "era": "TOS",
+      "faction": "Non-Aligned",
+      "homeworld_id": "cestus_iii",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#edd3b4",
+          "#e0c29e"
+        ],
+        "hair_palette": [
+          "#e3c16f",
+          "#f0dca3"
+        ],
+        "eye_palette": [
+          "#38bdf8",
+          "#a855f7"
+        ],
+        "height_scale": 1.06,
+        "build_scale": 0.92,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "risa_resort",
+      "description": "Advanced, enigmatic guardians who test civilizations for peaceful potential."
+    },
+    {
+      "id": "el_aurian",
+      "name": "El-Aurian",
+      "era": "MOVIES_TNG",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#e8c3a3",
+          "#b8825a",
+          "#6e4730"
+        ],
+        "hair_palette": [
+          "#241b16",
+          "#6b503b",
+          "#d4d4d8"
+        ],
+        "eye_palette": [
+          "#4a382b",
+          "#3a6380"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": [
+          "wide_hat"
+        ]
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Long-lived 'listeners' with keen intuition for temporal and quantum anomalies."
+    },
+    {
+      "id": "deltan",
+      "name": "Deltan",
+      "era": "MOVIES_TOS",
+      "faction": "Federation",
+      "homeworld_id": "risa",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#e6bf9c",
+          "#cc9e76",
+          "#9e6e4b"
+        ],
+        "hair_palette": [
+          "#e6bf9c"
+        ],
+        "eye_palette": [
+          "#3c5c75",
+          "#5c4330"
+        ],
+        "height_scale": 1.02,
+        "build_scale": 0.94,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_movie_maroon",
+      "description": "Hairless, deeply empathic Starfleet navigators from Delta IV."
+    },
+    {
+      "id": "caitian",
+      "name": "Caitian",
+      "era": "MOVIES_TOS",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "feline",
+        "ear_style": "feline_top",
+        "forehead_feature": "none",
+        "nose_feature": "feline",
+        "antennae_style": "none",
+        "skin_pattern": "fur_stripes",
+        "skin_palette": [
+          "#d49c59",
+          "#b87a3d",
+          "#e3be86",
+          "#8c5b32"
+        ],
+        "hair_palette": [
+          "#e8b768",
+          "#a6642b",
+          "#f2d6a2"
+        ],
+        "eye_palette": [
+          "#d4a62a",
+          "#48a868"
+        ],
+        "height_scale": 1.02,
+        "build_scale": 0.95,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_movie_maroon",
+      "description": "Graceful felinoid Federation officers with keen senses and flowing manes."
+    },
+    {
+      "id": "saurian",
+      "name": "Saurian",
+      "era": "MOVIES_TOS",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "reptilian",
+        "ear_style": "none",
+        "forehead_feature": "fin_crest",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "scales",
+        "skin_palette": [
+          "#8c7a5b",
+          "#6e8264",
+          "#9e8562"
+        ],
+        "hair_palette": [
+          "#6e8264"
+        ],
+        "eye_palette": [
+          "#e09f3e",
+          "#d64545"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_movie_maroon",
+      "description": "Amphibious reptilian Starfleet engineers famous for their prized Saurian brandy."
+    },
+    {
+      "id": "chameloid",
+      "name": "Chameloid",
+      "era": "MOVIES_TOS",
+      "faction": "Non-Aligned",
+      "homeworld_id": "rura_penthe",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "faint_scales",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "shimmer_spots",
+        "skin_palette": [
+          "#d9b89c",
+          "#a3c2d6",
+          "#b8a3d6"
+        ],
+        "hair_palette": [
+          "#c7563a",
+          "#e6d2a3",
+          "#2b2b33"
+        ],
+        "eye_palette": [
+          "#d97706",
+          "#38bdf8"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Rare shapeshifters able to alter appearance and voice at will."
+    },
+    {
+      "id": "efrosian",
+      "name": "Efrosian",
+      "era": "MOVIES_TOS",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "vertical_ridge",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d6b598",
+          "#c29c7c"
+        ],
+        "hair_palette": [
+          "#f0f2f5",
+          "#d9dde3"
+        ],
+        "eye_palette": [
+          "#8fb3cc",
+          "#cbd5e1"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "vulcan_robes",
+      "description": "Dignified Federation statesmen recognizable by silver-white hair and forehead crests."
+    },
+    {
+      "id": "tiburonian",
+      "name": "Tiburonian",
+      "era": "TOS",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "flared_ridged",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#e0bfa2",
+          "#c99f7d"
+        ],
+        "hair_palette": [
+          "#3a2a20",
+          "#8a684a"
+        ],
+        "eye_palette": [
+          "#40566b",
+          "#5c4330"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_tos_sci",
+      "description": "Renowned medical researchers and explorers from Tiburon."
+    },
+    {
+      "id": "kelvan",
+      "name": "Kelvan",
+      "era": "TOS",
+      "faction": "Non-Aligned",
+      "homeworld_id": "nimbus_iii",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#deb99a",
+          "#c79e7c"
+        ],
+        "hair_palette": [
+          "#292320",
+          "#614938"
+        ],
+        "eye_palette": [
+          "#4f5d75",
+          "#7a3b47"
+        ],
+        "height_scale": 1.05,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Extragalactic voyagers from Andromeda exploring the Milky Way in humanoid form."
+    },
+    {
+      "id": "medusan",
+      "name": "Medusan",
+      "era": "TOS",
+      "faction": "Federation",
+      "homeworld_id": "babel",
+      "anatomy": {
+        "head_shape": "containment_cube",
+        "ear_style": "none",
+        "forehead_feature": "none",
+        "nose_feature": "none",
+        "antennae_style": "none",
+        "skin_pattern": "glow_aura",
+        "skin_palette": [
+          "#38bdf8",
+          "#a855f7",
+          "#fde047"
+        ],
+        "hair_palette": [
+          "#38bdf8"
+        ],
+        "eye_palette": [
+          "#ffffff"
+        ],
+        "height_scale": 0.9,
+        "build_scale": 0.9,
+        "body_layout": "floating",
+        "default_accessories": []
+      },
+      "default_uniform": "organic_bio",
+      "description": "Brilliant non-corporeal navigators traveling inside protective luminous sensor shells."
+    },
+    {
+      "id": "klingon_tng",
+      "name": "Klingon (Imperial Ridged)",
+      "era": "TNG",
+      "faction": "Klingon Empire",
+      "homeworld_id": "qonos",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "klingon_cranial_ridges",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#966341",
+          "#7a4c30",
+          "#613a23",
+          "#ab7752"
+        ],
+        "hair_palette": [
+          "#1a1715",
+          "#2e2724",
+          "#706e6d"
+        ],
+        "eye_palette": [
+          "#422a1b",
+          "#6b3e24"
+        ],
+        "height_scale": 1.1,
+        "build_scale": 1.16,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "klingon_armor",
+      "description": "Honor-bound Klingon warriors distinguished by prominent sculpted cranial ridges."
+    },
+    {
+      "id": "betazoid",
+      "name": "Betazoid",
+      "era": "TNG",
+      "faction": "Federation",
+      "homeworld_id": "betazed",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#ebd0b7",
+          "#d9b08e",
+          "#b58562"
+        ],
+        "hair_palette": [
+          "#1c1715",
+          "#4a2e1f",
+          "#7a4d34"
+        ],
+        "eye_palette": [
+          "#0c0c10"
+        ],
+        "height_scale": 0.99,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_tng_sci",
+      "description": "Telepathic and empathic Federation citizens recognizable by their completely dark irises."
+    },
+    {
+      "id": "trill",
+      "name": "Trill",
+      "era": "TNG",
+      "faction": "Federation",
+      "homeworld_id": "trill",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "trill_spots",
+        "skin_palette": [
+          "#ebd0b7",
+          "#d9b291",
+          "#c2926e"
+        ],
+        "hair_palette": [
+          "#382317",
+          "#6b3e26",
+          "#c2955d",
+          "#1c1816"
+        ],
+        "eye_palette": [
+          "#3c5e82",
+          "#4f6b47",
+          "#5c3e2b"
+        ],
+        "height_scale": 1.01,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_ds9_voy_sci",
+      "description": "Spotted humanoids from Trill, many joined with wise, centuries-old symbiotes."
+    },
+    {
+      "id": "bolian",
+      "name": "Bolian",
+      "era": "TNG",
+      "faction": "Federation",
+      "homeworld_id": "bolarus_ix",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "vertical_seam",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#4687c7",
+          "#5ea0de",
+          "#3770ad",
+          "#77b5eb"
+        ],
+        "hair_palette": [
+          "#4687c7",
+          "#e2e8f0"
+        ],
+        "eye_palette": [
+          "#2b4b6e",
+          "#3b3026"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.04,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_tng_ops",
+      "description": "Cheerful azure-skinned Federation citizens with a distinctive vertical facial ridge."
+    },
+    {
+      "id": "benzite",
+      "name": "Benzite",
+      "era": "TNG",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "smooth_crest",
+        "nose_feature": "flat_vented",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#80b5bd",
+          "#6a9ea8",
+          "#98cbd1"
+        ],
+        "hair_palette": [
+          "#6a9ea8"
+        ],
+        "eye_palette": [
+          "#294752",
+          "#476975"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": [
+          "rebreather_chest"
+        ]
+      },
+      "default_uniform": "starfleet_tng_ops",
+      "description": "Methodical blue-green scientists from Benzar wearing compact atmospheric regulators."
+    },
+    {
+      "id": "bynar",
+      "name": "Bynar",
+      "era": "TNG",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "bulbous_cranium",
+        "ear_style": "cyber_buffer",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#b89cb8",
+          "#a487a6",
+          "#c9b0c9"
+        ],
+        "hair_palette": [
+          "#a487a6"
+        ],
+        "eye_palette": [
+          "#2c2433"
+        ],
+        "height_scale": 0.84,
+        "build_scale": 0.85,
+        "body_layout": "biped",
+        "default_accessories": [
+          "synaptic_processor"
+        ]
+      },
+      "default_uniform": "starfleet_tng_ops",
+      "description": "Computer-linked pair-thinkers from Bynaus with unmatched starship systems expertise."
+    },
+    {
+      "id": "ferengi",
+      "name": "Ferengi",
+      "era": "TNG",
+      "faction": "Ferengi Alliance",
+      "homeworld_id": "ferenginar",
+      "anatomy": {
+        "head_shape": "lobed_wide",
+        "ear_style": "ferengi_lobes",
+        "forehead_feature": "brow_shelf",
+        "nose_feature": "wrinkled_ridge",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d49663",
+          "#bf804d",
+          "#e0a977"
+        ],
+        "hair_palette": [
+          "#bf804d"
+        ],
+        "eye_palette": [
+          "#4d3826",
+          "#6b5038"
+        ],
+        "height_scale": 0.86,
+        "build_scale": 0.96,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "ferengi_merchant",
+      "description": "Shrewd, large-eared interstellar traders guided by the Rules of Acquisition."
+    },
+    {
+      "id": "nausicaan",
+      "name": "Nausicaan",
+      "era": "TNG",
+      "faction": "Non-Aligned",
+      "homeworld_id": "nimbus_iii",
+      "anatomy": {
+        "head_shape": "broad",
+        "ear_style": "human",
+        "forehead_feature": "bone_horns",
+        "nose_feature": "tusked_jaw",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#786d5f",
+          "#63594d",
+          "#8c8070"
+        ],
+        "hair_palette": [
+          "#2b2621",
+          "#474038"
+        ],
+        "eye_palette": [
+          "#c9a227",
+          "#b8402e"
+        ],
+        "height_scale": 1.18,
+        "build_scale": 1.22,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "klingon_armor",
+      "description": "Imposing, tusked spacefarers renowned for physical strength and dom-jot parlors."
+    },
+    {
+      "id": "pakled",
+      "name": "Pakled",
+      "era": "TNG",
+      "faction": "Non-Aligned",
+      "homeworld_id": "nimbus_iii",
+      "anatomy": {
+        "head_shape": "broad",
+        "ear_style": "human",
+        "forehead_feature": "heavy_brow",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d9b398",
+          "#c49c80"
+        ],
+        "hair_palette": [
+          "#5e4636",
+          "#8c705c",
+          "#b8afa8"
+        ],
+        "eye_palette": [
+          "#4a3a2e"
+        ],
+        "height_scale": 0.97,
+        "build_scale": 1.26,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Resourceful scavengers constantly searching the galaxy for things that make them go."
+    },
+    {
+      "id": "tamarian",
+      "name": "Tamarian (Children of Tama)",
+      "era": "TNG",
+      "faction": "Non-Aligned",
+      "homeworld_id": "el_adrel_iv",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "ribbed_crest",
+        "nose_feature": "ridged_broad",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#bfa48a",
+          "#a88d74",
+          "#cfb59c"
+        ],
+        "hair_palette": [
+          "#a88d74"
+        ],
+        "eye_palette": [
+          "#47392b",
+          "#5e4c3a"
+        ],
+        "height_scale": 1.05,
+        "build_scale": 1.08,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Poetic explorers who communicate entirely through rich mythological allegory."
+    },
+    {
+      "id": "bajoran",
+      "name": "Bajoran",
+      "era": "TNG",
+      "faction": "Bajoran Republic",
+      "homeworld_id": "bajor",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "bajoran_ridges",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#ebd0b7",
+          "#d9b08e",
+          "#b5825c",
+          "#7d5136"
+        ],
+        "hair_palette": [
+          "#5c3224",
+          "#291b16",
+          "#8f5438",
+          "#c2985d"
+        ],
+        "eye_palette": [
+          "#3c5e80",
+          "#4d6b45",
+          "#593b29"
+        ],
+        "height_scale": 0.99,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": [
+          "bajoran_earring"
+        ]
+      },
+      "default_uniform": "bajoran_militia",
+      "description": "Resilient, spiritual artisans and explorers distinguished by delicate nose ridges."
+    },
+    {
+      "id": "cardassian",
+      "name": "Cardassian",
+      "era": "TNG",
+      "faction": "Cardassian Union",
+      "homeworld_id": "cardassia_prime",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "cardassian_spoon",
+        "nose_feature": "ridged_neck",
+        "antennae_style": "none",
+        "skin_pattern": "neck_ridges",
+        "skin_palette": [
+          "#a8a69d",
+          "#949188",
+          "#bab8af"
+        ],
+        "hair_palette": [
+          "#17171a",
+          "#2b2b30",
+          "#636469"
+        ],
+        "eye_palette": [
+          "#3a454d",
+          "#4f463c"
+        ],
+        "height_scale": 1.05,
+        "build_scale": 1.04,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "cardassian_armor",
+      "description": "Grey-skinned strategists with ridged necks and a characteristic forehead crest."
+    },
+    {
+      "id": "borg_drone",
+      "name": "Borg Drone",
+      "era": "TNG",
+      "faction": "Borg Collective",
+      "homeworld_id": "borg_unicomplex",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "cyber_implants",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "cybernetic",
+        "skin_palette": [
+          "#a4adb0",
+          "#8d9699",
+          "#b7c0c2"
+        ],
+        "hair_palette": [
+          "#8d9699"
+        ],
+        "eye_palette": [
+          "#22ff66",
+          "#7dd3fc"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.08,
+        "body_layout": "biped",
+        "default_accessories": [
+          "borg_ocular",
+          "borg_arm_tool"
+        ]
+      },
+      "default_uniform": "borg_exoplating",
+      "description": "Cybernetically augmented drones from the Borg Collective with glowing ocular implants."
+    },
+    {
+      "id": "q_entity",
+      "name": "Q (Continuum)",
+      "era": "TNG",
+      "faction": "Q Continuum",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "glow_aura",
+        "skin_palette": [
+          "#ebd0b7",
+          "#d9b596"
+        ],
+        "hair_palette": [
+          "#382c24",
+          "#8a7f78"
+        ],
+        "eye_palette": [
+          "#38bdf8",
+          "#f59e0b"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_tng_cmd",
+      "description": "Omnipotent cosmic tricksters who appear in Starfleet uniforms or judge's robes."
+    },
+    {
+      "id": "android_soong",
+      "name": "Soong-Type Android",
+      "era": "TNG",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "metallic_sheen",
+        "skin_palette": [
+          "#e6dec3",
+          "#d9d0b2",
+          "#eee7cf"
+        ],
+        "hair_palette": [
+          "#26211c",
+          "#423930"
+        ],
+        "eye_palette": [
+          "#e0b83a",
+          "#f2d266"
+        ],
+        "height_scale": 1.02,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_tng_ops",
+      "description": "Positronic artificial lifeforms with golden eyes and boundless curiosity about humanity."
+    },
+    {
+      "id": "sheliak",
+      "name": "Sheliak",
+      "era": "TNG",
+      "faction": "Sheliak Corporate",
+      "homeworld_id": "neutral_zone",
+      "anatomy": {
+        "head_shape": "amorphous_dark",
+        "ear_style": "none",
+        "forehead_feature": "none",
+        "nose_feature": "none",
+        "antennae_style": "none",
+        "skin_pattern": "glow_veins",
+        "skin_palette": [
+          "#222429",
+          "#30333b"
+        ],
+        "hair_palette": [
+          "#222429"
+        ],
+        "eye_palette": [
+          "#60a5fa",
+          "#a855f7"
+        ],
+        "height_scale": 1.12,
+        "build_scale": 1.22,
+        "body_layout": "amorphous",
+        "default_accessories": []
+      },
+      "default_uniform": "organic_bio",
+      "description": "Non-humanoid legalistic beings obsessed with meticulous treaty phrasing."
+    },
+    {
+      "id": "mintakan",
+      "name": "Mintakan",
+      "era": "TNG",
+      "faction": "Non-Aligned",
+      "homeworld_id": "mintaka_iii",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "pointed_short",
+        "forehead_feature": "v_ridge",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d9b596",
+          "#c49c7b",
+          "#a87e5e"
+        ],
+        "hair_palette": [
+          "#38281e",
+          "#6b4f3a"
+        ],
+        "eye_palette": [
+          "#473a2e",
+          "#594838"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Proto-Vulcan pastoralists known for rational thought and peaceful weaving craft."
+    },
+    {
+      "id": "ktarian",
+      "name": "Ktarian",
+      "era": "TNG",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "ridged_crown",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#e0be9f",
+          "#c99f7d"
+        ],
+        "hair_palette": [
+          "#38261c",
+          "#7a4e32",
+          "#1c1816"
+        ],
+        "eye_palette": [
+          "#425c73",
+          "#594030"
+        ],
+        "height_scale": 1.01,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_tng_sci",
+      "description": "Creative Federation allies with delicate horizontal cranial ridges."
+    },
+    {
+      "id": "zakdorn",
+      "name": "Zakdorn",
+      "era": "TNG",
+      "faction": "Federation",
+      "homeworld_id": "earth",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "cheek_folds",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d9b498",
+          "#c29b7e"
+        ],
+        "hair_palette": [
+          "#7a685c",
+          "#a89c94"
+        ],
+        "eye_palette": [
+          "#3d4a57"
+        ],
+        "height_scale": 0.98,
+        "build_scale": 1.06,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "starfleet_tng_cmd",
+      "description": "Master tactical analysts revered across the Federation for nine millennia."
+    },
+    {
+      "id": "baku",
+      "name": "Ba'ku",
+      "era": "MOVIES_TNG",
+      "faction": "Non-Aligned",
+      "homeworld_id": "baku_briar_patch",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#edd1b7",
+          "#d9b08e",
+          "#b58562"
+        ],
+        "hair_palette": [
+          "#473020",
+          "#8a6142",
+          "#d4a96a"
+        ],
+        "eye_palette": [
+          "#3c6e8c",
+          "#4d7850"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Artisans living in serene harmony amid the metaphasic rings of the Briar Patch."
+    },
+    {
+      "id": "sona",
+      "name": "Son'a",
+      "era": "MOVIES_TNG",
+      "faction": "Non-Aligned",
+      "homeworld_id": "baku_briar_patch",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "stretched_crest",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d6c2b0",
+          "#c2ab97"
+        ],
+        "hair_palette": [
+          "#262220",
+          "#6e6864"
+        ],
+        "eye_palette": [
+          "#4c5966"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "dominion_vorta",
+      "description": "Exiled kin of the Ba'ku who rely on advanced collector ships and exotic alloys."
+    },
+    {
+      "id": "reman",
+      "name": "Reman",
+      "era": "MOVIES_TNG",
+      "faction": "Romulan Star Empire",
+      "homeworld_id": "remus",
+      "anatomy": {
+        "head_shape": "angular",
+        "ear_style": "pointed_bat",
+        "forehead_feature": "heavy_veined_brow",
+        "nose_feature": "slit_nosferatu",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#9ca6a3",
+          "#828c89",
+          "#b3bdba"
+        ],
+        "hair_palette": [
+          "#828c89"
+        ],
+        "eye_palette": [
+          "#c2d96c",
+          "#e0c453"
+        ],
+        "height_scale": 1.09,
+        "build_scale": 1.06,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "klingon_armor",
+      "description": "Nocturnal telepathic warriors from the tidally locked dark world of Remus."
+    },
+    {
+      "id": "acamarian",
+      "name": "Acamarian",
+      "era": "TNG",
+      "faction": "Non-Aligned",
+      "homeworld_id": "neutral_zone",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "cleft_ridge",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#e0bfa2",
+          "#c49c7b"
+        ],
+        "hair_palette": [
+          "#33241c",
+          "#664a3a"
+        ],
+        "eye_palette": [
+          "#4d3c2e"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Clan-based humanoids with a subtle forked ridge along the center of the brow."
+    },
+    {
+      "id": "changeling",
+      "name": "Changeling (Founder)",
+      "era": "DS9",
+      "faction": "Dominion",
+      "homeworld_id": "founders_homeworld",
+      "anatomy": {
+        "head_shape": "smooth_sculpted",
+        "ear_style": "minimal",
+        "forehead_feature": "none",
+        "nose_feature": "smooth_flat",
+        "antennae_style": "none",
+        "skin_pattern": "liquid_gold",
+        "skin_palette": [
+          "#d4a472",
+          "#c28e59",
+          "#e0b88a"
+        ],
+        "hair_palette": [
+          "#b5804d",
+          "#8c5c32"
+        ],
+        "eye_palette": [
+          "#594430",
+          "#f59e0b"
+        ],
+        "height_scale": 1.02,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "dominion_vorta",
+      "description": "Fluid shapeshifters from the Great Link capable of becoming any object or creature."
+    },
+    {
+      "id": "vorta",
+      "name": "Vorta",
+      "era": "DS9",
+      "faction": "Dominion",
+      "homeworld_id": "kurill_prime",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "vorta_ridged",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d9d6cf",
+          "#c7c4bc",
+          "#e3e0da"
+        ],
+        "hair_palette": [
+          "#242226",
+          "#423e47"
+        ],
+        "eye_palette": [
+          "#9e6bc7",
+          "#b88be0"
+        ],
+        "height_scale": 0.98,
+        "build_scale": 0.92,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "dominion_vorta",
+      "description": "Diplomatic administrators of the Dominion recognizable by violet eyes and sculpted ears."
+    },
+    {
+      "id": "jemhadar",
+      "name": "Jem'Hadar",
+      "era": "DS9",
+      "faction": "Dominion",
+      "homeworld_id": "kurill_prime",
+      "anatomy": {
+        "head_shape": "reptilian",
+        "ear_style": "none",
+        "forehead_feature": "bone_horns",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "scales",
+        "skin_palette": [
+          "#8c9699",
+          "#757f85",
+          "#a3aeb3"
+        ],
+        "hair_palette": [
+          "#757f85"
+        ],
+        "eye_palette": [
+          "#c4b5fd",
+          "#e2e8f0"
+        ],
+        "height_scale": 1.12,
+        "build_scale": 1.18,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "dominion_jemhadar",
+      "description": "Engineered Dominion soldiers with armored scales, bone ridges, and personal shrouding."
+    },
+    {
+      "id": "breen",
+      "name": "Breen",
+      "era": "DS9",
+      "faction": "Breen Confederacy",
+      "homeworld_id": "breen_world",
+      "anatomy": {
+        "head_shape": "helmet_breen",
+        "ear_style": "none",
+        "forehead_feature": "none",
+        "nose_feature": "none",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#4d5952",
+          "#3a453f"
+        ],
+        "hair_palette": [
+          "#4d5952"
+        ],
+        "eye_palette": [
+          "#38bdf8",
+          "#4ade80"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.06,
+        "body_layout": "biped",
+        "default_accessories": [
+          "breen_helmet"
+        ]
+      },
+      "default_uniform": "breen_envsuit",
+      "description": "Mysterious refrigeration-suited confederates whose homeworld and faces remain legend."
+    },
+    {
+      "id": "lurian",
+      "name": "Lurian",
+      "era": "DS9",
+      "faction": "Non-Aligned",
+      "homeworld_id": "luria",
+      "anatomy": {
+        "head_shape": "broad_heavy",
+        "ear_style": "minimal",
+        "forehead_feature": "heavy_brow",
+        "nose_feature": "broad_flat",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#96887c",
+          "#82756a",
+          "#aba096"
+        ],
+        "hair_palette": [
+          "#82756a"
+        ],
+        "eye_palette": [
+          "#473c33"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.3,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Broad-shouldered, jovial Lurian patrons famous across DS9's Promenade for endless stories."
+    },
+    {
+      "id": "tosk",
+      "name": "Tosk",
+      "era": "DS9",
+      "faction": "Gamma Quadrant",
+      "homeworld_id": "idran_system",
+      "anatomy": {
+        "head_shape": "reptilian",
+        "ear_style": "none",
+        "forehead_feature": "crest_ridge",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "scales",
+        "skin_palette": [
+          "#9c8a6b",
+          "#857356",
+          "#b5a382"
+        ],
+        "hair_palette": [
+          "#857356"
+        ],
+        "eye_palette": [
+          "#d9a441"
+        ],
+        "height_scale": 1.06,
+        "build_scale": 1.08,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Agile Gamma Quadrant reptilian survivors with cellular camouflage abilities."
+    },
+    {
+      "id": "wadi",
+      "name": "Wadi",
+      "era": "DS9",
+      "faction": "Gamma Quadrant",
+      "homeworld_id": "idran_system",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "painted_crest",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#e0be9f",
+          "#c99f7d"
+        ],
+        "hair_palette": [
+          "#29201c",
+          "#6e4e3c"
+        ],
+        "eye_palette": [
+          "#4c3a2e"
+        ],
+        "height_scale": 1.01,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "risa_resort",
+      "description": "Game-loving Gamma Quadrant diplomats who delight in elaborate puzzles and hospitality."
+    },
+    {
+      "id": "karemma",
+      "name": "Karemma",
+      "era": "DS9",
+      "faction": "Dominion",
+      "homeworld_id": "new_bajor",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "ridged_crown",
+        "nose_feature": "broad_ridged",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#cf9f7c",
+          "#b88765"
+        ],
+        "hair_palette": [
+          "#4f382a",
+          "#8a6852"
+        ],
+        "eye_palette": [
+          "#42342a"
+        ],
+        "height_scale": 1.02,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "ferengi_merchant",
+      "description": "Pragmatic Gamma Quadrant traders and industrial engineers."
+    },
+    {
+      "id": "boslic",
+      "name": "Boslic",
+      "era": "DS9",
+      "faction": "Non-Aligned",
+      "homeworld_id": "bajor",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "horizontal_brow",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#e0be9f",
+          "#c99f7d"
+        ],
+        "hair_palette": [
+          "#5e3624",
+          "#261c17",
+          "#c49454"
+        ],
+        "eye_palette": [
+          "#3c5e7a",
+          "#523c2b"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Independent freighter captains plying the trade lanes around Bajor."
+    },
+    {
+      "id": "lethean",
+      "name": "Lethean",
+      "era": "DS9",
+      "faction": "Non-Aligned",
+      "homeworld_id": "badlands",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "deep_furrows",
+        "nose_feature": "ridged_broad",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#b58a72",
+          "#9e745e"
+        ],
+        "hair_palette": [
+          "#29221e",
+          "#594840"
+        ],
+        "eye_palette": [
+          "#382b24"
+        ],
+        "height_scale": 1.06,
+        "build_scale": 1.08,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Telepathic mercenaries dwelling in frontier worlds near the Badlands."
+    },
+    {
+      "id": "dosi",
+      "name": "Dosi",
+      "era": "DS9",
+      "faction": "Gamma Quadrant",
+      "homeworld_id": "new_bajor",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "striped_brow",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d4a482",
+          "#bd8d6c"
+        ],
+        "hair_palette": [
+          "#2e1f18",
+          "#6e422c"
+        ],
+        "eye_palette": [
+          "#4c382a"
+        ],
+        "height_scale": 1.03,
+        "build_scale": 1.06,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "ferengi_merchant",
+      "description": "Boisterous Gamma Quadrant merchants who trade tulaberry wine."
+    },
+    {
+      "id": "talaxian",
+      "name": "Talaxian",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "talax",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "spotted_crest",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "shoulder_spots",
+        "skin_palette": [
+          "#e8c39b",
+          "#d9ae80",
+          "#f2d2ad"
+        ],
+        "hair_palette": [
+          "#d99a3b",
+          "#b86b28",
+          "#e8c468"
+        ],
+        "eye_palette": [
+          "#4a6e8a",
+          "#5c7a48"
+        ],
+        "height_scale": 0.96,
+        "build_scale": 1.05,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "risa_resort",
+      "description": "Warm-hearted, culinary-minded Delta Quadrant explorers with spotted brows and bright crests."
+    },
+    {
+      "id": "ocampa",
+      "name": "Ocampa",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "ocampa",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "ocampa_ridged",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#f0d3bc",
+          "#e3be9f",
+          "#cfa382"
+        ],
+        "hair_palette": [
+          "#d9b468",
+          "#8c5c3a",
+          "#e8d29c"
+        ],
+        "eye_palette": [
+          "#3c7099",
+          "#4f8564"
+        ],
+        "height_scale": 0.93,
+        "build_scale": 0.88,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Gentle, telepathically gifted subterraneans with luminous hydroponic garden cities."
+    },
+    {
+      "id": "kazon",
+      "name": "Kazon",
+      "era": "VOY",
+      "faction": "Kazon Sects",
+      "homeworld_id": "caretaker_array",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "kazon_ridge",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#b87c52",
+          "#9e633c",
+          "#cf9165"
+        ],
+        "hair_palette": [
+          "#6b3c22",
+          "#3d2216",
+          "#8c5230"
+        ],
+        "eye_palette": [
+          "#4c3222",
+          "#6e4830"
+        ],
+        "height_scale": 1.06,
+        "build_scale": 1.1,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "klingon_armor",
+      "description": "Factional Delta Quadrant raiders with distinctive sculpted hair-crests and ridge brows."
+    },
+    {
+      "id": "vidiian",
+      "name": "Vidiian",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "vidiian_homeworld",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "scarred_ridges",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "patched_skin",
+        "skin_palette": [
+          "#c7b8a8",
+          "#b09e8d",
+          "#d9c9ba"
+        ],
+        "hair_palette": [
+          "#635952",
+          "#9e948c"
+        ],
+        "eye_palette": [
+          "#4a5759",
+          "#695b4e"
+        ],
+        "height_scale": 1.01,
+        "build_scale": 0.94,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Once-renowned Delta Quadrant artists and scientists possessing advanced medical technology."
+    },
+    {
+      "id": "hirogen",
+      "name": "Hirogen",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "hirogen_relay",
+      "anatomy": {
+        "head_shape": "broad",
+        "ear_style": "human",
+        "forehead_feature": "hirogen_brow",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "scales",
+        "skin_palette": [
+          "#968c80",
+          "#7d7469",
+          "#aba195"
+        ],
+        "hair_palette": [
+          "#7d7469"
+        ],
+        "eye_palette": [
+          "#d49b3b",
+          "#7a8c99"
+        ],
+        "height_scale": 1.24,
+        "build_scale": 1.22,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "hirogen_armor",
+      "description": "Towering nomadic hunters of the Delta Quadrant clad in heavy sensor-linked armor."
+    },
+    {
+      "id": "borg_queen",
+      "name": "Borg Queen",
+      "era": "MOVIES_TNG",
+      "faction": "Borg Collective",
+      "homeworld_id": "borg_unicomplex",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "cyber_crown",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "cybernetic",
+        "skin_palette": [
+          "#b7c2c4",
+          "#9faab0"
+        ],
+        "hair_palette": [
+          "#1c2429"
+        ],
+        "eye_palette": [
+          "#4ade80",
+          "#38bdf8"
+        ],
+        "height_scale": 1.02,
+        "build_scale": 0.92,
+        "body_layout": "biped",
+        "default_accessories": [
+          "borg_spine_conduit"
+        ]
+      },
+      "default_uniform": "borg_exoplating",
+      "description": "Central nexus voice of the Borg Collective blending organic elegance with cybernetic filigree."
+    },
+    {
+      "id": "species_8472",
+      "name": "Species 8472 (Undine)",
+      "era": "VOY",
+      "faction": "Fluidic Space",
+      "homeworld_id": "fluidic_space",
+      "anatomy": {
+        "head_shape": "tri_ridged_alien",
+        "ear_style": "none",
+        "forehead_feature": "none",
+        "nose_feature": "slit_nosferatu",
+        "antennae_style": "none",
+        "skin_pattern": "bio_veins",
+        "skin_palette": [
+          "#c7a265",
+          "#b08b4f",
+          "#dbba7f"
+        ],
+        "hair_palette": [
+          "#b08b4f"
+        ],
+        "eye_palette": [
+          "#f59e0b",
+          "#fef08a"
+        ],
+        "height_scale": 1.32,
+        "build_scale": 1.12,
+        "body_layout": "triped",
+        "default_accessories": []
+      },
+      "default_uniform": "organic_bio",
+      "description": "Tripedal telepathic beings from Fluidic Space with immensely dense organic biotechnology."
+    },
+    {
+      "id": "voth",
+      "name": "Voth",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "voth_city_ship",
+      "anatomy": {
+        "head_shape": "saurian_crest",
+        "ear_style": "none",
+        "forehead_feature": "none",
+        "nose_feature": "reptilian_snout",
+        "antennae_style": "none",
+        "skin_pattern": "scales",
+        "skin_palette": [
+          "#b59c74",
+          "#9e8660",
+          "#ccb48d"
+        ],
+        "hair_palette": [
+          "#9e8660"
+        ],
+        "eye_palette": [
+          "#d9a441",
+          "#527848"
+        ],
+        "height_scale": 1.08,
+        "build_scale": 0.96,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "vulcan_robes",
+      "description": "Ancient transwarp-capable saurians descended from Earth's distant prehistoric past."
+    },
+    {
+      "id": "krenim",
+      "name": "Krenim",
+      "era": "VOY",
+      "faction": "Krenim Imperium",
+      "homeworld_id": "krenim_space",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "temporal_crest",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#d9c2a8",
+          "#c2aa90"
+        ],
+        "hair_palette": [
+          "#473a32",
+          "#8a7a6e"
+        ],
+        "eye_palette": [
+          "#3c5e7a",
+          "#52483e"
+        ],
+        "height_scale": 1.02,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "romulan_uniform",
+      "description": "Master chroniton scientists from the Delta Quadrant who engineered temporal shielding."
+    },
+    {
+      "id": "malon",
+      "name": "Malon",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "malon_sector",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "ridged_lobes",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#c4a891",
+          "#ad917b"
+        ],
+        "hair_palette": [
+          "#5e4d42",
+          "#8c7a6e"
+        ],
+        "eye_palette": [
+          "#4d4238"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.14,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Industrial antimatter-waste haulers piloting rugged export vessels across the Delta Quadrant."
+    },
+    {
+      "id": "sikarian",
+      "name": "Sikarian",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "sikaris",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "faint_jewel_brow",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#e8c3a3",
+          "#cfa382",
+          "#a87958"
+        ],
+        "hair_palette": [
+          "#261c17",
+          "#6b4730",
+          "#c79a52"
+        ],
+        "eye_palette": [
+          "#3a6385",
+          "#5c3e2b"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "risa_resort",
+      "description": "Hospitable storytellers from Sikaris wielding spatial trajector technology."
+    },
+    {
+      "id": "nacene",
+      "name": "Nacene (Caretaker)",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "caretaker_array",
+      "anatomy": {
+        "head_shape": "luminous_tendril",
+        "ear_style": "none",
+        "forehead_feature": "none",
+        "nose_feature": "none",
+        "antennae_style": "none",
+        "skin_pattern": "glow_aura",
+        "skin_palette": [
+          "#7dd3fc",
+          "#c084fc",
+          "#fde68a"
+        ],
+        "hair_palette": [
+          "#7dd3fc"
+        ],
+        "eye_palette": [
+          "#ffffff"
+        ],
+        "height_scale": 1.14,
+        "build_scale": 0.9,
+        "body_layout": "floating",
+        "default_accessories": []
+      },
+      "default_uniform": "organic_bio",
+      "description": "Extragalactic sporocystian energy beings capable of traversing vast galactic distances."
+    },
+    {
+      "id": "devore",
+      "name": "Devore",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "krenim_space",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "angled_brow",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#ded1c3",
+          "#c7b8a8"
+        ],
+        "hair_palette": [
+          "#24201e",
+          "#5c544e"
+        ],
+        "eye_palette": [
+          "#3c4b59"
+        ],
+        "height_scale": 1.04,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "cardassian_armor",
+      "description": "Disciplined Delta Quadrant patrol inspectors with sleek metallic vessels."
+    },
+    {
+      "id": "hierarchy",
+      "name": "Hierarchy (Overlooker)",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "malon_sector",
+      "anatomy": {
+        "head_shape": "broad_heavy",
+        "ear_style": "minimal",
+        "forehead_feature": "wrinkled_dome",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#b8a391",
+          "#a38d7c"
+        ],
+        "hair_palette": [
+          "#a38d7c"
+        ],
+        "eye_palette": [
+          "#3b3530"
+        ],
+        "height_scale": 0.9,
+        "build_scale": 1.28,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "civilian_colonist",
+      "description": "Information-gathering bureaucrats operating surveillance vessels across the Delta Quadrant."
+    },
+    {
+      "id": "photonic_emh",
+      "name": "Photonic Lifeform (Hologram)",
+      "era": "VOY",
+      "faction": "Federation",
+      "homeworld_id": "fair_haven",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "none",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "holo_shimmer",
+        "skin_palette": [
+          "#ebd0b7",
+          "#d9b08e",
+          "#8dd3f7"
+        ],
+        "hair_palette": [
+          "#4d4742",
+          "#241d18",
+          "#cfd4db"
+        ],
+        "eye_palette": [
+          "#38bdf8",
+          "#4f6b82"
+        ],
+        "height_scale": 1.0,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": [
+          "mobile_emitter"
+        ]
+      },
+      "default_uniform": "starfleet_ds9_voy_sci",
+      "description": "Sentient holographic beings powered by holo-emitters or 29th-century mobile emitters."
+    },
+    {
+      "id": "haakonian",
+      "name": "Haakonian",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "talax",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "horizontal_ridges",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#cfa891",
+          "#b8917a"
+        ],
+        "hair_palette": [
+          "#473b36",
+          "#7a6d66"
+        ],
+        "eye_palette": [
+          "#424a52"
+        ],
+        "height_scale": 1.02,
+        "build_scale": 1.0,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "romulan_uniform",
+      "description": "Calculating Delta Quadrant scientists residing in the Talaxian sector."
+    },
+    {
+      "id": "hazari",
+      "name": "Hazari",
+      "era": "VOY",
+      "faction": "Delta Quadrant",
+      "homeworld_id": "hirogen_relay",
+      "anatomy": {
+        "head_shape": "standard",
+        "ear_style": "human",
+        "forehead_feature": "ridged_crown",
+        "nose_feature": "human",
+        "antennae_style": "none",
+        "skin_pattern": "none",
+        "skin_palette": [
+          "#c29b7a",
+          "#ab8363"
+        ],
+        "hair_palette": [
+          "#29201c",
+          "#594336"
+        ],
+        "eye_palette": [
+          "#4f3b2c"
+        ],
+        "height_scale": 1.05,
+        "build_scale": 1.08,
+        "body_layout": "biped",
+        "default_accessories": []
+      },
+      "default_uniform": "hirogen_armor",
+      "description": "Tactical bounty trackers operating sleek twin-engine Delta Quadrant vessels."
+    }
+  ]
+}

@@ -1,0 +1,611 @@
+class_name VoxelCreatureBuilder
+extends Node3D
+## Builds 52 individually sculpted, species-unique 3D voxel Star Trek creatures & spaceborne entities
+## with dedicated 256x256 seamless PBR textures and guaranteed-attached limbs, tusks, horns, and wings.
+
+var _anim_root: Node3D
+var _locomotion: String = "walk"
+var _time: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _anim_root == null:
+		return
+	match _locomotion:
+		"space_float", "hover", "fly":
+			_anim_root.position.y = 0.56 + sin(_time * 2.4) * 0.14
+			_anim_root.rotation.y = sin(_time * 0.9) * 0.22
+		"hop":
+			_anim_root.position.y = absf(sin(_time * 4.0)) * 0.20
+		"swim":
+			_anim_root.position.y = 0.42 + sin(_time * 1.8) * 0.08
+			_anim_root.rotation.z = sin(_time * 2.2) * 0.09
+		_:
+			_anim_root.position.y = absf(sin(_time * 2.2)) * 0.025
+
+
+func build_creature(cdef: Dictionary) -> void:
+	for child in get_children():
+		child.queue_free()
+	_anim_root = Node3D.new()
+	add_child(_anim_root)
+
+	var catalog: Node = get_node_or_null("/root/AssetCatalog") if is_inside_tree() else null
+	var cid := String(cdef.get("id", ""))
+	_locomotion = String(cdef.get("locomotion", "walk"))
+	var plan := String(cdef.get("body_plan", "quadruped_sleek"))
+	var sc := clampf(float(cdef.get("size_scale", 1.0)), 0.35, 2.2)
+
+	var c1 := Color(String(cdef.get("primary_hex", "#a88b63")))
+	var c2 := Color(String(cdef.get("secondary_hex", "#6e5638")))
+	var glow_hex := String(cdef.get("glow_hex", "#000000"))
+	var has_glow := glow_hex != "#000000"
+	var cg := Color(glow_hex) if has_glow else Color("#fef08a")
+
+	var tex_style := _pick_texture(cid, plan)
+	var metal := 0.85 if cid in ["silver_blood_mimic", "chaotica_bot", "exocomp", "borg_spider_drone"] else (0.58 if cid == "baby_changeling" else 0.0)
+	var m1 := _bio_mat(catalog, tex_style, c1, metal, cg if plan == "energy_wisp" else Color.BLACK, 1.5 if plan == "energy_wisp" else 0.0)
+	var m2 := _bio_mat(catalog, tex_style, c2, metal * 0.7, Color.BLACK, 0.0)
+	var m_glow := _bio_mat(catalog, "cre_energy_plasma", cg, 0.1, cg, 2.4 if has_glow else 0.0)
+	var m_eye := _flat(Color("#111318") if not has_glow else cg, 0.1, 0.0, cg, 1.6 if has_glow else 0.0)
+	var m_bone := _flat(Color("#efe6cf"), 0.45, 0.05)
+
+	match cid:
+		# --- TOS & MOVIES ---
+		"tribble":
+			_box(Vector3(0.56, 0.38, 0.62), Vector3(0, 0.19, 0), m1)
+			_box(Vector3(0.46, 0.46, 0.46), Vector3(0, 0.24, 0), m2)
+			_box(Vector3(0.64, 0.26, 0.42), Vector3(0, 0.16, 0), m1)
+			_box(Vector3(0.32, 0.50, 0.36), Vector3(0, 0.26, 0.04), m1)
+
+		"horta_mother":
+			_box(Vector3(1.12, 0.34, 1.24), Vector3(0, 0.17, 0), m1)
+			_box(Vector3(0.88, 0.32, 0.96), Vector3(0, 0.44, 0), m2)
+			_box(Vector3(0.56, 0.24, 0.62), Vector3(0, 0.66, 0), m1)
+			for i in range(6):
+				var ang: float = i * TAU / 6.0
+				_box(Vector3(0.16, 0.16, 0.16), Vector3(cos(ang) * 0.40, 0.46, sin(ang) * 0.42), m_glow)
+
+		"sehlat":
+			# Shaggy Vulcan guardian bear with thick mane, ears, and firmly-rooted saber fangs!
+			var q := _quadruped_base(0.62, 0.44, 0.98, 0.40, m1, m2, m_eye)
+			var hc: Vector3 = q["head_center"]
+			var hf: float = q["head_front"]
+			var ht: float = q["head_top"]
+			_box(Vector3(0.66, 0.50, 0.38), Vector3(0, hc.y - 0.02, -0.44), m2) # thick shaggy mane bridging torso & head
+			_box(Vector3(0.30, 0.18, 0.22), Vector3(0, hc.y - 0.06, hf - 0.04), m1) # bear muzzle
+			for sx: float in [-0.11, 0.11]:
+				# Saber fangs rooted firmly inside the upper jaw muzzle!
+				_box(Vector3(0.055, 0.20, 0.065), Vector3(sx, hc.y - 0.15, hf - 0.08), m_bone)
+				_box(Vector3(0.13, 0.13, 0.10), Vector3(sx * 1.7, ht + 0.03, hc.z + 0.04), m2) # bear ears rooted in skull
+
+		"mugato":
+			_box(Vector3(0.58, 0.68, 0.42), Vector3(0, 0.80, 0), m1)
+			_box(Vector3(0.28, 0.18, 0.28), Vector3(0, 1.15, -0.02), m1) # solid neck
+			_box(Vector3(0.38, 0.36, 0.38), Vector3(0, 1.32, -0.05), m1)
+			_box(Vector3(0.09, 0.26, 0.09), Vector3(0, 1.54, -0.14), m_bone, Vector3(0.26, 0, 0)) # forehead horn rooted in skull
+			for i in range(4):
+				_box(Vector3(0.10, 0.14, 0.18), Vector3(0, 1.24 - i * 0.18, 0.18), m_glow) # dorsal spikes embedded in back
+			for sx: float in [-1.0, 1.0]:
+				_box(Vector3(0.20, 0.60, 0.20), Vector3(sx * 0.34, 0.72, -0.04), m2) # arms solidly joined to shoulders
+				_box(Vector3(0.22, 0.54, 0.22), Vector3(sx * 0.18, 0.27, 0), m2) # legs solidly joined to torso
+				_box(Vector3(0.07, 0.05, 0.06), Vector3(sx * 0.10, 1.36, -0.23), m_eye)
+
+		"salt_vampire":
+			_box(Vector3(0.38, 0.68, 0.28), Vector3(0, 0.82, 0.04), m1, Vector3(0.16, 0, 0))
+			_box(Vector3(0.20, 0.18, 0.20), Vector3(0, 1.16, -0.02), m1) # neck
+			_box(Vector3(0.32, 0.34, 0.32), Vector3(0, 1.30, -0.06), m1)
+			_box(Vector3(0.42, 0.24, 0.36), Vector3(0, 1.42, 0.02), m2)
+			_box(Vector3(0.14, 0.10, 0.14), Vector3(0, 1.22, -0.22), m2)
+			for sx: float in [-1.0, 1.0]:
+				_box(Vector3(0.13, 0.56, 0.14), Vector3(sx * 0.13, 0.28, 0.04), m2)
+				# Shoulders + outstretched arms firmly attached to torso!
+				_box(Vector3(0.14, 0.14, 0.58), Vector3(sx * 0.22, 1.02, -0.22), m1)
+				_box(Vector3(0.16, 0.16, 0.08), Vector3(sx * 0.22, 1.02, -0.50), m_bone)
+				_box(Vector3(0.07, 0.07, 0.05), Vector3(sx * 0.08, 1.32, -0.21), m_eye)
+
+		"denebian_slime_devil":
+			_box(Vector3(1.12, 0.16, 1.04), Vector3(0, 0.08, 0), m1)
+			_box(Vector3(0.84, 0.24, 0.78), Vector3(0.04, 0.22, -0.04), m1)
+			_box(Vector3(0.54, 0.24, 0.52), Vector3(-0.04, 0.38, 0.02), m2)
+			for x_e: float in [-0.20, 0.0, 0.20]:
+				_box(Vector3(0.07, 0.30, 0.07), Vector3(x_e, 0.50, -0.18), m1)
+				_box(Vector3(0.10, 0.10, 0.10), Vector3(x_e, 0.66, -0.18), m_glow)
+
+		"regulan_bloodworm":
+			for i in range(8):
+				var z: float = -0.84 + i * 0.24
+				var s: float = 0.28 - absf(float(i - 3.5)) * 0.022
+				_box(Vector3(s, s, 0.30), Vector3(sin(i * 0.75) * 0.16, s * 0.5, z), m1 if i % 2 == 0 else m2)
+			_box(Vector3(0.24, 0.24, 0.16), Vector3(0, 0.12, -0.96), m_bone)
+
+		"space_amoeba":
+			_box(Vector3(1.18, 0.52, 1.24), Vector3(0, 0.68, 0), m1)
+			_box(Vector3(0.52, 0.52, 0.52), Vector3(0, 0.72, 0), m_glow)
+			for i in range(5):
+				var ang: float = i * TAU / 5.0
+				_box(Vector3(0.34, 0.28, 0.68), Vector3(cos(ang) * 0.62, 0.64 + (i % 2) * 0.08, sin(ang) * 0.62), m2, Vector3(0, -ang, 0))
+
+		"ceti_eel":
+			_box(Vector3(0.58, 0.18, 0.52), Vector3(0, 0.14, -0.30), m1)
+			for i in range(5):
+				var z: float = -0.02 + i * 0.19
+				var y: float = 0.14 + maxf(0.0, float(i - 2)) * 0.10
+				_box(Vector3(0.34 - i * 0.04, 0.18, 0.26), Vector3(0, y, z), m2 if i % 2 == 0 else m1)
+			for sx: float in [-0.16, 0.16]:
+				_box(Vector3(0.09, 0.08, 0.30), Vector3(sx, 0.13, -0.60), m_bone, Vector3(0, sx * -0.32, 0))
+
+		"humpback_whale":
+			_box(Vector3(0.72, 0.54, 1.75), Vector3(0, 0.42, 0), m1)
+			_box(Vector3(0.58, 0.20, 1.55), Vector3(0, 0.22, 0), m2)
+			_box(Vector3(1.38, 0.10, 0.44), Vector3(0, 0.44, 0.96), m1)
+			for sx: float in [-1.0, 1.0]:
+				_box(Vector3(0.72, 0.09, 0.30), Vector3(sx * 0.58, 0.28, -0.22), m2, Vector3(0, sx * 0.22, sx * -0.25))
+
+		"genesis_worm":
+			for i in range(6):
+				var z: float = -0.65 + i * 0.25
+				var h: float = 0.26 + sin(i * 0.7) * 0.05
+				_box(Vector3(0.32, h, 0.30), Vector3(0, h * 0.5, z), m1)
+				_box(Vector3(0.09, 0.24, 0.09), Vector3(0, h + 0.06, z), m_glow)
+
+		"tarkalean_hawk":
+			_box(Vector3(0.28, 0.24, 0.58), Vector3(0, 0.34, 0), m1)
+			_box(Vector3(0.20, 0.18, 0.26), Vector3(0, 0.40, -0.34), m1)
+			_box(Vector3(0.09, 0.10, 0.18), Vector3(0, 0.37, -0.48), m_bone, Vector3(0.32, 0, 0))
+			_box(Vector3(0.36, 0.06, 0.36), Vector3(0, 0.32, 0.38), m2)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.10, 0.36, 0.0), Vector3(sx * 0.78, 0.46, 0.04), 0.32, 0.065, m1)
+				_connect_limb(Vector3(sx * 0.74, 0.46, 0.04), Vector3(sx * 1.16, 0.42, 0.10), 0.22, 0.055, m2)
+				_box(Vector3(0.08, 0.24, 0.09), Vector3(sx * 0.10, 0.16, 0.02), m_bone)
+
+		"le_matya":
+			# Lean muscular Vulcan desert cougar — uses quadruped base head cleanly (NO double head!)
+			var q := _quadruped_base(0.36, 0.28, 0.92, 0.40, m1, m2, m_eye)
+			var hc: Vector3 = q["head_center"]
+			var hf: float = q["head_front"]
+			var ht: float = q["head_top"]
+			_box(Vector3(0.20, 0.14, 0.22), Vector3(0, hc.y - 0.04, hf - 0.03), m1) # sleek feline snout
+			for sx: float in [-0.10, 0.10]:
+				_box(Vector3(0.065, 0.13, 0.07), Vector3(sx, ht + 0.03, hc.z + 0.04), m2) # tufted ears rooted in head
+			_connect_limb(Vector3(0, q["body_top"] - 0.08, q["body_back"] - 0.04), Vector3(0, q["body_top"] - 0.16, q["body_back"] + 0.56), 0.09, 0.09, m1)
+
+		"tiberian_bat":
+			_box(Vector3(0.26, 0.32, 0.26), Vector3(0, 0.36, 0), m1)
+			for sx: float in [-1.0, 1.0]:
+				_box(Vector3(0.07, 0.18, 0.06), Vector3(sx * 0.09, 0.54, -0.04), m2, Vector3(0, 0, sx * -0.20))
+				_connect_limb(Vector3(sx * 0.10, 0.40, 0.02), Vector3(sx * 0.72, 0.50, 0.06), 0.40, 0.05, m2)
+				_connect_limb(Vector3(sx * 0.68, 0.50, 0.06), Vector3(sx * 1.12, 0.28, 0.12), 0.28, 0.045, m1)
+				_box(Vector3(0.05, 0.05, 0.05), Vector3(sx * 0.06, 0.42, -0.12), m_glow)
+
+		# --- TNG & MOVIES ---
+		"klingon_targ":
+			# Spiny Klingon war-boar with dorsal spikes & upward tusks firmly rooted in jaw!
+			var q := _quadruped_base(0.54, 0.38, 0.88, 0.34, m1, m2, m_eye)
+			var hc: Vector3 = q["head_center"]
+			var hf: float = q["head_front"]
+			var bt: float = q["body_top"]
+			_box(Vector3(0.28, 0.18, 0.20), Vector3(0, hc.y - 0.05, hf - 0.04), m2) # boar snout
+			for i in range(5):
+				_box(Vector3(0.09, 0.20 + (i % 2) * 0.05, 0.12), Vector3(0, bt + 0.04, -0.32 + i * 0.17), m_bone, Vector3(-0.22, 0, 0))
+			for sx: float in [-0.14, 0.14]:
+				# Curved boar tusks rooted directly inside the boar snout!
+				_box(Vector3(0.06, 0.18, 0.08), Vector3(sx, hc.y - 0.04, hf - 0.06), m_bone, Vector3(0.45, 0, sx * -0.28))
+
+		"crystalline_entity":
+			_box(Vector3(0.32, 0.32, 0.32), Vector3(0, 0.74, 0), m_glow)
+			for i in range(6):
+				var ang: float = i * TAU / 6.0
+				_box(Vector3(0.10, 1.62, 0.10), Vector3(0, 0.74, 0), m1, Vector3(0, 0, ang))
+				_box(Vector3(0.08, 1.18, 0.08), Vector3(0, 0.74, 0), m2, Vector3(ang, 0.4, ang * 0.5))
+				_box(Vector3(0.16, 0.16, 0.16), Vector3(-sin(ang) * 0.74, 0.74 + cos(ang) * 0.74, 0), m_glow)
+
+		"farpoint_jellyfish":
+			_box(Vector3(1.06, 0.28, 1.06), Vector3(0, 0.86, 0), m1)
+			_box(Vector3(0.76, 0.32, 0.76), Vector3(0, 1.06, 0), m_glow)
+			_box(Vector3(1.22, 0.14, 1.22), Vector3(0, 0.70, 0), m2)
+			for i in range(8):
+				var ang: float = i * TAU / 8.0
+				_box(Vector3(0.08, 0.76, 0.08), Vector3(cos(ang) * 0.40, 0.36, sin(ang) * 0.40), m_glow if i % 2 == 0 else m2)
+
+		"gomtuu":
+			_box(Vector3(0.78, 0.56, 1.48), Vector3(0, 0.54, 0), m1)
+			for i in range(5):
+				_box(Vector3(0.90, 0.16, 0.18), Vector3(0, 0.60, -0.52 + i * 0.26), m2)
+			_box(Vector3(0.46, 0.32, 0.28), Vector3(0, 0.54, -0.78), m_glow)
+			for sx: float in [-1.0, 1.0]:
+				_box(Vector3(0.56, 0.12, 0.66), Vector3(sx * 0.54, 0.52, 0.44), m2, Vector3(0, sx * 0.30, 0))
+
+		"exocomp":
+			_box(Vector3(0.46, 0.36, 0.52), Vector3(0, 0.50, 0), m1)
+			_box(Vector3(0.54, 0.24, 0.38), Vector3(0, 0.50, 0), m1)
+			_box(Vector3(0.26, 0.14, 0.10), Vector3(0, 0.54, -0.26), m_glow)
+			_box(Vector3(0.16, 0.20, 0.20), Vector3(0, 0.30, -0.18), m2)
+
+		"spot_cat":
+			# Tabby cat with rooted pointed ears & upright tail attached directly to rear!
+			var q := _quadruped_base(0.28, 0.24, 0.62, 0.28, m1, m2, m_eye)
+			var hc: Vector3 = q["head_center"]
+			var ht: float = q["head_top"]
+			for sx: float in [-0.08, 0.08]:
+				_box(Vector3(0.075, 0.12, 0.06), Vector3(sx, ht + 0.03, hc.z + 0.02), m1)
+			_connect_limb(Vector3(0, q["body_top"] - 0.06, q["body_back"] - 0.03), Vector3(0, q["body_top"] + 0.26, q["body_back"] + 0.14), 0.075, 0.075, m2)
+
+		"microbrain":
+			_box(Vector3(0.86, 0.16, 0.86), Vector3(0, 0.08, 0), m2)
+			for i in range(7):
+				var ang: float = i * TAU / 7.0
+				_box(Vector3(0.16, 0.48 + (i % 3) * 0.18, 0.16), Vector3(cos(ang) * 0.24, 0.34, sin(ang) * 0.24), m1 if i % 2 == 0 else m_glow, Vector3(0.20, ang, 0.16))
+
+		"calamarain":
+			for i in range(6):
+				var r := 0.22 + i * 0.14
+				_box(Vector3(r * 1.4, 0.18, r * 1.4), Vector3(sin(i * 1.1) * 0.10, 0.20 + i * 0.18, cos(i * 1.1) * 0.10), m_glow if i % 2 == 0 else m1, Vector3(0, i * 0.55, 0))
+
+		"armus_tar":
+			_box(Vector3(1.24, 0.12, 1.24), Vector3(0, 0.06, 0), m1)
+			_box(Vector3(0.56, 0.60, 0.46), Vector3(0, 0.38, 0), m1)
+			_box(Vector3(0.48, 0.58, 0.38), Vector3(0, 0.90, -0.04), m2)
+			_box(Vector3(0.32, 0.34, 0.30), Vector3(0, 1.32, -0.06), m1)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.20, 1.08, -0.04), Vector3(sx * 0.36, 0.72, -0.22), 0.16, 0.16, m1)
+
+		"spaceborn_junior":
+			_box(Vector3(0.52, 0.28, 1.08), Vector3(0, 0.54, 0), m1)
+			_box(Vector3(0.14, 0.34, 0.46), Vector3(0, 0.74, 0.08), m2)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.20, 0.54, 0.0), Vector3(sx * 1.02, 0.60, 0.14), 0.74, 0.10, m1)
+			_box(Vector3(0.14, 0.10, 0.94), Vector3(0, 0.50, 0.92), m_glow)
+
+		"nanite_swarm":
+			_box(Vector3(0.22, 0.22, 0.22), Vector3(0, 0.62, 0), m_glow)
+			for i in range(14):
+				var a: float = i * TAU / 14.0
+				var r: float = 0.34 + (i % 3) * 0.14
+				var y: float = 0.34 + ((i * 5) % 7) * 0.11
+				_box(Vector3(0.08, 0.08, 0.08), Vector3(cos(a) * r, y, sin(a) * r), m1 if i % 2 == 0 else m_glow)
+
+		"baku_rhinoceroid":
+			var q := _quadruped_base(0.66, 0.50, 1.02, 0.40, m1, m2, m_eye)
+			var hc: Vector3 = q["head_center"]
+			var ht: float = q["head_top"]
+			for sx: float in [-0.16, 0.16]:
+				# Sweeping horns rooted deeply inside the brow of the skull!
+				_connect_limb(Vector3(sx, ht - 0.04, hc.z - 0.06), Vector3(sx * 1.85, ht + 0.28, hc.z - 0.26), 0.08, 0.08, m_bone)
+
+		"dikironium_cloud":
+			var puffs: Array[Vector3] = [
+				Vector3(0, 0.64, 0), Vector3(0.36, 0.72, 0.12), Vector3(-0.34, 0.60, -0.14),
+				Vector3(0.16, 0.90, -0.10), Vector3(-0.18, 0.82, 0.20), Vector3(0.0, 0.44, 0.24),
+			]
+			for i in range(puffs.size()):
+				var sz := 0.50 if i == 0 else (0.36 + (i % 2) * 0.08)
+				_box(Vector3(sz * 1.2, sz * 0.85, sz), puffs[i], m_glow if i % 2 == 0 else m1)
+
+		# --- DS9 ---
+		"cardassian_vole":
+			_box(Vector3(0.30, 0.22, 0.56), Vector3(0, 0.24, 0), m1)
+			_box(Vector3(0.20, 0.16, 0.26), Vector3(0, 0.22, -0.34), m2)
+			for sx: float in [-1.0, 1.0]:
+				for i in range(3):
+					_box(Vector3(0.10, 0.20, 0.09), Vector3(sx * 0.14, 0.10, -0.18 + i * 0.18), m2)
+			_box(Vector3(0.06, 0.06, 0.48), Vector3(0, 0.18, 0.46), m2)
+
+		"bajoran_palukoo":
+			# Six-legged coastal spider-crab with solidly anchored leg segments & pincers!
+			_box(Vector3(0.56, 0.24, 0.54), Vector3(0, 0.28, 0), m1)
+			for sx: float in [-1.0, 1.0]:
+				for i in range(3):
+					var z: float = -0.18 + i * 0.18
+					_connect_limb(Vector3(sx * 0.22, 0.24, z), Vector3(sx * 0.52, 0.06, z), 0.08, 0.08, m2)
+				_connect_limb(Vector3(sx * 0.20, 0.24, -0.22), Vector3(sx * 0.28, 0.22, -0.48), 0.13, 0.11, m2)
+				_box(Vector3(0.06, 0.14, 0.06), Vector3(sx * 0.12, 0.42, -0.18), m_eye)
+
+		"trill_symbiont":
+			_box(Vector3(0.38, 0.26, 0.44), Vector3(0, 0.24, -0.54), m1)
+			for i in range(5):
+				var z: float = -0.24 + i * 0.23
+				var w: float = 0.32 - i * 0.042
+				_box(Vector3(w, 0.22 - i * 0.02, 0.28), Vector3(sin(i * 0.75) * 0.07, 0.22, z), m1 if i % 2 == 0 else m2)
+				_box(Vector3(0.06, 0.18, 0.24), Vector3(sin(i * 0.75) * 0.07, 0.34, z), m_glow)
+
+		"wormhole_prophet":
+			_box(Vector3(0.28, 1.38, 0.28), Vector3(0, 0.78, 0), m_glow)
+			for r_i in range(3):
+				var y: float = 0.42 + r_i * 0.36
+				for k in range(8):
+					var a: float = k * TAU / 8.0
+					_box(Vector3(0.14, 0.08, 0.14), Vector3(cos(a) * 0.56, y, sin(a) * 0.56), m2 if r_i == 1 else m1)
+
+		"pah_wraith_spark":
+			_box(Vector3(0.46, 0.38, 0.46), Vector3(0, 0.36, 0), m1)
+			for i in range(5):
+				var a: float = i * TAU / 5.0
+				_box(Vector3(0.16, 0.72 + (i % 2) * 0.24, 0.16), Vector3(cos(a) * 0.18, 0.66, sin(a) * 0.18), m_glow, Vector3(0.20, a, 0.16))
+
+		"baby_changeling":
+			_box(Vector3(0.68, 0.12, 0.68), Vector3(0, 0.06, 0), m1)
+			_box(Vector3(0.24, 0.36, 0.24), Vector3(0, 0.28, 0), m1)
+			_box(Vector3(0.52, 0.28, 0.52), Vector3(0, 0.54, 0), m1)
+			_box(Vector3(0.36, 0.18, 0.36), Vector3(0, 0.72, 0), m_glow)
+
+		"ferengi_tube_grub":
+			for i in range(6):
+				var a: float = -0.85 + i * 0.34
+				_box(Vector3(0.28, 0.24, 0.28), Vector3(sin(a) * 0.24, 0.14, cos(a) * 0.42 - 0.16), m1 if i % 2 == 0 else m2, Vector3(0, a, 0))
+
+		"andorian_snow_beetle":
+			# Domed faceted crystal scarab shell + rhino horn firmly rooted in carapace + 6 anchored legs!
+			_box(Vector3(0.62, 0.32, 0.78), Vector3(0, 0.28, 0), m1)
+			_box(Vector3(0.46, 0.18, 0.58), Vector3(0, 0.46, 0.04), m_glow)
+			_connect_limb(Vector3(0, 0.30, -0.32), Vector3(0, 0.54, -0.58), 0.10, 0.10, m_glow) # rhino horn solidly rooted!
+			for sx: float in [-1.0, 1.0]:
+				for i in range(3):
+					var z: float = -0.22 + i * 0.22
+					_connect_limb(Vector3(sx * 0.26, 0.22, z), Vector3(sx * 0.52, 0.06, z), 0.09, 0.09, m2)
+
+		"risa_sunbird":
+			_box(Vector3(0.24, 0.22, 0.46), Vector3(0, 0.34, 0), m1)
+			_box(Vector3(0.18, 0.18, 0.22), Vector3(0, 0.40, -0.26), m1)
+			_box(Vector3(0.06, 0.06, 0.28), Vector3(0, 0.39, -0.44), m_bone)
+			_box(Vector3(0.07, 0.18, 0.14), Vector3(0, 0.52, -0.25), m_glow)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.08, 0.36, 0.0), Vector3(sx * 0.64, 0.46, 0.04), 0.26, 0.055, m2)
+				_box(Vector3(0.07, 0.05, 0.76), Vector3(sx * 0.08, 0.32, 0.52), m_glow)
+
+		"romulan_flitter":
+			_box(Vector3(0.24, 0.16, 0.64), Vector3(0, 0.36, 0), m1)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.08, 0.36, 0.02), Vector3(sx * 0.78, 0.40, 0.10), 0.62, 0.05, m2)
+				_connect_limb(Vector3(sx * 0.72, 0.40, 0.10), Vector3(sx * 1.12, 0.42, 0.22), 0.38, 0.045, m_glow)
+			_box(Vector3(0.07, 0.07, 0.66), Vector3(0, 0.35, 0.58), m1)
+
+		# --- VOYAGER ---
+		"macrovirus":
+			_box(Vector3(0.56, 0.56, 0.56), Vector3(0, 0.62, 0), m1)
+			_box(Vector3(0.66, 0.36, 0.36), Vector3(0, 0.62, 0), m2)
+			for i in range(6):
+				var a: float = i * TAU / 6.0
+				_connect_limb(Vector3(0, 0.62, 0), Vector3(cos(a) * 0.62, 0.62, sin(a) * 0.62), 0.08, 0.08, m_glow)
+				_connect_limb(Vector3(0, 0.62, 0), Vector3(cos(a) * 0.32, 0.62 + (0.48 if i % 2 == 0 else -0.48), sin(a) * 0.32), 0.08, 0.08, m_glow)
+
+		"species8472_stalker":
+			# Tripedal predatory bio-leaper with solid 3-way pelvis connecting torso to all 3 legs!
+			_box(Vector3(0.48, 0.68, 0.38), Vector3(0, 0.96, 0), m1)
+			_box(Vector3(0.48, 0.26, 0.52), Vector3(0, 0.64, -0.05), m1) # solid triped pelvis!
+			_box(Vector3(0.24, 0.18, 0.24), Vector3(0, 1.32, -0.04), m1) # neck
+			_box(Vector3(0.32, 0.40, 0.42), Vector3(0, 1.48, -0.06), m1)
+			_box(Vector3(0.12, 0.24, 0.52), Vector3(0, 1.68, -0.08), m2)
+			for lp: Vector3 in [Vector3(-0.18, 0.32, 0.10), Vector3(0.18, 0.32, 0.10), Vector3(0, 0.32, -0.22)]:
+				_connect_limb(Vector3(lp.x * 0.8, 0.64, lp.z * 0.8), Vector3(lp.x, 0.04, lp.z), 0.14, 0.14, m2)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.22, 1.14, -0.04), Vector3(sx * 0.34, 0.72, -0.34), 0.12, 0.14, m1)
+				_box(Vector3(0.12, 0.16, 0.22), Vector3(sx * 0.34, 0.72, -0.38), m_glow)
+
+		"pitcher_plant_entity":
+			for i in range(5):
+				var s := 0.38 + i * 0.22
+				_box(Vector3(s, 0.26, s), Vector3(0, 0.30 + i * 0.22, 0), m1 if i % 2 == 0 else m2)
+			_box(Vector3(0.68, 0.20, 0.68), Vector3(0, 1.24, 0), m_glow)
+			for i in range(4):
+				var a: float = i * PI * 0.5
+				_connect_limb(Vector3(cos(a) * 0.44, 1.18, sin(a) * 0.44), Vector3(cos(a) * 0.64, 1.66, sin(a) * 0.64), 0.10, 0.10, m2)
+
+		"nucleogenic_entity":
+			for i in range(10):
+				var a: float = i * 0.72
+				_box(Vector3(0.18, 0.18, 0.18), Vector3(cos(a) * 0.36, 0.22 + i * 0.12, sin(a) * 0.36), m_glow if i % 2 == 0 else m1, Vector3(a, a, 0))
+
+		"talaxian_furfly":
+			_box(Vector3(0.36, 0.34, 0.52), Vector3(0, 0.42, 0), m1)
+			_box(Vector3(0.38, 0.36, 0.12), Vector3(0, 0.42, 0.04), m2)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.14, 0.54, -0.06), Vector3(sx * 0.50, 0.68, -0.08), 0.20, 0.045, m_glow)
+				_connect_limb(Vector3(sx * 0.14, 0.52, 0.12), Vector3(sx * 0.40, 0.62, 0.16), 0.16, 0.045, m_glow)
+				_connect_limb(Vector3(sx * 0.08, 0.52, -0.22), Vector3(sx * 0.14, 0.68, -0.34), 0.045, 0.045, m2)
+
+		"voth_saurian_mount":
+			var q := _quadruped_base(0.62, 0.48, 1.08, 0.48, m1, m2, m_eye)
+			var hc: Vector3 = q["head_center"]
+			var ht: float = q["head_top"]
+			_box(Vector3(0.16, 0.30, 0.48), Vector3(0, ht + 0.04, hc.z + 0.04), m2, Vector3(-0.32, 0, 0))
+			_connect_limb(Vector3(0, q["body_top"] - 0.16, q["body_back"] - 0.08), Vector3(0, q["body_top"] - 0.24, q["body_back"] + 0.82), 0.24, 0.24, m1)
+
+		"silver_blood_mimic":
+			_box(Vector3(0.96, 0.16, 0.96), Vector3(0, 0.08, 0), m1)
+			for i in range(5):
+				var a: float = i * TAU / 5.0
+				_connect_limb(Vector3(cos(a) * 0.24, 0.10, sin(a) * 0.24), Vector3(cos(a) * 0.32, 0.48 + (i % 3) * 0.20, sin(a) * 0.32), 0.18, 0.18, m1)
+			_box(Vector3(0.36, 0.72, 0.36), Vector3(0, 0.44, 0), m_glow)
+
+		"chaotica_bot":
+			_box(Vector3(0.54, 0.64, 0.44), Vector3(0, 0.82, 0), m1)
+			_box(Vector3(0.28, 0.20, 0.08), Vector3(0, 0.88, -0.22), m_glow)
+			_box(Vector3(0.20, 0.14, 0.20), Vector3(0, 1.16, 0), m2) # neck collar solidly bridging head & torso!
+			_box(Vector3(0.36, 0.34, 0.34), Vector3(0, 1.34, 0), m1)
+			_box(Vector3(0.28, 0.08, 0.08), Vector3(0, 1.38, -0.17), m_glow)
+			_box(Vector3(0.06, 0.26, 0.06), Vector3(0, 1.58, 0), m2)
+			for sx: float in [-1.0, 1.0]:
+				_box(Vector3(0.20, 0.14, 0.18), Vector3(sx * 0.30, 1.02, 0), m2) # shoulder joint
+				_box(Vector3(0.16, 0.56, 0.16), Vector3(sx * 0.36, 0.80, 0), m2)
+				_box(Vector3(0.20, 0.56, 0.22), Vector3(sx * 0.16, 0.28, 0), m2)
+
+		"kazon_desert_hound":
+			var q := _quadruped_base(0.30, 0.30, 0.84, 0.46, m1, m2, m_eye)
+			var hc: Vector3 = q["head_center"]
+			var hf: float = q["head_front"]
+			var ht: float = q["head_top"]
+			_box(Vector3(0.17, 0.16, 0.28), Vector3(0, hc.y - 0.02, hf - 0.06), m1) # long jackal snout rooted in head
+			for sx: float in [-0.08, 0.08]:
+				_box(Vector3(0.065, 0.24, 0.07), Vector3(sx, ht + 0.07, hc.z + 0.02), m2) # huge upright jackal ears rooted in skull!
+			for i in range(4):
+				_box(Vector3(0.07, 0.12, 0.14), Vector3(0, q["body_top"] + 0.03, -0.26 + i * 0.19), m_bone)
+
+		"borg_spider_drone":
+			# 8 articulated dark cyber-legs bridged cleanly through thigh + shin joints!
+			_box(Vector3(0.42, 0.24, 0.48), Vector3(0, 0.30, 0), m1)
+			_box(Vector3(0.16, 0.14, 0.12), Vector3(0, 0.32, -0.24), m_glow)
+			for sx: float in [-1.0, 1.0]:
+				for i in range(4):
+					var z: float = -0.20 + i * 0.135
+					var hip := Vector3(sx * 0.18, 0.28, z)
+					var knee := Vector3(sx * 0.46, 0.38, z)
+					var foot := Vector3(sx * 0.56, 0.02, z)
+					_connect_limb(hip, knee, 0.06, 0.06, m2)
+					_connect_limb(knee, foot, 0.055, 0.055, m2)
+
+		"ocampa_glowmoth":
+			_box(Vector3(0.18, 0.18, 0.46), Vector3(0, 0.44, 0), m2)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.06, 0.46, -0.06), Vector3(sx * 0.64, 0.56, -0.08), 0.38, 0.045, m_glow)
+				_connect_limb(Vector3(sx * 0.06, 0.44, 0.18), Vector3(sx * 0.48, 0.48, 0.26), 0.30, 0.045, m1)
+				_connect_limb(Vector3(sx * 0.05, 0.50, -0.20), Vector3(sx * 0.14, 0.64, -0.34), 0.05, 0.05, m_glow)
+
+		"krenim_chrono_jelly":
+			_box(Vector3(0.40, 0.18, 0.92), Vector3(0, 0.54, 0), m1)
+			for sx: float in [-1.0, 1.0]:
+				_connect_limb(Vector3(sx * 0.14, 0.56, -0.06), Vector3(sx * 1.02, 0.64, 0.06), 0.52, 0.06, m1)
+				_connect_limb(Vector3(sx * 0.14, 0.50, 0.36), Vector3(sx * 0.78, 0.44, 0.52), 0.36, 0.05, m_glow)
+			for echo in range(3):
+				_box(Vector3(0.32 - echo * 0.08, 0.08, 0.18), Vector3(0, 0.52, 0.72 + echo * 0.28), m_glow)
+
+		"sikarian_song_lizard":
+			_box(Vector3(0.32, 0.18, 0.68), Vector3(0, 0.18, 0), m1)
+			_box(Vector3(0.24, 0.18, 0.28), Vector3(0, 0.22, -0.40), m1)
+			_box(Vector3(0.52, 0.34, 0.08), Vector3(0, 0.26, -0.30), m_glow) # neck frill rooted on neck
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-0.22, 0.22]:
+					_connect_limb(Vector3(sx * 0.14, 0.16, sz), Vector3(sx * 0.34, 0.04, sz), 0.09, 0.09, m2)
+			_connect_limb(Vector3(0, 0.16, 0.30), Vector3(0.14, 0.14, 0.76), 0.10, 0.10, m2)
+
+		"fair_haven_setter":
+			var q := _quadruped_base(0.32, 0.28, 0.74, 0.36, m1, m2, m_eye)
+			var hc: Vector3 = q["head_center"]
+			var hf: float = q["head_front"]
+			_box(Vector3(0.18, 0.15, 0.24), Vector3(0, hc.y - 0.03, hf - 0.05), m1) # setter muzzle
+			for sx: float in [-0.13, 0.13]:
+				_box(Vector3(0.07, 0.22, 0.12), Vector3(sx, hc.y - 0.02, hc.z + 0.02), m2, Vector3(0, 0, sx * 0.16)) # floppy ears rooted on head
+			_connect_limb(Vector3(0, q["body_top"] - 0.08, q["body_back"] - 0.04), Vector3(0, q["body_top"] + 0.06, q["body_back"] + 0.38), 0.09, 0.10, m2)
+
+		"quantum_anomaly_wisp":
+			_box(Vector3(0.36, 0.36, 0.36), Vector3(0, 0.74, 0), m_glow, Vector3(0.78, 0.78, 0.78))
+			for ring in range(2):
+				for i in range(12):
+					var a: float = i * TAU / 12.0
+					var p := Vector3(cos(a) * 0.66, 0.74 + sin(a) * 0.66, 0) if ring == 0 else Vector3(cos(a) * 0.54, 0.74, sin(a) * 0.54)
+					_box(Vector3(0.10, 0.10, 0.10), p, m1 if ring == 0 else m2)
+
+		_:
+			_quadruped_base(0.42, 0.34, 0.80, 0.34, m1, m2, m_eye)
+
+	_anim_root.scale = Vector3.ONE * clampf(sc, 0.55, 1.48)
+
+
+func _quadruped_base(bw: float, bh: float, bl: float, lh: float, m1: Material, m2: Material, m_eye: Material) -> Dictionary:
+	var body_y := lh + bh * 0.5
+	var body_top := lh + bh
+	var body_front := -bl * 0.5
+	var body_back := bl * 0.5
+	_box(Vector3(bw, bh, bl), Vector3(0, body_y, 0), m1)
+
+	var hw := bw * 0.76
+	var hh := bh * 0.78
+	var hd := 0.36
+	var hc := Vector3(0, lh + bh * 0.72, body_front - hd * 0.28)
+	# Solid neck bridging body front into head
+	_box(Vector3(hw * 0.82, hh * 0.82, 0.28), Vector3(0, body_y + bh * 0.14, body_front + 0.02), m1)
+	_box(Vector3(hw, hh, hd), hc, m1)
+
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			# Legs extend slightly into the belly (+0.08) so they never detach!
+			_box(Vector3(0.15, lh + 0.08, 0.15), Vector3(sx * bw * 0.36, (lh + 0.08) * 0.5, sz * bl * 0.35), m2)
+		_box(Vector3(0.065, 0.065, 0.06), Vector3(sx * bw * 0.24, hc.y + hh * 0.14, hc.z - hd * 0.48), m_eye)
+
+	return {
+		"head_center": hc,
+		"head_front": hc.z - hd * 0.5,
+		"head_top": hc.y + hh * 0.5,
+		"body_top": body_top,
+		"body_front": body_front,
+		"body_back": body_back,
+	}
+
+
+func _connect_limb(a: Vector3, b: Vector3, width: float, height: float, mat: Material) -> void:
+	var diff := b - a
+	var dist := diff.length()
+	if dist < 0.001:
+		return
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(width, height, dist + 0.08)
+	mi.mesh = bm
+	mi.material_override = mat
+	var dir := diff / dist
+	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.94 else Vector3.RIGHT
+	mi.transform = Transform3D(Basis.looking_at(dir, up), (a + b) * 0.5)
+	_anim_root.add_child(mi)
+
+
+func _pick_texture(cid: String, plan: String) -> String:
+	if cid in ["tribble", "sehlat", "mugato", "fair_haven_setter", "talaxian_furfly"]:
+		return "cre_fur_shaggy"
+	if cid == "spot_cat":
+		return "cre_fur_tabby"
+	if cid in ["klingon_targ", "baku_rhinoceroid", "kazon_desert_hound", "cardassian_vole", "le_matya"]:
+		return "cre_fur_bristle"
+	if cid == "horta_mother":
+		return "skin_mineral_crust"
+	if cid == "humpback_whale":
+		return "cre_whale_mottled"
+	if cid in ["bajoran_palukoo", "ceti_eel", "andorian_snow_beetle"]:
+		return "cre_carapace_shell"
+	if cid in ["chaotica_bot", "exocomp", "borg_spider_drone", "nanite_swarm"]:
+		return "cre_metal_bot"
+	if cid == "baby_changeling":
+		return "skin_liquid_gold"
+	if plan == "avian":
+		return "cre_feathers"
+	if plan in ["serpent", "insect_larva"]:
+		return "cre_worm_rings"
+	if plan == "ooze_crawler":
+		return "cre_slime_ooze"
+	if plan in ["crystal_snowflake", "crystal_cluster"]:
+		return "cre_crystal_fractal"
+	if plan == "energy_wisp":
+		return "cre_energy_plasma"
+	if plan in ["jelly_orb", "manta_space", "bio_shell", "triped_alien"]:
+		return "skin_bio_veins"
+	return "cre_scales_reptile"
+
+
+func _bio_mat(catalog: Node, style: String, tint: Color, metal: float, em: Color, em_e: float) -> StandardMaterial3D:
+	if catalog != null and catalog.has_method("get_bio_material"):
+		var uv_s := 3.2 if style == "cre_scales_reptile" else 2.2
+		return catalog.get_bio_material(style, tint, metal, em, em_e, uv_s)
+	return _flat(tint, 0.72, metal, em, em_e)
+
+
+func _box(sz: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	_anim_root.add_child(mi)
+
+
+func _flat(col: Color, rough: float, metal: float, em: Color = Color.BLACK, em_energy: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = rough
+	m.metallic = metal
+	if em_energy > 0.0:
+		m.emission_enabled = true
+		m.emission = em
+		m.emission_energy_multiplier = em_energy
+	return m

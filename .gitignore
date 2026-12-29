@@ -1,0 +1,20 @@
+# Godot 4+ auto-generated import cache & editor metadata
+.godot/
+*.import.tmp
+*.translation
+export_presets.cfg
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+
+# Signing keys (never commit)
+*.jks
+*.keystore

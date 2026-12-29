@@ -1,0 +1,1544 @@
+{
+  "version": 1,
+  "planets": [
+    {
+      "id": "earth",
+      "name": "Earth (San Francisco / Starfleet HQ)",
+      "era": "TOS",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "temperate_class_m",
+      "environment": {
+        "sky_top": "#2563eb",
+        "sky_mid": "#7dd3fc",
+        "sky_bot": "#e0f2fe",
+        "fog_hex": "#b6d8f2",
+        "fog_density": 0.0011,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "earth_soil",
+        "rock": "earth_stone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "sf_tng_hull",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Lush Class-M homeworld of Humanity and headquarters of the United Federation of Planets."
+    },
+    {
+      "id": "vulcan",
+      "name": "Vulcan (The Forge & ShiKahr)",
+      "era": "TOS",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "desert_volcanic",
+      "environment": {
+        "sky_top": "#5c1d14",
+        "sky_mid": "#c25420",
+        "sky_bot": "#fed7aa",
+        "fog_hex": "#c27b52",
+        "fog_density": 0.0016,
+        "sun_color": "#ffd1a3",
+        "gravity_g": 1.4
+      },
+      "block_palette": {
+        "surface": "vulcan_sand",
+        "subsurface": "vulcan_basalt",
+        "rock": "vulcan_basalt",
+        "liquid": "vulcan_lava",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "vulcan_stone",
+        "scannable_mineral": "ore_dilithium"
+      },
+      "description": "High-gravity arid desert world of red sands, ancient stone temples, and glowing lava plains."
+    },
+    {
+      "id": "qonos",
+      "name": "Qo'noS (First City)",
+      "era": "TOS",
+      "quadrant": "Beta",
+      "faction": "Klingon Empire",
+      "biome_type": "volcanic_crags",
+      "environment": {
+        "sky_top": "#1c1014",
+        "sky_mid": "#581c28",
+        "sky_bot": "#991b1b",
+        "fog_hex": "#452226",
+        "fog_density": 0.0018,
+        "sun_color": "#ffbfa3",
+        "gravity_g": 1.15
+      },
+      "block_palette": {
+        "surface": "qonos_ash",
+        "subsurface": "qonos_crag",
+        "rock": "qonos_crag",
+        "liquid": "vulcan_lava",
+        "flora": "flora_klingon_moss",
+        "architecture": "klingon_bulkhead",
+        "scannable_mineral": "ore_duranium"
+      },
+      "description": "Dramatic green-ocean and obsidian-crag homeworld of the Klingon Empire."
+    },
+    {
+      "id": "romulus",
+      "name": "Romulus (Chulan Valley)",
+      "era": "TOS",
+      "quadrant": "Beta",
+      "faction": "Romulan Star Empire",
+      "biome_type": "emerald_highlands",
+      "environment": {
+        "sky_top": "#0f2922",
+        "sky_mid": "#1d6b56",
+        "sky_bot": "#99f6e4",
+        "fog_hex": "#4f8c7c",
+        "fog_density": 0.0014,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.05
+      },
+      "block_palette": {
+        "surface": "romulus_turf",
+        "subsurface": "romulus_slate",
+        "rock": "romulus_slate",
+        "liquid": "earth_water",
+        "flora": "flora_romulan_fern",
+        "architecture": "romulan_hull",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Emerald-toned temperate homeworld of the Romulan Star Empire beneath twin skies."
+    },
+    {
+      "id": "andoria",
+      "name": "Andoria (Ice Basin)",
+      "era": "TOS",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "glacial_ice",
+      "environment": {
+        "sky_top": "#173666",
+        "sky_mid": "#4c86bf",
+        "sky_bot": "#d9edf9",
+        "fog_hex": "#9ac0de",
+        "fog_density": 0.0015,
+        "sun_color": "#e0f2fe",
+        "gravity_g": 0.95
+      },
+      "block_palette": {
+        "surface": "andoria_snow",
+        "subsurface": "andoria_glacier",
+        "rock": "andoria_glacier",
+        "liquid": "earth_water",
+        "flora": "flora_biolum_shroom",
+        "architecture": "andorian_ice_brick",
+        "scannable_mineral": "ore_dilithium"
+      },
+      "description": "Radiant blue-ice moon orbiting a ringed gas giant, dotted with geothermal cities."
+    },
+    {
+      "id": "tellar_prime",
+      "name": "Tellar Prime",
+      "era": "TOS",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "rocky_highlands",
+      "environment": {
+        "sky_top": "#3d4d5c",
+        "sky_mid": "#7a8c99",
+        "sky_bot": "#d6c8b8",
+        "fog_hex": "#9ca3af",
+        "fog_density": 0.0013,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.1
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "earth_soil",
+        "rock": "cardassia_stone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "sf_tos_hull",
+        "scannable_mineral": "ore_duranium"
+      },
+      "description": "Industrial, mineral-rich founding Federation world of stone plazas and foundries."
+    },
+    {
+      "id": "orion",
+      "name": "Orion (Botanical Trade Port)",
+      "era": "TOS",
+      "quadrant": "Beta",
+      "faction": "Orion Syndicate",
+      "biome_type": "jungle_tropical",
+      "environment": {
+        "sky_top": "#14452f",
+        "sky_mid": "#2d8a5e",
+        "sky_bot": "#a7f3d0",
+        "fog_hex": "#4d9e78",
+        "fog_density": 0.0016,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "genesis_turf",
+        "subsurface": "earth_soil",
+        "rock": "romulus_slate",
+        "liquid": "earth_water",
+        "flora": "risa_palm_leaf",
+        "architecture": "ferengi_latinum",
+        "scannable_mineral": "ore_latinum_raw"
+      },
+      "description": "Verdant emerald trade world famed for vibrant markets and towering terraced ports."
+    },
+    {
+      "id": "cestus_iii",
+      "name": "Cestus III (Gorn Canyon)",
+      "era": "TOS",
+      "quadrant": "Beta",
+      "faction": "Gorn Hegemony",
+      "biome_type": "red_canyon",
+      "environment": {
+        "sky_top": "#242b17",
+        "sky_mid": "#6e6b33",
+        "sky_bot": "#e6d8a3",
+        "fog_hex": "#9c8f62",
+        "fog_density": 0.0015,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.05
+      },
+      "block_palette": {
+        "surface": "ceti_alpha_dune",
+        "subsurface": "gorn_canyon_rock",
+        "rock": "gorn_canyon_rock",
+        "liquid": "earth_water",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "klingon_hull",
+        "scannable_mineral": "ore_duranium"
+      },
+      "description": "Sun-baked mesa canyon world along the frontier between Federation and Gorn space."
+    },
+    {
+      "id": "tholia",
+      "name": "Tholia (Crystalline Caldera)",
+      "era": "TOS",
+      "quadrant": "Alpha",
+      "faction": "Tholian Assembly",
+      "biome_type": "crystalline_thermal",
+      "environment": {
+        "sky_top": "#451208",
+        "sky_mid": "#b83c14",
+        "sky_bot": "#fbbf24",
+        "fog_hex": "#c2410c",
+        "fog_density": 0.0022,
+        "sun_color": "#ffaa44",
+        "gravity_g": 1.2
+      },
+      "block_palette": {
+        "surface": "vulcan_basalt",
+        "subsurface": "vulcan_basalt",
+        "rock": "tholian_crystal",
+        "liquid": "vulcan_lava",
+        "flora": "tholian_crystal",
+        "architecture": "tholian_crystal",
+        "scannable_mineral": "ore_corbomite"
+      },
+      "description": "Superheated crystalline world gleaming with geometric amber energy webs."
+    },
+    {
+      "id": "talos_iv",
+      "name": "Talos IV",
+      "era": "TOS",
+      "quadrant": "Alpha",
+      "faction": "Talosian",
+      "biome_type": "arid_crystalline",
+      "environment": {
+        "sky_top": "#2d3e66",
+        "sky_mid": "#6a88bd",
+        "sky_bot": "#e2d9f3",
+        "fog_hex": "#98a8cc",
+        "fog_density": 0.0013,
+        "sun_color": "#fff4db",
+        "gravity_g": 0.95
+      },
+      "block_palette": {
+        "surface": "ceti_alpha_dune",
+        "subsurface": "earth_stone",
+        "rock": "trill_cave_stone",
+        "liquid": "earth_water",
+        "flora": "talos_singing_plant",
+        "architecture": "betazed_marble",
+        "scannable_mineral": "ore_chroniton"
+      },
+      "description": "Ancient surface dunes dotted with chiming blue crystal flora above vast subterranean vaults."
+    },
+    {
+      "id": "janus_vi",
+      "name": "Janus VI (Pergium Mines)",
+      "era": "TOS",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "subterranean_mining",
+      "environment": {
+        "sky_top": "#261e1c",
+        "sky_mid": "#52413a",
+        "sky_bot": "#8c7264",
+        "fog_hex": "#4a3c35",
+        "fog_density": 0.002,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.1
+      },
+      "block_palette": {
+        "surface": "cardassia_dust",
+        "subsurface": "gorn_canyon_rock",
+        "rock": "vulcan_basalt",
+        "liquid": "vulcan_lava",
+        "flora": "flora_biolum_shroom",
+        "architecture": "sf_tos_bulkhead",
+        "scannable_mineral": "ore_pergium"
+      },
+      "description": "Mineral-rich mining world where silicon Hortas carve smooth galleries through pergium strata."
+    },
+    {
+      "id": "nimbus_iii",
+      "name": "Nimbus III (Paradise City)",
+      "era": "MOVIES_TOS",
+      "quadrant": "Beta",
+      "faction": "Non-Aligned",
+      "biome_type": "arid_frontier",
+      "environment": {
+        "sky_top": "#5c3a24",
+        "sky_mid": "#b57c4c",
+        "sky_bot": "#f5d7b0",
+        "fog_hex": "#c49a70",
+        "fog_density": 0.0017,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "ceti_alpha_dune",
+        "subsurface": "cardassia_dust",
+        "rock": "gorn_canyon_rock",
+        "liquid": "earth_water",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "kazon_plate",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Dusty neutral frontier world shared by Federation, Klingon, and Romulan envoys."
+    },
+    {
+      "id": "ceti_alpha_v",
+      "name": "Ceti Alpha V",
+      "era": "MOVIES_TOS",
+      "quadrant": "Alpha",
+      "faction": "Non-Aligned",
+      "biome_type": "wasteland_dunes",
+      "environment": {
+        "sky_top": "#6b3416",
+        "sky_mid": "#c47135",
+        "sky_bot": "#fde68a",
+        "fog_hex": "#c9854b",
+        "fog_density": 0.0024,
+        "sun_color": "#ffd4a8",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "ceti_alpha_dune",
+        "subsurface": "vulcan_sand",
+        "rock": "gorn_canyon_rock",
+        "liquid": "vulcan_sand",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "sf_refit_hull",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Wind-swept orange desert world scarred by orbital shift and shifting sandstorms."
+    },
+    {
+      "id": "genesis_planet",
+      "name": "Genesis Planet",
+      "era": "MOVIES_TOS",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "hyper_biome",
+      "environment": {
+        "sky_top": "#14532d",
+        "sky_mid": "#22c55e",
+        "sky_bot": "#bef264",
+        "fog_hex": "#4ade80",
+        "fog_density": 0.0014,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "genesis_turf",
+        "subsurface": "earth_soil",
+        "rock": "earth_stone",
+        "liquid": "earth_water",
+        "flora": "flora_biolum_shroom",
+        "architecture": "sf_refit_hull",
+        "scannable_mineral": "ore_metaphasic"
+      },
+      "description": "Rapidly evolving protomatter world where lush rainforests border snowy peaks and basalt vents."
+    },
+    {
+      "id": "rura_penthe",
+      "name": "Rura Penthe (Ice Asteroid)",
+      "era": "MOVIES_TOS",
+      "quadrant": "Beta",
+      "faction": "Klingon Empire",
+      "biome_type": "frozen_mining",
+      "environment": {
+        "sky_top": "#0f172a",
+        "sky_mid": "#334155",
+        "sky_bot": "#94a3b8",
+        "fog_hex": "#64748b",
+        "fog_density": 0.0022,
+        "sun_color": "#cbd5e1",
+        "gravity_g": 0.85
+      },
+      "block_palette": {
+        "surface": "rura_penthe_ice",
+        "subsurface": "andoria_glacier",
+        "rock": "qonos_crag",
+        "liquid": "andoria_glacier",
+        "flora": "flora_biolum_shroom",
+        "architecture": "klingon_hull",
+        "scannable_mineral": "ore_dilithium"
+      },
+      "description": "Frozen dilithium-rich penal asteroid bathed in pale arctic storms."
+    },
+    {
+      "id": "sha_ka_ree",
+      "name": "Sha Ka Ree (Galactic Center)",
+      "era": "MOVIES_TOS",
+      "quadrant": "Beta",
+      "faction": "Non-Aligned",
+      "biome_type": "nebula_pillars",
+      "environment": {
+        "sky_top": "#2e1065",
+        "sky_mid": "#7e22ce",
+        "sky_bot": "#f472b6",
+        "fog_hex": "#6b21a8",
+        "fog_density": 0.0018,
+        "sun_color": "#f5d0fe",
+        "gravity_g": 0.9
+      },
+      "block_palette": {
+        "surface": "dominion_purple_turf",
+        "subsurface": "qonos_crag",
+        "rock": "trill_cave_stone",
+        "liquid": "trill_pool",
+        "flora": "talos_singing_plant",
+        "architecture": "tech_iconian_stone",
+        "scannable_mineral": "ore_chroniton"
+      },
+      "description": "Surreal ringed spire world hidden beyond the Great Barrier at the galactic core."
+    },
+    {
+      "id": "khitomer",
+      "name": "Khitomer",
+      "era": "MOVIES_TOS",
+      "quadrant": "Beta",
+      "faction": "Klingon Empire",
+      "biome_type": "temperate_pine",
+      "environment": {
+        "sky_top": "#1e3a5f",
+        "sky_mid": "#64748b",
+        "sky_bot": "#cbd5e1",
+        "fog_hex": "#94a3b8",
+        "fog_density": 0.0013,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "earth_soil",
+        "rock": "earth_stone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "klingon_bulkhead",
+        "scannable_mineral": "ore_duranium"
+      },
+      "description": "Historic treaty world of misty pine valleys near the Klingon-Romulan border."
+    },
+    {
+      "id": "babel",
+      "name": "Babel (Conference Planetoid)",
+      "era": "TOS",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "diplomatic_rock",
+      "environment": {
+        "sky_top": "#1e293b",
+        "sky_mid": "#475569",
+        "sky_bot": "#cbd5e1",
+        "fog_hex": "#94a3b8",
+        "fog_density": 0.0012,
+        "sun_color": "#fff4db",
+        "gravity_g": 0.9
+      },
+      "block_palette": {
+        "surface": "earth_stone",
+        "subsurface": "cardassia_stone",
+        "rock": "earth_stone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "sf_tos_hull",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Neutral Federation conference planetoid welcoming ambassadors from across the quadrant."
+    },
+    {
+      "id": "organia",
+      "name": "Organia",
+      "era": "TOS",
+      "quadrant": "Beta",
+      "faction": "Non-Aligned",
+      "biome_type": "pastoral_meadow",
+      "environment": {
+        "sky_top": "#2c5282",
+        "sky_mid": "#7cb2d9",
+        "sky_bot": "#fef3c7",
+        "fog_hex": "#cbd5e1",
+        "fog_density": 0.0011,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "bajor_turf",
+        "subsurface": "earth_soil",
+        "rock": "bajoran_sandstone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "bajoran_sandstone",
+        "scannable_mineral": "ore_corbomite"
+      },
+      "description": "Serene pastoral world of sunlit stonework watched over by luminous Organian beings."
+    },
+    {
+      "id": "shore_leave",
+      "name": "Omicron Delta (Shore Leave World)",
+      "era": "TOS",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "meadow_park",
+      "environment": {
+        "sky_top": "#2563eb",
+        "sky_mid": "#60a5fa",
+        "sky_bot": "#fef9c3",
+        "fog_hex": "#bfdbfe",
+        "fog_density": 0.0009,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "earth_soil",
+        "rock": "betazed_marble",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "betazed_marble",
+        "scannable_mineral": "ore_corbomite"
+      },
+      "description": "Idyllic amusement world whose subterranean fabricators manifest peaceful thoughts."
+    },
+    {
+      "id": "risa",
+      "name": "Risa (Pleasure Coast)",
+      "era": "TNG",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "tropical_archipelago",
+      "environment": {
+        "sky_top": "#0284c7",
+        "sky_mid": "#38bdf8",
+        "sky_bot": "#fef3c7",
+        "fog_hex": "#bae6fd",
+        "fog_density": 0.001,
+        "sun_color": "#fff4db",
+        "gravity_g": 0.95
+      },
+      "block_palette": {
+        "surface": "risa_sand",
+        "subsurface": "earth_soil",
+        "rock": "betazed_marble",
+        "liquid": "earth_water",
+        "flora": "risa_palm_leaf",
+        "architecture": "betazed_marble",
+        "scannable_mineral": "risa_coral"
+      },
+      "description": "Weather-controlled tropical paradise of golden beaches, glowing reefs, and resort pavilions."
+    },
+    {
+      "id": "betazed",
+      "name": "Betazed (Garden Cities)",
+      "era": "TNG",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "garden_utopia",
+      "environment": {
+        "sky_top": "#1d4ed8",
+        "sky_mid": "#818cf8",
+        "sky_bot": "#fce7f3",
+        "fog_hex": "#c7d2fe",
+        "fog_density": 0.0011,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "earth_soil",
+        "rock": "betazed_marble",
+        "liquid": "earth_water",
+        "flora": "risa_coral",
+        "architecture": "betazed_marble",
+        "scannable_mineral": "ore_metaphasic"
+      },
+      "description": "Tranquil jewel of the Federation filled with flowering marble gardens and clear lakes."
+    },
+    {
+      "id": "trill",
+      "name": "Trill (Caves of Mak'ala)",
+      "era": "TNG",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "biolum_caverns",
+      "environment": {
+        "sky_top": "#1e3a5f",
+        "sky_mid": "#2e6b8a",
+        "sky_bot": "#a5f3fc",
+        "fog_hex": "#67e8f9",
+        "fog_density": 0.0015,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "romulus_turf",
+        "subsurface": "trill_cave_stone",
+        "rock": "trill_cave_stone",
+        "liquid": "trill_pool",
+        "flora": "flora_biolum_shroom",
+        "architecture": "sf_tng_wall",
+        "scannable_mineral": "ore_benamite"
+      },
+      "description": "Serene world of amethyst-skied hills and glowing underground limestone symbiont pools."
+    },
+    {
+      "id": "bolarus_ix",
+      "name": "Bolarus IX",
+      "era": "TNG",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "azure_coast",
+      "environment": {
+        "sky_top": "#1e40af",
+        "sky_mid": "#3b82f6",
+        "sky_bot": "#dbeafe",
+        "fog_hex": "#93c5fd",
+        "fog_density": 0.0012,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "bolarus_coral_stone",
+        "rock": "bolarus_coral_stone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "andorian_hull",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Coastal Federation homeworld of the Bolians with turquoise bays and bright terraces."
+    },
+    {
+      "id": "ferenginar",
+      "name": "Ferenginar (Rain Basin)",
+      "era": "TNG",
+      "quadrant": "Alpha",
+      "faction": "Ferengi Alliance",
+      "biome_type": "perpetual_rain_swamp",
+      "environment": {
+        "sky_top": "#132a1c",
+        "sky_mid": "#335c42",
+        "sky_bot": "#86efac",
+        "fog_hex": "#4b7056",
+        "fog_density": 0.0022,
+        "sun_color": "#bbf7d0",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "ferenginar_moss",
+        "subsurface": "ferenginar_mud",
+        "rock": "romulus_slate",
+        "liquid": "earth_water",
+        "flora": "flora_biolum_shroom",
+        "architecture": "ferengi_latinum",
+        "scannable_mineral": "ore_latinum_raw"
+      },
+      "description": "Rain-drenched commercial hub of mossy canals and gleaming latinum commerce towers."
+    },
+    {
+      "id": "deneb_iv",
+      "name": "Deneb IV (Farpoint Station)",
+      "era": "TNG",
+      "quadrant": "Alpha",
+      "faction": "Federation",
+      "biome_type": "arid_plaza",
+      "environment": {
+        "sky_top": "#3b5998",
+        "sky_mid": "#87a8d0",
+        "sky_bot": "#f5e6cc",
+        "fog_hex": "#c7d2e0",
+        "fog_density": 0.0012,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "ceti_alpha_dune",
+        "subsurface": "earth_soil",
+        "rock": "bajoran_sandstone",
+        "liquid": "earth_water",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "sf_tng_wall",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Sunlit desert trade hub famous for the Bandi plaza and visiting spacefaring jellyfish."
+    },
+    {
+      "id": "iconia",
+      "name": "Iconia (Ancient Ruins)",
+      "era": "TNG",
+      "quadrant": "Beta",
+      "faction": "Non-Aligned",
+      "biome_type": "ancient_ruins",
+      "environment": {
+        "sky_top": "#312e81",
+        "sky_mid": "#6366f1",
+        "sky_bot": "#f5d0fe",
+        "fog_hex": "#818cf8",
+        "fog_density": 0.0016,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "cardassia_dust",
+        "subsurface": "tech_iconian_stone",
+        "rock": "tech_iconian_stone",
+        "liquid": "trill_pool",
+        "flora": "flora_biolum_shroom",
+        "architecture": "tech_iconian_stone",
+        "scannable_mineral": "ore_chroniton"
+      },
+      "description": "Legendary ruin world of the Demons of Air and Darkness with dormant subspace portals."
+    },
+    {
+      "id": "boreth",
+      "name": "Boreth (Klingon Monastery)",
+      "era": "TNG",
+      "quadrant": "Beta",
+      "faction": "Klingon Empire",
+      "biome_type": "misty_mountains",
+      "environment": {
+        "sky_top": "#1e1b2e",
+        "sky_mid": "#4c3f59",
+        "sky_bot": "#a394b3",
+        "fog_hex": "#5c506b",
+        "fog_density": 0.0019,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.1
+      },
+      "block_palette": {
+        "surface": "qonos_ash",
+        "subsurface": "qonos_crag",
+        "rock": "qonos_crag",
+        "liquid": "earth_water",
+        "flora": "flora_klingon_moss",
+        "architecture": "klingon_bulkhead",
+        "scannable_mineral": "ore_chroniton"
+      },
+      "description": "Sacred misty mountain world of Klingon monks and ancient time-crystal caverns."
+    },
+    {
+      "id": "veridian_iii",
+      "name": "Veridian III",
+      "era": "MOVIES_TNG",
+      "quadrant": "Alpha",
+      "faction": "Non-Aligned",
+      "biome_type": "alpine_mesa",
+      "environment": {
+        "sky_top": "#1e3a8a",
+        "sky_mid": "#60a5fa",
+        "sky_bot": "#fde68a",
+        "fog_hex": "#93c5fd",
+        "fog_density": 0.0013,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "earth_soil",
+        "rock": "gorn_canyon_rock",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "sf_tng_hull",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Uninhabited Class-M wilderness of towering rock mesas and tranquil mountain forests."
+    },
+    {
+      "id": "baku_briar_patch",
+      "name": "Ba'ku Planet (Briar Patch)",
+      "era": "MOVIES_TNG",
+      "quadrant": "Alpha",
+      "faction": "Non-Aligned",
+      "biome_type": "metaphasic_valley",
+      "environment": {
+        "sky_top": "#1e40af",
+        "sky_mid": "#60a5fa",
+        "sky_bot": "#fef08a",
+        "fog_hex": "#a7f3d0",
+        "fog_density": 0.0012,
+        "sun_color": "#fef3c7",
+        "gravity_g": 0.98
+      },
+      "block_palette": {
+        "surface": "briar_patch_grass",
+        "subsurface": "earth_soil",
+        "rock": "betazed_marble",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "bajoran_sandstone",
+        "scannable_mineral": "ore_metaphasic"
+      },
+      "description": "Golden-ringed paradise bathed in rejuvenating metaphasic radiation inside the Briar Patch."
+    },
+    {
+      "id": "remus",
+      "name": "Remus (Twilight Mines)",
+      "era": "MOVIES_TNG",
+      "quadrant": "Beta",
+      "faction": "Romulan Star Empire",
+      "biome_type": "dark_tidally_locked",
+      "environment": {
+        "sky_top": "#090d12",
+        "sky_mid": "#1c262b",
+        "sky_bot": "#38524b",
+        "fog_hex": "#1e2e2a",
+        "fog_density": 0.0021,
+        "sun_color": "#86efac",
+        "gravity_g": 1.15
+      },
+      "block_palette": {
+        "surface": "remus_basalt",
+        "subsurface": "remus_basalt",
+        "rock": "remus_basalt",
+        "liquid": "trill_pool",
+        "flora": "flora_biolum_shroom",
+        "architecture": "reman_obsidian",
+        "scannable_mineral": "ore_dilithium"
+      },
+      "description": "Tidally locked obsidian world rich in deep-crust dilithium veins."
+    },
+    {
+      "id": "mintaka_iii",
+      "name": "Mintaka III",
+      "era": "TNG",
+      "quadrant": "Alpha",
+      "faction": "Non-Aligned",
+      "biome_type": "pastoral_steppe",
+      "environment": {
+        "sky_top": "#2563eb",
+        "sky_mid": "#93c5fd",
+        "sky_bot": "#fde68a",
+        "fog_hex": "#cbd5e1",
+        "fog_density": 0.0011,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "bajor_turf",
+        "subsurface": "earth_soil",
+        "rock": "gorn_canyon_rock",
+        "liquid": "earth_water",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "bajoran_sandstone",
+        "scannable_mineral": "ore_duranium"
+      },
+      "description": "Sunny highland plains inhabited by peaceful proto-Vulcan weavers."
+    },
+    {
+      "id": "el_adrel_iv",
+      "name": "El-Adrel IV",
+      "era": "TNG",
+      "quadrant": "Alpha",
+      "faction": "Non-Aligned",
+      "biome_type": "temperate_forest",
+      "environment": {
+        "sky_top": "#1e3a5f",
+        "sky_mid": "#5b89a6",
+        "sky_bot": "#e2e8f0",
+        "fog_hex": "#94a3b8",
+        "fog_density": 0.0014,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "earth_soil",
+        "rock": "earth_stone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "tech_iconian_stone",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Wilderness world of misty woods and ancient clearings where Darmok and Jalad met."
+    },
+    {
+      "id": "neutral_zone",
+      "name": "Romulan Neutral Zone Outpost",
+      "era": "TNG",
+      "quadrant": "Beta",
+      "faction": "Non-Aligned",
+      "biome_type": "barren_frontier",
+      "environment": {
+        "sky_top": "#0f172a",
+        "sky_mid": "#334155",
+        "sky_bot": "#64748b",
+        "fog_hex": "#475569",
+        "fog_density": 0.0017,
+        "sun_color": "#fff4db",
+        "gravity_g": 0.85
+      },
+      "block_palette": {
+        "surface": "earth_stone",
+        "subsurface": "remus_basalt",
+        "rock": "earth_stone",
+        "liquid": "andoria_glacier",
+        "flora": "flora_biolum_shroom",
+        "architecture": "sf_tng_hull",
+        "scannable_mineral": "ore_duranium"
+      },
+      "description": "Quiet listening-post asteroid along the historic boundary between Federation and Romulan space."
+    },
+    {
+      "id": "bajor",
+      "name": "Bajor (Kendra Valley & Fire Caves)",
+      "era": "DS9",
+      "quadrant": "Alpha",
+      "faction": "Bajoran Republic",
+      "biome_type": "golden_valley",
+      "environment": {
+        "sky_top": "#2c486e",
+        "sky_mid": "#7d9cb8",
+        "sky_bot": "#f5e4c3",
+        "fog_hex": "#c2c4b0",
+        "fog_density": 0.0013,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "bajor_turf",
+        "subsurface": "earth_soil",
+        "rock": "bajoran_sandstone",
+        "liquid": "earth_water",
+        "flora": "flora_bajor_jumja",
+        "architecture": "bajoran_gold_filigree",
+        "scannable_mineral": "bajor_fire_rock"
+      },
+      "description": "Warm golden valleys, ancient sandstone temples, and crimson Fire Caves of the Bajoran people."
+    },
+    {
+      "id": "cardassia_prime",
+      "name": "Cardassia Prime",
+      "era": "DS9",
+      "quadrant": "Alpha",
+      "faction": "Cardassian Union",
+      "biome_type": "arid_monolith",
+      "environment": {
+        "sky_top": "#29221d",
+        "sky_mid": "#6e5c49",
+        "sky_bot": "#d6c5b3",
+        "fog_hex": "#8f7d69",
+        "fog_density": 0.0017,
+        "sun_color": "#fed7aa",
+        "gravity_g": 1.05
+      },
+      "block_palette": {
+        "surface": "cardassia_dust",
+        "subsurface": "cardassia_stone",
+        "rock": "cardassia_stone",
+        "liquid": "earth_water",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "cardassian_promenade",
+        "scannable_mineral": "ore_kemocite"
+      },
+      "description": "Warm, humid desert metropolis of monumental concrete plazas and glowing amber terminals."
+    },
+    {
+      "id": "founders_homeworld",
+      "name": "Founders' Homeworld (Great Link)",
+      "era": "DS9",
+      "quadrant": "Gamma",
+      "faction": "Dominion",
+      "biome_type": "morphogenic_ocean",
+      "environment": {
+        "sky_top": "#451a03",
+        "sky_mid": "#b45309",
+        "sky_bot": "#fde68a",
+        "fog_hex": "#d97706",
+        "fog_density": 0.0018,
+        "sun_color": "#fde047",
+        "gravity_g": 0.95
+      },
+      "block_palette": {
+        "surface": "bajoran_sandstone",
+        "subsurface": "cardassia_dust",
+        "rock": "gorn_canyon_rock",
+        "liquid": "great_link_gold",
+        "flora": "flora_biolum_shroom",
+        "architecture": "dominion_hull",
+        "scannable_mineral": "ore_latinum_raw"
+      },
+      "description": "Serene golden-skied rogue world blanketed by the luminous liquid ocean of the Great Link."
+    },
+    {
+      "id": "badlands",
+      "name": "The Badlands (Plasma Shoals)",
+      "era": "DS9",
+      "quadrant": "Alpha",
+      "faction": "Non-Aligned",
+      "biome_type": "plasma_asteroid",
+      "environment": {
+        "sky_top": "#450a0a",
+        "sky_mid": "#b91c1c",
+        "sky_bot": "#fb923c",
+        "fog_hex": "#991b1b",
+        "fog_density": 0.0024,
+        "sun_color": "#fb923c",
+        "gravity_g": 0.75
+      },
+      "block_palette": {
+        "surface": "badlands_plasma_rock",
+        "subsurface": "qonos_crag",
+        "rock": "badlands_plasma_rock",
+        "liquid": "vulcan_lava",
+        "flora": "flora_klingon_moss",
+        "architecture": "sf_ds9_alloy",
+        "scannable_mineral": "ore_kemocite"
+      },
+      "description": "Dramatic crimson plasma-storm belt hiding secret Maquis asteroid outposts."
+    },
+    {
+      "id": "idran_system",
+      "name": "Idran System (Bajoran Wormhole)",
+      "era": "DS9",
+      "quadrant": "Gamma",
+      "faction": "Non-Aligned",
+      "biome_type": "wormhole_frontier",
+      "environment": {
+        "sky_top": "#172554",
+        "sky_mid": "#2563eb",
+        "sky_bot": "#93c5fd",
+        "fog_hex": "#3b82f6",
+        "fog_density": 0.0014,
+        "sun_color": "#fff4db",
+        "gravity_g": 0.9
+      },
+      "block_palette": {
+        "surface": "dominion_purple_turf",
+        "subsurface": "trill_cave_stone",
+        "rock": "earth_stone",
+        "liquid": "trill_pool",
+        "flora": "flora_biolum_shroom",
+        "architecture": "dominion_polaron",
+        "scannable_mineral": "ore_benamite"
+      },
+      "description": "Gamma Quadrant terminus of the Bajoran Wormhole shimmering under cobalt nebulae."
+    },
+    {
+      "id": "new_bajor",
+      "name": "New Bajor (Gamma Colony)",
+      "era": "DS9",
+      "quadrant": "Gamma",
+      "faction": "Bajoran Republic",
+      "biome_type": "frontier_valley",
+      "environment": {
+        "sky_top": "#1e3a5f",
+        "sky_mid": "#4b7b9e",
+        "sky_bot": "#e8d9be",
+        "fog_hex": "#9eb8c9",
+        "fog_density": 0.0012,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "bajor_turf",
+        "subsurface": "earth_soil",
+        "rock": "bajoran_sandstone",
+        "liquid": "earth_water",
+        "flora": "flora_bajor_jumja",
+        "architecture": "bajoran_sandstone",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "First Bajoran frontier settlement established in the Gamma Quadrant."
+    },
+    {
+      "id": "kurill_prime",
+      "name": "Kurill Prime (Dominion Enclave)",
+      "era": "DS9",
+      "quadrant": "Gamma",
+      "faction": "Dominion",
+      "biome_type": "violet_enclave",
+      "environment": {
+        "sky_top": "#1e1033",
+        "sky_mid": "#581c87",
+        "sky_bot": "#d8b4fe",
+        "fog_hex": "#6b4c8c",
+        "fog_density": 0.0016,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.05
+      },
+      "block_palette": {
+        "surface": "dominion_purple_turf",
+        "subsurface": "qonos_crag",
+        "rock": "dominion_hull",
+        "liquid": "trill_pool",
+        "flora": "flora_biolum_shroom",
+        "architecture": "dominion_polaron",
+        "scannable_mineral": "ore_kemocite"
+      },
+      "description": "Violet-skied Dominion administrative enclave illuminated by polaron spires."
+    },
+    {
+      "id": "luria",
+      "name": "Luria",
+      "era": "DS9",
+      "quadrant": "Alpha",
+      "faction": "Non-Aligned",
+      "biome_type": "coastal_islands",
+      "environment": {
+        "sky_top": "#1d4ed8",
+        "sky_mid": "#60a5fa",
+        "sky_bot": "#e0f2fe",
+        "fog_hex": "#93c5fd",
+        "fog_density": 0.0012,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.1
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "earth_soil",
+        "rock": "earth_stone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "ferengi_hull",
+        "scannable_mineral": "ore_latinum_raw"
+      },
+      "description": "Friendly maritime trade world famed for its lively taverns and generous hospitality."
+    },
+    {
+      "id": "breen_world",
+      "name": "Breen Homeworld (Frozen Legend)",
+      "era": "DS9",
+      "quadrant": "Alpha",
+      "faction": "Breen Confederacy",
+      "biome_type": "cryo_citadel",
+      "environment": {
+        "sky_top": "#082f49",
+        "sky_mid": "#0369a1",
+        "sky_bot": "#bae6fd",
+        "fog_hex": "#38bdf8",
+        "fog_density": 0.0019,
+        "sun_color": "#e0f2fe",
+        "gravity_g": 1.05
+      },
+      "block_palette": {
+        "surface": "andoria_snow",
+        "subsurface": "rura_penthe_ice",
+        "rock": "andoria_glacier",
+        "liquid": "andoria_glacier",
+        "flora": "talos_singing_plant",
+        "architecture": "breen_organic_metal",
+        "scannable_mineral": "ore_dilithium"
+      },
+      "description": "Sub-zero crystalline world of organic cryo-metal citadels."
+    },
+    {
+      "id": "ocampa",
+      "name": "Ocampa (Subterranean Gardens)",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Delta Quadrant",
+      "biome_type": "hydroponic_cavern",
+      "environment": {
+        "sky_top": "#7c2d12",
+        "sky_mid": "#c2410c",
+        "sky_bot": "#fed7aa",
+        "fog_hex": "#d97706",
+        "fog_density": 0.0018,
+        "sun_color": "#fff4db",
+        "gravity_g": 0.95
+      },
+      "block_palette": {
+        "surface": "ocampa_hydro_soil",
+        "subsurface": "ceti_alpha_dune",
+        "rock": "bajoran_sandstone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "betazed_marble",
+        "scannable_mineral": "ore_metaphasic"
+      },
+      "description": "Arid surface sheltering radiant underground Ocampan garden cities nourished by energy conduits."
+    },
+    {
+      "id": "caretaker_array",
+      "name": "Caretaker's Array Sector",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Kazon Sects",
+      "biome_type": "desert_badlands",
+      "environment": {
+        "sky_top": "#431407",
+        "sky_mid": "#9a3412",
+        "sky_bot": "#fdba74",
+        "fog_hex": "#c2410c",
+        "fog_density": 0.0018,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "ceti_alpha_dune",
+        "subsurface": "gorn_canyon_rock",
+        "rock": "gorn_canyon_rock",
+        "liquid": "earth_water",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "kazon_plate",
+        "scannable_mineral": "ore_tritanium"
+      },
+      "description": "Frontier Delta Quadrant desert world where Voyager's 70,000-light-year journey began."
+    },
+    {
+      "id": "talax",
+      "name": "Talax (Rinax Highlands)",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Delta Quadrant",
+      "biome_type": "autumn_highlands",
+      "environment": {
+        "sky_top": "#1e3a5f",
+        "sky_mid": "#6495b8",
+        "sky_bot": "#fde68a",
+        "fog_hex": "#cbd5e1",
+        "fog_density": 0.0013,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "bajor_turf",
+        "subsurface": "earth_soil",
+        "rock": "earth_stone",
+        "liquid": "earth_water",
+        "flora": "flora_leola_root",
+        "architecture": "sf_voy_hull",
+        "scannable_mineral": "flora_leola_root"
+      },
+      "description": "Lush golden-meadow Delta Quadrant homeworld of the Talaxians rich in culinary flora."
+    },
+    {
+      "id": "borg_unicomplex",
+      "name": "Borg Unicomplex Node",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Borg Collective",
+      "biome_type": "cybernetic_megastructure",
+      "environment": {
+        "sky_top": "#010302",
+        "sky_mid": "#031a0d",
+        "sky_bot": "#09381d",
+        "fog_hex": "#06170d",
+        "fog_density": 0.002,
+        "sun_color": "#4ade80",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "borg_soil",
+        "subsurface": "borg_hull",
+        "rock": "borg_hull",
+        "liquid": "borg_alcove_glow",
+        "flora": "borg_alcove_glow",
+        "architecture": "borg_hull",
+        "scannable_mineral": "tech_omega_node"
+      },
+      "description": "Immense emerald-lit cybernetic world of interlocking geometric conduits and alcoves."
+    },
+    {
+      "id": "fluidic_space",
+      "name": "Fluidic Space (Species 8472 Realm)",
+      "era": "VOY",
+      "quadrant": "Fluidic",
+      "faction": "Fluidic Space",
+      "biome_type": "organic_dimension",
+      "environment": {
+        "sky_top": "#422006",
+        "sky_mid": "#854d0e",
+        "sky_bot": "#facc15",
+        "fog_hex": "#a16207",
+        "fog_density": 0.0024,
+        "sun_color": "#fef08a",
+        "gravity_g": 0.65
+      },
+      "block_palette": {
+        "surface": "fluidic_membrane",
+        "subsurface": "species8472_bio",
+        "rock": "species8472_bio",
+        "liquid": "great_link_gold",
+        "flora": "species8472_bio",
+        "architecture": "species8472_bio",
+        "scannable_mineral": "ore_benamite"
+      },
+      "description": "Extra-dimensional realm filled entirely with golden luminous organic fluid and bio-reefs."
+    },
+    {
+      "id": "krenim_space",
+      "name": "Krenim Imperium World",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Krenim Imperium",
+      "biome_type": "chroniton_steppe",
+      "environment": {
+        "sky_top": "#1e1b4b",
+        "sky_mid": "#3730a3",
+        "sky_bot": "#a5b4fc",
+        "fog_hex": "#4f46e5",
+        "fog_density": 0.0015,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "romulus_turf",
+        "subsurface": "trill_cave_stone",
+        "rock": "krenim_temporal",
+        "liquid": "trill_pool",
+        "flora": "talos_singing_plant",
+        "architecture": "krenim_temporal",
+        "scannable_mineral": "ore_chroniton"
+      },
+      "description": "Sleek metallic Delta Quadrant world surrounded by subtle temporal shimmer fields."
+    },
+    {
+      "id": "voth_city_ship",
+      "name": "Voth City-Ship Habitat",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Delta Quadrant",
+      "biome_type": "ancient_dome",
+      "environment": {
+        "sky_top": "#292524",
+        "sky_mid": "#57534e",
+        "sky_bot": "#e7e5e4",
+        "fog_hex": "#78716c",
+        "fog_density": 0.0013,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "voth_ancient_alloy",
+        "rock": "voth_ancient_alloy",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "voth_ancient_alloy",
+        "scannable_mineral": "ore_benamite"
+      },
+      "description": "Colossal transwarp starship containing sunlit terraced saurian cities and paleontology archives."
+    },
+    {
+      "id": "sikaris",
+      "name": "Sikaris (Trajector Palace)",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Delta Quadrant",
+      "biome_type": "crystal_palace",
+      "environment": {
+        "sky_top": "#1e3a8a",
+        "sky_mid": "#60a5fa",
+        "sky_bot": "#fae8ff",
+        "fog_hex": "#c4b5fd",
+        "fog_density": 0.0012,
+        "sun_color": "#fff4db",
+        "gravity_g": 0.95
+      },
+      "block_palette": {
+        "surface": "risa_sand",
+        "subsurface": "betazed_marble",
+        "rock": "betazed_marble",
+        "liquid": "trill_pool",
+        "flora": "risa_coral",
+        "architecture": "betazed_marble",
+        "scannable_mineral": "ore_chroniton"
+      },
+      "description": "Radiant marble mantle-world famous for spatial trajectors and grand storytelling halls."
+    },
+    {
+      "id": "demon_planet",
+      "name": "Y-Class Demon Planet",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Non-Aligned",
+      "biome_type": "silver_blood_crater",
+      "environment": {
+        "sky_top": "#18181b",
+        "sky_mid": "#3f3f46",
+        "sky_bot": "#a1a1aa",
+        "fog_hex": "#52525b",
+        "fog_density": 0.0023,
+        "sun_color": "#e4e4e7",
+        "gravity_g": 1.25
+      },
+      "block_palette": {
+        "surface": "remus_basalt",
+        "subsurface": "qonos_crag",
+        "rock": "remus_basalt",
+        "liquid": "demon_silver_blood",
+        "flora": "flora_biolum_shroom",
+        "architecture": "sf_voy_hull",
+        "scannable_mineral": "ore_duranium"
+      },
+      "description": "Hostile thermionic world whose metallic silver-blood pools can biomimetically copy visitors."
+    },
+    {
+      "id": "vidiian_homeworld",
+      "name": "Vidiian Colony World",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Delta Quadrant",
+      "biome_type": "craggy_highland",
+      "environment": {
+        "sky_top": "#27272a",
+        "sky_mid": "#64748b",
+        "sky_bot": "#cbd5e1",
+        "fog_hex": "#64748b",
+        "fog_density": 0.0017,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "cardassia_dust",
+        "subsurface": "earth_stone",
+        "rock": "cardassia_stone",
+        "liquid": "earth_water",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "cardassian_promenade",
+        "scannable_mineral": "ore_pergium"
+      },
+      "description": "Highland medical-research world of rugged terraced observatories."
+    },
+    {
+      "id": "hirogen_relay",
+      "name": "Hirogen Relay Outpost",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Delta Quadrant",
+      "biome_type": "tundra_crags",
+      "environment": {
+        "sky_top": "#1c1917",
+        "sky_mid": "#44403c",
+        "sky_bot": "#a8a29e",
+        "fog_hex": "#57534e",
+        "fog_density": 0.0017,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.15
+      },
+      "block_palette": {
+        "surface": "qonos_ash",
+        "subsurface": "earth_stone",
+        "rock": "hirogen_plate",
+        "liquid": "andoria_glacier",
+        "flora": "flora_vulcan_cactus",
+        "architecture": "hirogen_plate",
+        "scannable_mineral": "ore_duranium"
+      },
+      "description": "Ancient communications relay network anchored across rugged Delta Quadrant mountains."
+    },
+    {
+      "id": "malon_sector",
+      "name": "Malon Export Sector",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Delta Quadrant",
+      "biome_type": "industrial_wastes",
+      "environment": {
+        "sky_top": "#1a2e05",
+        "sky_mid": "#3f6212",
+        "sky_bot": "#bef264",
+        "fog_hex": "#4d7c0f",
+        "fog_density": 0.0022,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.05
+      },
+      "block_palette": {
+        "surface": "malon_slag",
+        "subsurface": "cardassia_dust",
+        "rock": "qonos_crag",
+        "liquid": "malon_slag",
+        "flora": "flora_biolum_shroom",
+        "architecture": "kazon_plate",
+        "scannable_mineral": "ore_kemocite"
+      },
+      "description": "Industrial Delta Quadrant world illuminated by emerald theta-radiation haze."
+    },
+    {
+      "id": "fair_haven",
+      "name": "Fair Haven (Holodeck Program)",
+      "era": "VOY",
+      "quadrant": "Holodeck",
+      "faction": "Federation",
+      "biome_type": "holodeck_village",
+      "environment": {
+        "sky_top": "#2563eb",
+        "sky_mid": "#7dd3fc",
+        "sky_bot": "#e0f2fe",
+        "fog_hex": "#bae6fd",
+        "fog_density": 0.0011,
+        "sun_color": "#fff4db",
+        "gravity_g": 1.0
+      },
+      "block_palette": {
+        "surface": "earth_grass",
+        "subsurface": "fair_haven_cobble",
+        "rock": "earth_stone",
+        "liquid": "earth_water",
+        "flora": "earth_leaves",
+        "architecture": "fair_haven_thatch",
+        "scannable_mineral": "sf_holodeck_grid"
+      },
+      "description": "Cozy 19th-century Irish seaside village rendered inside Voyager's Holodeck."
+    },
+    {
+      "id": "unimatrix_zero",
+      "name": "Unimatrix Zero (Dream Realm)",
+      "era": "VOY",
+      "quadrant": "Delta",
+      "faction": "Non-Aligned",
+      "biome_type": "dream_forest",
+      "environment": {
+        "sky_top": "#1e3a8a",
+        "sky_mid": "#38bdf8",
+        "sky_bot": "#fef08a",
+        "fog_hex": "#a7f3d0",
+        "fog_density": 0.001,
+        "sun_color": "#fff4db",
+        "gravity_g": 0.95
+      },
+      "block_palette": {
+        "surface": "briar_patch_grass",
+        "subsurface": "earth_soil",
+        "rock": "betazed_marble",
+        "liquid": "trill_pool",
+        "flora": "flora_biolum_shroom",
+        "architecture": "sf_holodeck_grid",
+        "scannable_mineral": "ore_metaphasic"
+      },
+      "description": "Peaceful sunlit forest sanctuary shared in regeneration dreams by liberated minds."
+    }
+  ]
+}

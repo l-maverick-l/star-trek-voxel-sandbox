@@ -6,6 +6,11 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.3.1 — Anti-Stuck Terrain Rescue, Unloaded-Chunk Fall Guard & Emergency Beam-Home (`H`)
+* **Never Get Trapped in Terrain While Exploring:** Suspended gravity and damped forward speed when reaching an unloaded chunk edge so sprinting or jetpacking can never drop you inside newly streaming rock.
+* **Automatic Site-to-Site Terrain Rescue:** If you ever become embedded inside solid blocks, the game automatically transports you up to the nearest open air pocket.
+* **Instant Beam-Home Hotkey (`H`):** Press **`H`** anytime (including deep inside caves) to beam straight back to your planet's Starfleet Outpost Transporter Pad.
+
 ### v0.3.0 — 128-Block Build Height & Depth, 3D Cave Networks, Star Trek Underground Dungeons & Cave Wildlife
 * **4× Deeper & Taller Worlds (128 Blocks Vertical):** Expanded chunks from 32 to **128 blocks tall**—giving you **54 blocks of deep underground strata** down to bedrock (`y = 0`) and **73+ blocks of open vertical build sky** above ground (with the drifting cloud deck raised cleanly above the 128m ceiling so tall starbases and towers never clip into clouds).
 * **Interconnected 3D Cave Networks & Cave Flora:** Explorable Minecraft-style winding spaghetti tunnels and soaring vaulted grottoes cut seamlessly across chunk boundaries, complete with **natural surface cave entrances** (including a Starfleet survey-beacon-marked cave entrance just East of your starter outpost!), **hanging stalactites**, **rising stalagmites**, **glowing bioluminescent cave mushrooms & hanging spore vines**, **subterranean magma/symbiont pools**, and **depth-tiered Star Trek mineral seams** (tritanium/duranium upper crust → pergium/latinum mid-caverns → rare dilithium, chroniton & benamite deep strata).
@@ -38,6 +43,7 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 | `WASD` / `Shift` / `Space` | Move / Sprint / Jump (adapts to each planet's gravity) |
 | `F` | Toggle Jetpack Hover (`Space` Up / `Ctrl` Down) |
 | `L` | Toggle Starfleet Wrist-Beacon Headlamp (for caves & dungeons) |
+| `H` | Site-to-Site Transport back to the Starter Outpost Pad |
 | `V` | Toggle 1st-Person / 3rd-Person (shows your custom character) |
 | `1` / `2` / `3` | Switch Tool Mode: **Full Block** / **1/8 Carved Stamp** / **Live 1/8 Chisel** |
 | `Hold Left-Click` / `Right-Click` | Excavate/Dig or Carve 1/8 Voxel / Place Block or Pattern (Blue Ghost) |

@@ -256,7 +256,7 @@ func _build_hud() -> void:
 	bot_p.add_theme_stylebox_override("panel", lcars_box)
 	canvas.add_child(bot_p)
 	var bl := Label.new()
-	bl.text = "WASD: Move | Shift: Sprint | Space: Jump | F: Jetpack | L: Cave Beacon | V: 1st/3rd | 1/2/3: Block/Stamp/1-8 Chisel | Hold LMB: Dig | RMB: Place | R/M: Rotate/Mirror | X/G: Sym/Capture | B: Replicator | P: 57 Planets | C: Creator"
+	bl.text = "WASD: Move | Shift: Sprint | Space: Jump | F: Jetpack | L: Beacon | H: Beam Home | V: 1st/3rd | 1/2/3: Block/Stamp/1-8 Chisel | Hold LMB: Dig | RMB: Place | R/M: Rotate/Mirror | B: Replicator | P: Planets | C: Creator"
 	bl.add_theme_color_override("font_color", Color("#e2e8f0"))
 	bl.add_theme_font_size_override("font_size", 12)
 	bot_p.add_child(bl)

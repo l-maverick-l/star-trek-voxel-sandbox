@@ -10,7 +10,7 @@ signal planet_changed(planet_def: Dictionary)
 signal status_message(msg: String)
 
 const LOAD_RADIUS := 3 # 7x7 chunks = 112m x 112m live area around player
-const MAX_INFLIGHT_TASKS := 3
+const MAX_INFLIGHT_TASKS := 4
 const SURFACE_BASE_Y := 54
 const MAX_CAVE_CREATURES := 16
 
@@ -69,23 +69,32 @@ func _process(delta: float) -> void:
 		_inflight_coords[cc] = true
 		WorkerThreadPool.add_task(_worker_generate_chunk.bind(cc, _planet_gen_epoch, _gen_cfg))
 
-	# 2. Commit AT MOST 1 finished background chunk per frame for stutter-free sprinting
-	var ready_payload: Dictionary = {}
-	_ready_mutex.lock()
-	while _ready_queue.size() > 0:
-		var item: Dictionary = _ready_queue.pop_front()
-		if int(item.get("epoch", -1)) == _planet_gen_epoch:
-			ready_payload = item
-			break
-	_ready_mutex.unlock()
+	# 2. Commit finished background chunks smoothly (up to 2/frame if right next to player, else 1/frame)
+	var commits_left := 1
+	for _attempt in range(2):
+		var ready_payload: Dictionary = {}
+		_ready_mutex.lock()
+		while _ready_queue.size() > 0:
+			var item: Dictionary = _ready_queue.pop_front()
+			if int(item.get("epoch", -1)) == _planet_gen_epoch:
+				ready_payload = item
+				break
+		_ready_mutex.unlock()
 
-	if not ready_payload.is_empty():
+		if ready_payload.is_empty():
+			break
 		var cc: Vector2i = ready_payload["cc"]
 		_inflight_coords.erase(cc)
 		if not chunks.has(cc):
-			var dist_ok := _last_player_chunk.x == 99999 or maxi(absi(cc.x - _last_player_chunk.x), absi(cc.y - _last_player_chunk.y)) <= LOAD_RADIUS + 2
-			if dist_ok:
+			var d_cheb := 0 if _last_player_chunk.x == 99999 else maxi(absi(cc.x - _last_player_chunk.x), absi(cc.y - _last_player_chunk.y))
+			if d_cheb <= LOAD_RADIUS + 2:
 				_commit_chunk_payload(ready_payload, true)
+				if d_cheb > 1:
+					commits_left -= 1
+					if commits_left <= 0:
+						break
+		else:
+			break
 
 	# 3. Rebuild player-edited chunks immediately (urgent), budget non-urgent dirty rebuilds to 1/frame
 	var non_urgent_done := 0
@@ -1437,6 +1446,23 @@ func _update_day_night() -> void:
 		var haze_day := Color(String(env_cfg.get("fog_hex", "#7dd3fc")))
 		var haze_night := Color(String(env_cfg.get("sky_top", "#0b182e"))).darkened(0.45)
 		_celestial_sky.update_lighting(_sun.global_basis.z, haze_night.lerp(haze_day, day_factor), day_factor)
+
+
+func is_chunk_loaded_at(world_pos: Vector3) -> bool:
+	var cc := Vector2i(floori(world_pos.x / float(VoxelChunk.W)), floori(world_pos.z / float(VoxelChunk.D)))
+	return chunks.has(cc)
+
+
+func find_nearest_safe_air(world_pos: Vector3) -> Vector3:
+	## Scans upward from world_pos for the nearest 2-block-tall open pocket (never leaves player trapped in rock!).
+	var wx := floori(world_pos.x)
+	var wz := floori(world_pos.z)
+	var start_y := clampi(floori(world_pos.y), 2, VoxelChunk.H - 3)
+	for y in range(start_y, VoxelChunk.H - 2):
+		if not is_macro_opaque(wx, y, wz) and not is_macro_opaque(wx, y + 1, wz):
+			return Vector3(float(wx) + 0.5, float(y) + 0.15, float(wz) + 0.5)
+	var surf := _terrain_height(wx, wz)
+	return Vector3(float(wx) + 0.5, float(surf + 2), float(wz) + 0.5)
 
 
 func is_macro_opaque(wx: int, wy: int, wz: int) -> bool:

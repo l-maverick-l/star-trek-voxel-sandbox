@@ -520,6 +520,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_play_sfx(_sfx_chisel, 1.25 if beacon_on else 0.85)
 				status_message.emit("Starfleet Wrist-Beacon Headlamp: %s" % ("ON" if beacon_on else "OFF"))
 				tool_state_changed.emit()
+			KEY_H:
+				if world != null:
+					position = world.get_spawn_position()
+					velocity = Vector3.ZERO
+					_spawn_voxel_burst(position + Vector3(0, 0.8, 0), Color("#38bdf8"), 12, 0.11, true)
+					_play_sfx(_sfx_place, 1.15)
+					status_message.emit("Site-to-Site Transport complete: Returned to Outpost Pad")
 			KEY_T:
 				if world != null:
 					world.time_of_day = fposmod(world.time_of_day + 0.125, 1.0)
@@ -566,8 +573,17 @@ func _physics_process(delta: float) -> void:
 	velocity.x = lerpf(velocity.x, move_dir.x * spd, clampf(delta * 12.0, 0.0, 1.0))
 	velocity.z = lerpf(velocity.z, move_dir.z * spd, clampf(delta * 12.0, 0.0, 1.0))
 
+	# Never fall into unloaded chunks while sprinting! Hold vertical altitude cleanly until chunk finishes loading.
+	var cur_chunk_loaded := world == null or world.is_chunk_loaded_at(position)
+	var next_chunk_loaded := world == null or world.is_chunk_loaded_at(position + Vector3(velocity.x, 0.0, velocity.z) * maxf(delta * 4.0, 0.12))
+	if not next_chunk_loaded:
+		velocity.x *= 0.15
+		velocity.z *= 0.15
+
 	var grav := 18.0 * (world.get_gravity_g() if world != null else 1.0)
-	if jetpack_mode:
+	if not cur_chunk_loaded:
+		velocity.y = maxf(0.0, velocity.y)
+	elif jetpack_mode:
 		var vy := 0.0
 		if Input.is_key_pressed(KEY_SPACE): vy += 7.5
 		if Input.is_key_pressed(KEY_CTRL): vy -= 7.5
@@ -579,6 +595,20 @@ func _physics_process(delta: float) -> void:
 			velocity.y = JUMP_VEL * sqrt(maxf(0.5, world.get_gravity_g() if world != null else 1.0))
 
 	move_and_slide()
+
+	# Automatic Anti-Stuck Terrain Rescue: if player ever becomes embedded inside solid terrain, lift cleanly to open air!
+	if world != null and cur_chunk_loaded:
+		var feet_v := _world_to_voxel(position + Vector3(0.0, 0.28, 0.0))
+		var mid_v := _world_to_voxel(position + Vector3(0.0, 0.86, 0.0))
+		var head_v := _world_to_voxel(position + Vector3(0.0, 1.42, 0.0))
+		var f_s := world.is_macro_opaque(feet_v.x, feet_v.y, feet_v.z)
+		var m_s := world.is_macro_opaque(mid_v.x, mid_v.y, mid_v.z)
+		var h_s := world.is_macro_opaque(head_v.x, head_v.y, head_v.z)
+		if (f_s and m_s) or (m_s and h_s) or (f_s and h_s):
+			position = world.find_nearest_safe_air(position)
+			velocity = Vector3.ZERO
+			_spawn_voxel_burst(position + Vector3(0, 0.8, 0), Color("#38bdf8"), 8, 0.10, true)
+			status_message.emit("Emergency site-to-site transport: cleared solid terrain (Press [H] anytime to beam home)")
 
 	if position.y < -6.0 and world != null:
 		position = world.get_spawn_position()

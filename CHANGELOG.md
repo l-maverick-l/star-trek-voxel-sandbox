@@ -2,6 +2,12 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.3.1 — 2026-12-29 (Anti-Stuck Terrain Rescue, Unloaded-Chunk Guard & Beam Home Hotkey)
+### Fixed & Added
+- **Unloaded-Chunk Fall Guard:** Prevents falling into unloaded chunks when sprinting or flying fast ahead of background chunk streaming, and prioritizes up to 2 commits/frame for immediately adjacent chunks.
+- **Automatic Terrain Unstuck Rescue:** Automatically detects if the player ever becomes embedded inside solid terrain and transports them cleanly to the nearest open air pocket above.
+- **Site-to-Site Beam Home (`H`):** Press **`H`** anytime to beam right back to your planet's Starter Outpost Transporter Pad with cyan transporter particles and chime.
+
 ## v0.3.0 — 2026-12-29 (128-Block Height & Depth, 3D Caves, Star Trek Underground Dungeons & Cave Fauna)
 ### World Height, Caves & Dungeons
 - **128-Block Vertical World Height (`16×128×16` Chunks):** Expanded world height 4× (54m deep underground to bedrock + 73m vertical build sky above the starter outpost), with active-height bounds (`max_y`) and fast 2×2×2 coarse trilinear cave sampling on worker threads so streaming stays smooth and cave walls stitch seamlessly across chunk borders. Raised the celestial cloud deck to `y = 148–198` above the new build ceiling.

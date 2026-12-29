@@ -6,6 +6,9 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.4.2 — Phaser Beam Cleanup Fix
+* **Fixed Stuck Phaser Beam:** Fixed a bug where the phaser beam could stay frozen on screen after releasing Left-Click or aiming at indestructible bedrock (`y = 0`).
+
 ### v0.4.1 — Authentic Starfleet Phaser Tool Audio
 * **Classic Starfleet Phaser Beam Sound:** Replaced the excavation tick with a continuous, seamless **TNG/DS9/Voyager-style Starfleet Hand Phaser beam** — complete with an energetic phaser ignition snap, dual-harmonic oscillating beam hum that rises in pitch as a block heats up, a phase-dissolve vaporization pop on break, and a surgical Setting-1 micro-phaser zap for 1/8 chiseling.
 

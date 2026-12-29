@@ -1047,6 +1047,8 @@ func _reset_dig_state() -> void:
 	_dig_tick_accum = 0.0
 	if _phaser_loop_player != null and _phaser_loop_player.playing:
 		_phaser_loop_player.stop()
+	if _tool_beam != null and _beam_flash_timer <= 0.0:
+		_tool_beam.visible = false
 	if _was_digging_hud:
 		_was_digging_hud = false
 		dig_progress_changed.emit(0.0, "")
@@ -1059,6 +1061,8 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 			_show_beam(_beam_target_pos, Color("#38bdf8"))
 		else:
 			_tool_beam.visible = false
+	elif _tool_beam != null:
+		_tool_beam.visible = false
 
 	if _chisel_repeat_cd > 0.0:
 		_chisel_repeat_cd = maxf(0.0, _chisel_repeat_cd - delta)

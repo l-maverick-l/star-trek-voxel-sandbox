@@ -2,6 +2,10 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.4.2 — 2026-12-29 (Phaser Beam Visibility Fix)
+### Fixed
+- **Stuck Phaser Beam:** Ensured `_tool_beam` immediately hides in `_reset_dig_state()` and on every non-firing frame of `_tick_tool_actions()`, so aiming at indestructible bedrock or releasing Left-Click never leaves the laser frozen on screen.
+
 ## v0.4.1 — 2026-12-29 (Authentic Starfleet Phaser Tool Audio)
 ### Improved
 - **Starfleet Phaser Excavation & Chisel Audio:** Replaced the generic digging tick with a synthesized classic Starfleet Hand Phaser ignition transient + seamless looping dual-harmonic FM/ring-modulated phaser beam hum (rising smoothly in pitch as blocks excavate), a phase-dissolve vaporization burst on break, a surgical Setting-1 micro-phaser pulse for 1/8 chiseling, and a subtle pulsing beam width while firing.

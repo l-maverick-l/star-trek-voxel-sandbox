@@ -1,15 +1,26 @@
 class_name VoxelCharacterRig
 extends Node3D
-## Modular 1/8-scale Voxel Character & NPC Rig with 256x256 PBR Skin & Uniform Textures.
-## Every single Character Creator dropdown option produces a distinct 3D sculpted silhouette.
+## Modular 1/8-scale Voxel Character & NPC Rig with 256x256 PBR Skin & Uniform Textures
+## and full articulated Walk, Sprint, Jump, Jetpack Hover, and Tool-Use Swing animations.
 
 var current_config: Dictionary = {}
 var _body_root: Node3D
 var _head_pivot: Node3D
 var _left_arm: Node3D
 var _right_arm: Node3D
+var _left_leg: Node3D
+var _right_leg: Node3D
+var _rear_leg: Node3D
+
 var _time: float = 0.0
+var _walk_phase: float = 0.0
+var _move_ratio: float = 0.0
+var _is_airborne: bool = false
+var _is_hovering: bool = false
 var _is_floating: bool = false
+var _action_timer: float = 0.0
+var _action_dur: float = 0.25
+var _action_type: String = ""
 
 
 func _ready() -> void:
@@ -18,20 +29,78 @@ func _ready() -> void:
 	add_child(_body_root)
 
 
+func set_motion_state(speed_ratio: float, airborne: bool = false, hovering: bool = false) -> void:
+	_move_ratio = clampf(speed_ratio, 0.0, 1.8)
+	_is_airborne = airborne
+	_is_hovering = hovering
+
+
+func trigger_action_anim(action_name: String = "dig", duration: float = 0.24) -> void:
+	_action_type = action_name
+	_action_dur = maxf(0.12, duration)
+	_action_timer = _action_dur
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	if _action_timer > 0.0:
+		_action_timer = maxf(0.0, _action_timer - delta)
 	if _body_root == null:
 		return
+
 	if _is_floating:
 		_body_root.position.y = 0.32 + sin(_time * 2.2) * 0.10
 		_body_root.rotation.y = sin(_time * 0.7) * 0.09
+		return
+
+	# Advance stride cycle proportional to ground speed
+	var stride_rate := 8.5 + _move_ratio * 4.5
+	if _move_ratio > 0.04 and not _is_airborne:
+		_walk_phase += delta * stride_rate
 	else:
-		_body_root.position.y = absf(sin(_time * 1.8)) * 0.015
-		if _head_pivot != null:
-			_head_pivot.rotation.y = sin(_time * 0.9) * 0.09
-		if _left_arm != null and _right_arm != null:
-			_left_arm.rotation.x = sin(_time * 1.6) * 0.05
-			_right_arm.rotation.x = -sin(_time * 1.6) * 0.05
+		_walk_phase = lerp(_walk_phase, round(_walk_phase / PI) * PI, clampf(delta * 8.0, 0.0, 1.0))
+
+	var swing_amp := minf(_move_ratio, 1.35) * 0.68
+	var leg_swing := sin(_walk_phase) * swing_amp
+	var arm_swing := sin(_walk_phase) * swing_amp * 0.85
+
+	# Subtle body bounce & forward lean when running/hovering
+	var bob := absf(sin(_walk_phase)) * 0.055 * minf(_move_ratio, 1.2) if not _is_airborne else sin(_time * 3.5) * 0.03
+	var target_lean := 0.14 * minf(_move_ratio, 1.2) if _is_hovering else (0.08 * clampf(_move_ratio - 0.7, 0.0, 1.0))
+	_body_root.position.y = lerpf(_body_root.position.y, bob, clampf(delta * 14.0, 0.0, 1.0))
+	_body_root.rotation.x = lerpf(_body_root.rotation.x, target_lean, clampf(delta * 10.0, 0.0, 1.0))
+
+	# Articulated Leg Animation
+	if _left_leg != null and _right_leg != null:
+		if _is_airborne:
+			var air_pose := -0.22 if _is_hovering else 0.34
+			_left_leg.rotation.x = lerpf(_left_leg.rotation.x, air_pose, clampf(delta * 10.0, 0.0, 1.0))
+			_right_leg.rotation.x = lerpf(_right_leg.rotation.x, -air_pose * 0.65, clampf(delta * 10.0, 0.0, 1.0))
+		else:
+			_left_leg.rotation.x = lerpf(_left_leg.rotation.x, leg_swing, clampf(delta * 16.0, 0.0, 1.0))
+			_right_leg.rotation.x = lerpf(_right_leg.rotation.x, -leg_swing, clampf(delta * 16.0, 0.0, 1.0))
+	if _rear_leg != null:
+		var rear_sw := -cos(_walk_phase) * swing_amp * 0.65 if not _is_airborne else -0.25
+		_rear_leg.rotation.x = lerpf(_rear_leg.rotation.x, rear_sw, clampf(delta * 14.0, 0.0, 1.0))
+
+	# Articulated Arm Animation (with active dig / build / chisel tool swing on right arm!)
+	if _left_arm != null and _right_arm != null:
+		var idle_sway := sin(_time * 1.8) * 0.04
+		var l_target := -arm_swing + idle_sway
+		var r_target := arm_swing - idle_sway
+		if _action_timer > 0.0:
+			var p := 1.0 - (_action_timer / _action_dur)
+			var punch := sin(p * PI)
+			if _action_type == "dig" or _action_type == "chisel":
+				r_target = 1.25 * punch + 0.35
+			else:
+				r_target = 0.85 * punch + 0.25
+		_left_arm.rotation.x = lerpf(_left_arm.rotation.x, l_target, clampf(delta * 18.0, 0.0, 1.0))
+		_right_arm.rotation.x = lerpf(_right_arm.rotation.x, r_target, clampf(delta * 22.0, 0.0, 1.0))
+
+	if _head_pivot != null:
+		var idle_look := sin(_time * 0.9) * 0.08 if _move_ratio < 0.1 else 0.0
+		_head_pivot.rotation.y = lerpf(_head_pivot.rotation.y, idle_look, clampf(delta * 6.0, 0.0, 1.0))
 
 
 func build_from_config(cfg: Dictionary) -> void:
@@ -44,6 +113,9 @@ func build_from_config(cfg: Dictionary) -> void:
 	_head_pivot = null
 	_left_arm = null
 	_right_arm = null
+	_left_leg = null
+	_right_leg = null
+	_rear_leg = null
 
 	var catalog: Node = get_node_or_null("/root/AssetCatalog") if is_inside_tree() else null
 	var uniform_id := String(cfg.get("uniform_id", "starfleet_tng_cmd"))
@@ -86,29 +158,38 @@ func build_from_config(cfg: Dictionary) -> void:
 	var torso_w := 0.48 * build_s
 	var torso_d := 0.28 * build_s
 
-	# Legs (Biped vs Triped for Species 8472)
+	# Articulated Hip Pivots for Biped and Triped!
 	if layout == "triped":
-		# Sculpted 3-way tripedal pelvis girdle securely fusing torso to all 3 hip sockets!
 		_add_box(_body_root, Vector3(torso_w * 0.96, 0.24, torso_d * 1.38), Vector3(0, leg_h + 0.02, -0.04), mat_skin)
 		_add_box(_body_root, Vector3(0.24 * build_s, 0.24, 0.30 * build_s), Vector3(0, leg_h + 0.04, -0.14), mat_skin)
-		# Two front muscular legs + one central rear stabilizing leg anchored deep inside the pelvis
-		var front_hips: Array[Vector3] = [
-			Vector3(-0.17 * build_s, leg_h - 0.02, 0.08),
-			Vector3(0.17 * build_s, leg_h - 0.02, 0.08),
-		]
-		for hp in front_hips:
-			_add_box(_body_root, Vector3(0.15 * build_s, leg_h * 0.56, 0.16 * build_s), Vector3(hp.x, leg_h * 0.72, hp.z), mat_skin, Vector3(0.12, 0, 0))
-			_add_box(_body_root, Vector3(0.13 * build_s, leg_h * 0.52, 0.14 * build_s), Vector3(hp.x * 1.08, leg_h * 0.28, hp.z + 0.04), mat_skin, Vector3(-0.08, 0, 0))
-			_add_box(_body_root, Vector3(0.17 * build_s, 0.10, 0.22 * build_s), Vector3(hp.x * 1.10, 0.05, hp.z + 0.07), mat_sec)
-		# Central rear leg bridging solidly from back of pelvis down to rear hoof
-		_add_box(_body_root, Vector3(0.17 * build_s, leg_h * 0.56, 0.18 * build_s), Vector3(0.0, leg_h * 0.72, -0.17), mat_skin, Vector3(-0.22, 0, 0))
-		_add_box(_body_root, Vector3(0.14 * build_s, leg_h * 0.52, 0.15 * build_s), Vector3(0.0, leg_h * 0.28, -0.23), mat_skin, Vector3(0.10, 0, 0))
-		_add_box(_body_root, Vector3(0.19 * build_s, 0.10, 0.24 * build_s), Vector3(0.0, 0.05, -0.26), mat_sec)
+		for sx: float in [-1.0, 1.0]:
+			var lp := Node3D.new()
+			lp.position = Vector3(sx * 0.17 * build_s, leg_h, 0.08)
+			_body_root.add_child(lp)
+			_add_box(lp, Vector3(0.15 * build_s, leg_h * 0.56, 0.16 * build_s), Vector3(0, -leg_h * 0.28, 0), mat_skin, Vector3(0.12, 0, 0))
+			_add_box(lp, Vector3(0.13 * build_s, leg_h * 0.52, 0.14 * build_s), Vector3(sx * 0.015, -leg_h * 0.72, 0.04), mat_skin, Vector3(-0.08, 0, 0))
+			_add_box(lp, Vector3(0.17 * build_s, 0.10, 0.22 * build_s), Vector3(sx * 0.02, -leg_h + 0.05, 0.07), mat_sec)
+			if sx < 0.0:
+				_left_leg = lp
+			else:
+				_right_leg = lp
+		_rear_leg = Node3D.new()
+		_rear_leg.position = Vector3(0.0, leg_h, -0.17)
+		_body_root.add_child(_rear_leg)
+		_add_box(_rear_leg, Vector3(0.17 * build_s, leg_h * 0.56, 0.18 * build_s), Vector3(0, -leg_h * 0.28, 0), mat_skin, Vector3(-0.22, 0, 0))
+		_add_box(_rear_leg, Vector3(0.14 * build_s, leg_h * 0.52, 0.15 * build_s), Vector3(0, -leg_h * 0.72, -0.06), mat_skin, Vector3(0.10, 0, 0))
+		_add_box(_rear_leg, Vector3(0.19 * build_s, 0.10, 0.24 * build_s), Vector3(0, -leg_h + 0.05, -0.09), mat_sec)
 	else:
 		for sx: float in [-1.0, 1.0]:
-			var lx: float = sx * 0.13 * build_s
-			_add_box(_body_root, Vector3(0.18 * build_s, leg_h * 0.78, 0.20 * build_s), Vector3(lx, leg_h * 0.61, 0.0), mat_sec)
-			_add_box(_body_root, Vector3(0.19 * build_s, leg_h * 0.26, 0.24 * build_s), Vector3(lx, leg_h * 0.13, 0.02), mat_boot)
+			var lp := Node3D.new()
+			lp.position = Vector3(sx * 0.13 * build_s, leg_h, 0.0)
+			_body_root.add_child(lp)
+			_add_box(lp, Vector3(0.18 * build_s, leg_h * 0.78, 0.20 * build_s), Vector3(0, -leg_h * 0.39, 0.0), mat_sec)
+			_add_box(lp, Vector3(0.19 * build_s, leg_h * 0.26, 0.24 * build_s), Vector3(0, -leg_h * 0.87, 0.02), mat_boot)
+			if sx < 0.0:
+				_left_leg = lp
+			else:
+				_right_leg = lp
 
 	# Torso & Bespoke Uniform Sculpting
 	var torso_y := leg_h + torso_h * 0.5
@@ -118,22 +199,18 @@ func build_from_config(cfg: Dictionary) -> void:
 
 	match collar_type:
 		"high_drape", "ceremonial":
-			# Flowing Vulcan / Bajoran Vedek long ceremonial robe & stole
 			_add_box(_body_root, Vector3(torso_w * 1.12, leg_h * 0.68, torso_d * 1.24), Vector3(0, leg_h * 0.66, 0), mat_pri)
 			_add_box(_body_root, Vector3(torso_w * 0.48, torso_h * 1.02, torso_d * 1.12), Vector3(0, torso_y, 0.02), mat_sec)
 			_add_box(_body_root, Vector3(torso_w * 0.58, 0.12, torso_d * 1.05), Vector3(0, leg_h + torso_h + 0.02, -0.02), mat_trim)
 		"turtleneck_white":
-			# Movie Monster Maroon angled white chest flap & shoulder clasp
 			_add_box(_body_root, Vector3(torso_w * 0.46, 0.11, torso_d * 0.85), Vector3(0, leg_h + torso_h + 0.02, 0), mat_trim)
 			_add_box(_body_root, Vector3(torso_w * 0.44, torso_h * 0.72, 0.04), Vector3(-torso_w * 0.18, torso_y + 0.04, torso_d * 0.50), mat_pri)
 			_add_box(_body_root, Vector3(0.05, torso_h * 0.76, 0.045), Vector3(0.02, torso_y + 0.04, torso_d * 0.51), mat_trim, Vector3(0, 0, -0.18))
 			_add_box(_body_root, Vector3(0.14, 0.06, torso_d * 1.06), Vector3(-torso_w * 0.34, leg_h + torso_h - 0.02, 0), mat_trim)
 		"vneck_black":
-			# Classic TOS tunic black V-collar + gold sleeve braids
 			_add_box(_body_root, Vector3(torso_w * 0.46, 0.09, torso_d * 0.90), Vector3(0, leg_h + torso_h + 0.01, 0.01), mat_sec)
 			_add_box(_body_root, Vector3(0.11, 0.14, 0.04), Vector3(0, leg_h + torso_h - 0.06, torso_d * 0.50), mat_sec, Vector3(0, 0, 0.78))
 		"mandarin_pip":
-			# TNG black shoulder yoke + mandarin collar + gold rank pips
 			_add_box(_body_root, Vector3(torso_w * 1.04, torso_h * 0.24, torso_d * 1.05), Vector3(0, leg_h + torso_h - torso_h * 0.12, 0), mat_sec)
 			_add_box(_body_root, Vector3(torso_w * 0.40, 0.09, torso_d * 0.78), Vector3(0, leg_h + torso_h + 0.03, 0), mat_sec)
 			for p_i in range(3):
@@ -142,17 +219,14 @@ func build_from_config(cfg: Dictionary) -> void:
 			_add_box(_body_root, Vector3(torso_w * 1.06, torso_h * 0.32, torso_d * 1.08), Vector3(0, torso_y + torso_h * 0.33, 0), mat_sec)
 			_add_box(_body_root, Vector3(torso_w * 0.44, 0.10, torso_d * 0.82), Vector3(0, leg_h + torso_h + 0.02, 0), mat_trim)
 		"broad_shoulders":
-			# Iconic giant squared Romulan shoulder pads!
 			_add_box(_body_root, Vector3(torso_w * 1.48, torso_h * 0.26, torso_d * 1.18), Vector3(0, torso_y + torso_h * 0.36, 0), mat_pri)
 			_add_box(_body_root, Vector3(torso_w * 1.04, 0.12, torso_d * 1.08), Vector3(0, torso_y - 0.04, 0), mat_sec)
 		"ribbed_plate":
-			# Cardassian terraced chest armor ribs
 			for r_i in range(4):
 				var rw: float = torso_w * (1.06 + r_i * 0.06)
 				_add_box(_body_root, Vector3(rw, 0.08, torso_d * 1.12), Vector3(0, leg_h + 0.14 + r_i * 0.13, 0.01), mat_sec if r_i % 2 == 0 else mat_pri)
 			_add_box(_body_root, Vector3(0.12, 0.18, 0.06), Vector3(0, torso_y + 0.10, torso_d * 0.58), mat_trim)
 		"layered_vest":
-			# Ferengi flamboyant open vest + high flared lapels
 			_add_box(_body_root, Vector3(torso_w * 1.08, torso_h * 0.92, torso_d * 1.08), Vector3(0, torso_y, -0.01), mat_sec)
 			_add_box(_body_root, Vector3(torso_w * 0.38, torso_h * 0.88, 0.05), Vector3(0, torso_y, torso_d * 0.52), mat_trim)
 			for sx: float in [-1.0, 1.0]:
@@ -175,12 +249,10 @@ func build_from_config(cfg: Dictionary) -> void:
 			_add_box(_body_root, Vector3(torso_w * 0.58, 0.16, torso_d * 0.96), Vector3(0, leg_h + torso_h + 0.04, -0.02), mat_sec)
 			_add_box(_body_root, Vector3(torso_w * 0.36, torso_h * 0.86, 0.04), Vector3(0, torso_y, torso_d * 0.50), mat_trim)
 
-	# Belt
 	if uniform_id != "organic_bio" and collar_type not in ["high_drape", "ceremonial"]:
 		_add_box(_body_root, Vector3(torso_w * 1.06, 0.07, torso_d * 1.08), Vector3(0, leg_h + 0.04, 0), mat_sec)
 		_add_box(_body_root, Vector3(0.10, 0.065, 0.05), Vector3(0, leg_h + 0.04, torso_d * 0.54), mat_trim)
 
-	# Crystalline shoulder shards for Tholians
 	if layout == "crystalline":
 		for sx: float in [-1.0, 1.0]:
 			_add_box(_body_root, Vector3(0.14, 0.30, 0.14), Vector3(sx * (torso_w * 0.54), torso_y + torso_h * 0.46, 0), mat_skin, Vector3(0, 0, sx * -0.48))
@@ -210,7 +282,6 @@ func build_from_config(cfg: Dictionary) -> void:
 	if pattern == "neck_ridges":
 		var mat_neck := _make_bio_or_flat(catalog, "skin_neck_ridges", skin_col.darkened(0.05), 0.0, Color.BLACK, 0.0, 2.8)
 		_add_box(_head_pivot, Vector3(0.17 * build_s, 0.12, 0.17 * build_s), Vector3(0, 0.02, 0), mat_neck)
-		# Sculpted Cardassian side-neck & upper-collarbone ridge flanges (neck/collar ONLY)
 		for sx: float in [-1.0, 1.0]:
 			_add_box(_head_pivot, Vector3(0.065, 0.15, 0.11), Vector3(sx * 0.115 * build_s, 0.03, -0.02), mat_neck, Vector3(0, 0, sx * 0.18))
 			_add_box(_body_root, Vector3(0.11 * build_s, 0.075, 0.15), Vector3(sx * 0.16 * build_s, leg_h + torso_h + 0.01, 0.03), mat_neck, Vector3(0, 0, sx * -0.26))
@@ -221,7 +292,7 @@ func build_from_config(cfg: Dictionary) -> void:
 	_build_accessories(cfg, torso_w, torso_h, torso_d, leg_h, torso_y, mat_trim, mat_sec)
 
 
-func _build_head(cfg: Dictionary, catalog: Node, mat_skin: StandardMaterial3D, mat_hair: StandardMaterial3D, mat_eye: StandardMaterial3D, mat_trim: StandardMaterial3D, mat_sec: StandardMaterial3D) -> void:
+func _build_head(cfg: Dictionary, _catalog: Node, mat_skin: StandardMaterial3D, mat_hair: StandardMaterial3D, mat_eye: StandardMaterial3D, mat_trim: StandardMaterial3D, mat_sec: StandardMaterial3D) -> void:
 	var head_shape := String(cfg.get("head_shape", "standard"))
 	var ear_style := String(cfg.get("ear_style", "human"))
 	var forehead := String(cfg.get("forehead_feature", "none"))
@@ -237,7 +308,6 @@ func _build_head(cfg: Dictionary, catalog: Node, mat_skin: StandardMaterial3D, m
 	var hd := 0.34
 	var hy := 0.23
 
-	# Every single head_shape produces a distinct 3D sculpted cranium!
 	match head_shape:
 		"helmet_breen":
 			_add_box(_head_pivot, Vector3(0.38, 0.38, 0.44), Vector3(0, hy, 0.02), mat_sec)
@@ -256,64 +326,53 @@ func _build_head(cfg: Dictionary, catalog: Node, mat_skin: StandardMaterial3D, m
 		"bulbous_cranium":
 			hw = 0.34; hh = 0.38; hd = 0.36
 			_add_box(_head_pivot, Vector3(hw, hh * 0.72, hd), Vector3(0, hy - 0.04, 0), mat_skin)
-			# Huge Talosian/Bynar double-lobed upper cranium
 			for sx: float in [-1.0, 1.0]:
 				_add_box(_head_pivot, Vector3(0.24, 0.26, 0.44), Vector3(sx * 0.10, hy + 0.16, -0.02), mat_skin)
 		"lobed_wide":
-			# Ferengi wide stepped occipital skull
 			hw = 0.44; hh = 0.36; hd = 0.36
 			_add_box(_head_pivot, Vector3(hw, hh * 0.78, hd), Vector3(0, hy - 0.02, 0), mat_skin)
 			_add_box(_head_pivot, Vector3(hw * 1.12, 0.18, hd * 1.10), Vector3(0, hy + 0.14, -0.03), mat_skin)
 			_add_box(_head_pivot, Vector3(0.24, 0.12, 0.32), Vector3(0, hy + 0.24, -0.06), mat_skin)
 		"reptilian":
-			# Gorn / Jem'Hadar elongated angular reptilian head + lower jaw
 			hw = 0.32; hh = 0.34; hd = 0.44
 			_add_box(_head_pivot, Vector3(hw, hh, hd), Vector3(0, hy, 0.03), mat_skin)
 			_add_box(_head_pivot, Vector3(hw * 0.78, 0.14, 0.22), Vector3(0, hy - 0.05, 0.26), mat_skin)
 			_add_box(_head_pivot, Vector3(hw * 1.08, 0.08, 0.20), Vector3(0, hy + 0.12, 0.06), ridge_mat)
 		"feline":
-			# Caitian sculpted cat muzzle + cheek tufts
 			hw = 0.33; hh = 0.34; hd = 0.35
 			_add_box(_head_pivot, Vector3(hw, hh, hd), Vector3(0, hy, 0), mat_skin)
 			_add_box(_head_pivot, Vector3(0.18, 0.12, 0.14), Vector3(0, hy - 0.05, 0.20), mat_skin)
 			for sx: float in [-1.0, 1.0]:
 				_add_box(_head_pivot, Vector3(0.09, 0.12, 0.16), Vector3(sx * 0.19, hy - 0.06, 0.04), mat_hair)
 		"crystalline":
-			# Tholian faceted diamond crystal head
 			hw = 0.34; hh = 0.42; hd = 0.34
 			_add_box(_head_pivot, Vector3(0.32, 0.32, 0.32), Vector3(0, hy + 0.02, 0), mat_skin, Vector3(0.45, 0.78, 0.25))
 			_add_box(_head_pivot, Vector3(0.22, 0.44, 0.22), Vector3(0, hy + 0.06, 0), mat_skin, Vector3(0, 0.78, 0))
 		"tri_ridged_alien":
-			# Species 8472 towering tri-crested narrow alien skull
 			hw = 0.30; hh = 0.44; hd = 0.40
 			_add_box(_head_pivot, Vector3(hw, hh, hd), Vector3(0, hy + 0.04, 0.02), mat_skin)
 			_add_box(_head_pivot, Vector3(0.10, 0.16, 0.48), Vector3(0, hy + 0.24, -0.04), ridge_mat)
 			for sx: float in [-1.0, 1.0]:
 				_add_box(_head_pivot, Vector3(0.08, 0.24, 0.14), Vector3(sx * 0.18, hy + 0.06, 0.06), ridge_mat)
 		"saurian_crest":
-			# Voth / Saurian swept-back crested dino-skull
 			hw = 0.31; hh = 0.35; hd = 0.44
 			_add_box(_head_pivot, Vector3(hw, hh, hd), Vector3(0, hy, 0.02), mat_skin)
 			_add_box(_head_pivot, Vector3(0.12, 0.16, 0.44), Vector3(0, hy + 0.20, -0.10), ridge_mat, Vector3(-0.35, 0, 0))
 			_add_box(_head_pivot, Vector3(0.20, 0.13, 0.20), Vector3(0, hy - 0.06, 0.25), mat_skin)
 		"angular":
-			# Reman gaunt high-cheekbone angular skull
 			hw = 0.30; hh = 0.40; hd = 0.35
 			_add_box(_head_pivot, Vector3(hw, hh, hd), Vector3(0, hy + 0.02, 0), mat_skin)
 			for sx: float in [-1.0, 1.0]:
 				_add_box(_head_pivot, Vector3(0.08, 0.10, 0.14), Vector3(sx * 0.15, hy - 0.02, 0.10), ridge_mat)
 		_:
-			# Standard humanoid with tapered jaw
 			_add_box(_head_pivot, Vector3(hw, hh * 0.82, hd), Vector3(0, hy + 0.03, 0), mat_skin)
 			_add_box(_head_pivot, Vector3(hw * 0.82, hh * 0.28, hd * 0.88), Vector3(0, hy - 0.12, 0.02), mat_skin)
 
-	# Eyes
 	for sx: float in [-1.0, 1.0]:
 		_add_box(_head_pivot, Vector3(0.068, 0.046, 0.03), Vector3(sx * 0.086, hy + 0.03, hd * 0.5 + 0.008), mat_eye)
 	if head_shape == "tri_ridged_alien":
 		_add_box(_head_pivot, Vector3(0.06, 0.04, 0.03), Vector3(0, hy + 0.12, hd * 0.5 + 0.015), mat_eye)
 
-	# Nose / Jaw Features — EVERY option distinct!
 	match nose:
 		"bajoran_ridges":
 			for i in range(4):
@@ -343,7 +402,6 @@ func _build_head(cfg: Dictionary, catalog: Node, mat_skin: StandardMaterial3D, m
 		_:
 			_add_box(_head_pivot, Vector3(0.045, 0.07, 0.04), Vector3(0, hy - 0.02, hd * 0.5 + 0.016), mat_skin)
 
-	# Forehead / Cranial Features — EVERY option distinct!
 	match forehead:
 		"klingon_cranial_ridges":
 			for i in range(4):
@@ -389,7 +447,6 @@ func _build_head(cfg: Dictionary, catalog: Node, mat_skin: StandardMaterial3D, m
 			_add_box(_head_pivot, Vector3(hw * 0.88, 0.04, 0.05), Vector3(0, hy + 0.12, hd * 0.5 + 0.015), mat_trim)
 			_add_box(_head_pivot, Vector3(0.07, 0.07, 0.05), Vector3(0, hy + 0.12, hd * 0.5 + 0.028), _make_flat(Color("#60a5fa"), 0.15, 0.3, Color("#60a5fa"), 2.2))
 
-	# Ear Styles — EVERY option distinct!
 	match ear_style:
 		"pointed_tall":
 			for sx: float in [-1.0, 1.0]:
@@ -425,24 +482,20 @@ func _build_head(cfg: Dictionary, catalog: Node, mat_skin: StandardMaterial3D, m
 			for sx: float in [-1.0, 1.0]:
 				_add_box(_head_pivot, Vector3(0.042, 0.095, 0.05), Vector3(sx * (hw * 0.5 + 0.015), hy, 0.0), mat_skin)
 
-	# Andorian Antennae
 	if antennae == "andorian_dual":
 		for sx: float in [-1.0, 1.0]:
 			_add_box(_head_pivot, Vector3(0.038, 0.22, 0.038), Vector3(sx * 0.10, hy + hh * 0.5 + 0.10, 0.06), mat_skin, Vector3(0.32, 0, sx * -0.34))
 			_add_box(_head_pivot, Vector3(0.062, 0.062, 0.062), Vector3(sx * 0.15, hy + hh * 0.5 + 0.20, 0.11), mat_skin)
 
-	# Trill / Talaxian facial spot accents
 	if pattern in ["trill_spots", "shoulder_spots"]:
 		var spot_mat := _make_flat(mat_skin.albedo_color.darkened(0.42), 0.78, 0.0)
 		for sx: float in [-1.0, 1.0]:
 			for i in range(4):
 				_add_box(_head_pivot, Vector3(0.028, 0.028, 0.028), Vector3(sx * (hw * 0.49), hy + 0.10 - i * 0.055, 0.09 - (i % 2) * 0.045), spot_mat)
 
-	# Hair Styles — EVERY option distinct!
 	if hair_style != "bald" and head_shape not in ["reptilian", "crystalline", "tri_ridged_alien", "saurian_crest", "helmet_breen", "containment_cube"]:
 		match hair_style:
 			"vulcan_bowl":
-				# Sharp straight Vulcan fringe + angular pointed sideburns
 				_add_box(_head_pivot, Vector3(hw * 1.08, 0.12, hd * 1.10), Vector3(0, hy + hh * 0.44, 0.01), mat_hair)
 				_add_box(_head_pivot, Vector3(hw * 1.06, 0.06, 0.06), Vector3(0, hy + hh * 0.34, hd * 0.50), mat_hair)
 				_add_box(_head_pivot, Vector3(hw * 1.06, 0.22, 0.09), Vector3(0, hy + 0.04, -hd * 0.46), mat_hair)
@@ -454,11 +507,9 @@ func _build_head(cfg: Dictionary, catalog: Node, mat_skin: StandardMaterial3D, m
 				for sx: float in [-1.0, 1.0]:
 					_add_box(_head_pivot, Vector3(0.08, 0.38, 0.16), Vector3(sx * hw * 0.54, hy - 0.06, -0.04), mat_hair)
 			"kazon_crest":
-				# Huge spiky swept-back Kazon layered crown!
 				for f_i in range(4):
 					_add_box(_head_pivot, Vector3(hw * (1.18 - f_i * 0.14), 0.14, 0.16), Vector3(0, hy + hh * 0.46 + f_i * 0.05, 0.04 - f_i * 0.12), mat_hair, Vector3(-0.28, 0, 0))
 			"klingon_mane":
-				# Wild cascading Klingon warrior mane leaving ridged forehead exposed!
 				_add_box(_head_pivot, Vector3(hw * 1.24, 0.16, hd * 0.85), Vector3(0, hy + hh * 0.42, -0.10), mat_hair)
 				_add_box(_head_pivot, Vector3(hw * 1.32, 0.56, 0.18), Vector3(0, hy - 0.12, -hd * 0.48), mat_hair)
 			"top_bun":
@@ -468,12 +519,11 @@ func _build_head(cfg: Dictionary, catalog: Node, mat_skin: StandardMaterial3D, m
 				_add_box(_head_pivot, Vector3(hw * 1.04, 0.11, hd * 1.05), Vector3(0, hy + hh * 0.43, -0.02), mat_hair)
 				_add_box(_head_pivot, Vector3(hw * 0.82, 0.14, 0.22), Vector3(0, hy + hh * 0.54, 0.11), mat_hair, Vector3(0.18, 0, 0))
 			_:
-				# short_neat
 				_add_box(_head_pivot, Vector3(hw * 1.05, 0.10, hd * 1.04), Vector3(0, hy + hh * 0.44, -0.01), mat_hair)
 				_add_box(_head_pivot, Vector3(hw * 1.04, 0.18, 0.08), Vector3(0, hy + 0.06, -hd * 0.45), mat_hair)
 
 
-func _build_accessories(cfg: Dictionary, tw: float, th: float, td: float, leg_h: float, torso_y: float, mat_trim: StandardMaterial3D, mat_sec: StandardMaterial3D) -> void:
+func _build_accessories(cfg: Dictionary, tw: float, th: float, td: float, leg_h: float, torso_y: float, _mat_trim: StandardMaterial3D, mat_sec: StandardMaterial3D) -> void:
 	var accs: Array = cfg.get("accessories", [])
 	for acc in accs:
 		var a := String(acc)
@@ -504,7 +554,6 @@ func _build_accessories(cfg: Dictionary, tw: float, th: float, td: float, leg_h:
 
 func _build_amorphous_body(mat_skin: StandardMaterial3D, mat_eye: StandardMaterial3D, h: float, b: float, form: String = "dome_mineral") -> void:
 	if form == "amorphous_dark":
-		# Towering multi-lobed Sheliak-style amorphous upright mass
 		_add_box(_body_root, Vector3(0.84 * b, 0.30 * h, 0.84 * b), Vector3(0, 0.15 * h, 0), mat_skin)
 		_add_box(_body_root, Vector3(0.66 * b, 0.56 * h, 0.62 * b), Vector3(0, 0.54 * h, 0), mat_skin)
 		_add_box(_body_root, Vector3(0.50 * b, 0.42 * h, 0.48 * b), Vector3(0, 0.96 * h, 0.02), mat_skin)
@@ -512,7 +561,6 @@ func _build_amorphous_body(mat_skin: StandardMaterial3D, mat_eye: StandardMateri
 			_add_box(_body_root, Vector3(0.24 * b, 0.46 * h, 0.28 * b), Vector3(sx * 0.36 * b, 0.52 * h, 0.06), mat_skin, Vector3(0, 0, sx * -0.18))
 		_add_box(_body_root, Vector3(0.28 * b, 0.10, 0.10), Vector3(0, 0.98 * h, 0.24 * b), mat_eye)
 	else:
-		# Classic low domed Horta silicon-mound form
 		_add_box(_body_root, Vector3(0.96 * b, 0.34 * h, 1.00 * b), Vector3(0, 0.17 * h, 0), mat_skin)
 		_add_box(_body_root, Vector3(0.74 * b, 0.28 * h, 0.78 * b), Vector3(0, 0.44 * h, 0), mat_skin)
 		_add_box(_body_root, Vector3(0.46 * b, 0.22 * h, 0.48 * b), Vector3(0, 0.65 * h, 0.04), mat_skin)
@@ -522,18 +570,15 @@ func _build_amorphous_body(mat_skin: StandardMaterial3D, mat_eye: StandardMateri
 
 func _build_floating_body(mat_skin: StandardMaterial3D, mat_trim: StandardMaterial3D, mat_eye: StandardMaterial3D, h: float, b: float, shape: String) -> void:
 	if shape == "containment_cube":
-		# Medusan armored containment cube with glowing inner core & focal eye crystal
 		_add_box(_body_root, Vector3(0.54 * b, 0.54 * h, 0.54 * b), Vector3(0, 0.74, 0), mat_trim)
 		_add_box(_body_root, Vector3(0.36 * b, 0.36 * h, 0.58 * b), Vector3(0, 0.74, 0), mat_skin)
 		_add_box(_body_root, Vector3(0.58 * b, 0.36 * h, 0.36 * b), Vector3(0, 0.74, 0), mat_skin)
 		_add_box(_body_root, Vector3(0.18 * b, 0.18 * h, 0.62 * b), Vector3(0, 0.74, 0), mat_eye)
 	elif shape == "energy_orb":
-		# Geometric hovering energy sphere encircled by orthogonal light bands
 		_add_box(_body_root, Vector3(0.48 * b, 0.48 * h, 0.48 * b), Vector3(0, 0.78, 0), mat_skin, Vector3(0.78, 0.78, 0))
 		_add_box(_body_root, Vector3(0.66 * b, 0.12 * h, 0.66 * b), Vector3(0, 0.78, 0), mat_trim)
 		_add_box(_body_root, Vector3(0.24 * b, 0.24 * h, 0.54 * b), Vector3(0, 0.78, 0), mat_eye)
 	else:
-		# Nacene / Caretaker luminous tendril energy being
 		_add_box(_body_root, Vector3(0.40 * b, 0.68 * h, 0.40 * b), Vector3(0, 0.80, 0), mat_skin)
 		for i in range(6):
 			var ang: float = i * TAU / 6.0
@@ -547,15 +592,12 @@ func _make_skin_mat(catalog: Node, pattern: String, skin_col: Color) -> Standard
 	var em := Color.BLACK
 	var em_e := 0.0
 	match pattern:
-		"trill_spots", "shoulder_spots":
-			tex_name = "skin_trill_spots"
-		"scales":
-			tex_name = "skin_scales"
+		"trill_spots", "shoulder_spots": tex_name = "skin_trill_spots"
+		"scales": tex_name = "skin_scales"
 		"cybernetic":
 			tex_name = "skin_cybernetic"
 			metal = 0.35
-		"mineral_crust":
-			tex_name = "skin_mineral_crust"
+		"mineral_crust": tex_name = "skin_mineral_crust"
 		"bio_veins":
 			tex_name = "skin_bio_veins"
 			em = skin_col.lightened(0.2)
@@ -578,13 +620,9 @@ func _make_skin_mat(catalog: Node, pattern: String, skin_col: Color) -> Standard
 			tex_name = "skin_holo_scanlines"
 			em = Color("#38bdf8")
 			em_e = 0.70
-		"fur_stripes":
-			tex_name = "skin_fur_stripes"
-		"patched_skin":
-			tex_name = "skin_patched"
-		"neck_ridges":
-			# Face, hands, and body stay smooth; ribbed texture is applied strictly to the neck/collar flanges.
-			tex_name = "skin_smooth"
+		"fur_stripes": tex_name = "skin_fur_stripes"
+		"patched_skin": tex_name = "skin_patched"
+		"neck_ridges": tex_name = "skin_smooth"
 
 	var uv_s := 3.4 if tex_name == "skin_scales" else 2.2
 	var m := _make_bio_or_flat(catalog, tex_name, skin_col, metal, em, em_e, uv_s)
@@ -595,20 +633,13 @@ func _make_skin_mat(catalog: Node, pattern: String, skin_col: Color) -> Standard
 
 
 func _pick_uniform_texture(uniform_id: String) -> String:
-	if uniform_id.contains("klingon"):
-		return "uni_klingon_chainmail"
-	if uniform_id.contains("romulan"):
-		return "uni_romulan_quilted"
-	if uniform_id.contains("cardassian"):
-		return "uni_cardassian_ribbed"
-	if uniform_id.contains("borg"):
-		return "uni_borg_exoplating"
-	if uniform_id.contains("ferengi"):
-		return "uni_ferengi_brocade"
-	if uniform_id.contains("vulcan") or uniform_id.contains("vedek"):
-		return "uni_vulcan_weave"
-	if uniform_id.contains("hirogen") or uniform_id.contains("jemhadar") or uniform_id.contains("breen"):
-		return "uni_hirogen_carapace"
+	if uniform_id.contains("klingon"): return "uni_klingon_chainmail"
+	if uniform_id.contains("romulan"): return "uni_romulan_quilted"
+	if uniform_id.contains("cardassian"): return "uni_cardassian_ribbed"
+	if uniform_id.contains("borg"): return "uni_borg_exoplating"
+	if uniform_id.contains("ferengi"): return "uni_ferengi_brocade"
+	if uniform_id.contains("vulcan") or uniform_id.contains("vedek"): return "uni_vulcan_weave"
+	if uniform_id.contains("hirogen") or uniform_id.contains("jemhadar") or uniform_id.contains("breen"): return "uni_hirogen_carapace"
 	return "uni_starfleet_cloth"
 
 

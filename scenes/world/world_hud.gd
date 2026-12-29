@@ -9,6 +9,9 @@ var _hud_top: Label
 var _hud_mode: Label
 var _hud_toast: Label
 var _toast_timer: float = 0.0
+var _dig_bar_box: VBoxContainer
+var _dig_bar: ProgressBar
+var _dig_label: Label
 
 var _replicator_panel: PanelContainer
 var _planet_panel: PanelContainer
@@ -33,6 +36,7 @@ func _ready() -> void:
 	world.status_message.connect(_show_toast)
 	player.status_message.connect(_show_toast)
 	player.tool_state_changed.connect(_refresh_hud)
+	player.dig_progress_changed.connect(_on_dig_progress_changed)
 
 	_build_hud()
 	_refresh_hud()
@@ -105,6 +109,17 @@ func _show_toast(msg: String) -> void:
 	if _hud_toast != null:
 		_hud_toast.text = msg
 		_toast_timer = 4.0
+
+
+func _on_dig_progress_changed(ratio: float, block_name: String) -> void:
+	if _dig_bar_box == null:
+		return
+	if ratio <= 0.001:
+		_dig_bar_box.visible = false
+	else:
+		_dig_bar_box.visible = true
+		_dig_bar.value = ratio * 100.0
+		_dig_label.text = "EXCAVATING: %s" % block_name
 
 
 func _refresh_hud() -> void:
@@ -182,6 +197,39 @@ func _build_hud() -> void:
 	ret.offset_left = -10; ret.offset_top = -18; ret.offset_right = 10; ret.offset_bottom = 18
 	canvas.add_child(ret)
 
+	# LCARS Excavation Progress Bar (shown beneath crosshair while holding LMB to dig)
+	_dig_bar_box = VBoxContainer.new()
+	_dig_bar_box.set_anchors_preset(Control.PRESET_CENTER)
+	_dig_bar_box.offset_left = -110
+	_dig_bar_box.offset_top = 24
+	_dig_bar_box.offset_right = 110
+	_dig_bar_box.offset_bottom = 64
+	_dig_bar_box.visible = false
+	canvas.add_child(_dig_bar_box)
+
+	_dig_label = Label.new()
+	_dig_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dig_label.add_theme_color_override("font_color", Color("#fbbf24"))
+	_dig_label.add_theme_font_size_override("font_size", 11)
+	_dig_bar_box.add_child(_dig_label)
+
+	_dig_bar = ProgressBar.new()
+	_dig_bar.min_value = 0.0
+	_dig_bar.max_value = 100.0
+	_dig_bar.show_percentage = false
+	_dig_bar.custom_minimum_size = Vector2(220, 10)
+	var fill_sb := StyleBoxFlat.new()
+	fill_sb.bg_color = Color("#f59e0b")
+	fill_sb.set_corner_radius_all(4)
+	var bg_sb := StyleBoxFlat.new()
+	bg_sb.bg_color = Color(0.05, 0.08, 0.13, 0.85)
+	bg_sb.border_color = Color("#38bdf8")
+	bg_sb.set_border_width_all(1)
+	bg_sb.set_corner_radius_all(4)
+	_dig_bar.add_theme_stylebox_override("fill", fill_sb)
+	_dig_bar.add_theme_stylebox_override("background", bg_sb)
+	_dig_bar_box.add_child(_dig_bar)
+
 	# Toast Notification
 	_hud_toast = Label.new()
 	_hud_toast.position = Vector2(400, 92)
@@ -198,7 +246,7 @@ func _build_hud() -> void:
 	bot_p.add_theme_stylebox_override("panel", lcars_box)
 	canvas.add_child(bot_p)
 	var bl := Label.new()
-	bl.text = "WASD: Move | Space: Jump | F: Jetpack | V: 1st/3rd | 1/2/3: Block/Stamp/1-8 Chisel | LMB/RMB: Break/Place | R/Shift+R: Rotate | M: Mirror | X: Chisel Sym | G: Capture 1/8 | B: Replicator | P: 57 Planets | C: Character Studio | T: Time"
+	bl.text = "WASD: Move | Shift: Sprint | Space: Jump | F: Jetpack | V: 1st/3rd | 1/2/3: Block/Stamp/1-8 Chisel | Hold LMB: Dig/Carve | RMB: Place (Blue Ghost) | R/Shift+R: Rotate | M: Mirror | X: Chisel Sym | G: Capture 1/8 | B: Replicator | P: 57 Planets | C: Creator"
 	bl.add_theme_color_override("font_color", Color("#e2e8f0"))
 	bl.add_theme_font_size_override("font_size", 12)
 	bot_p.add_child(bl)

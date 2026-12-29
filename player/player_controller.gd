@@ -1,10 +1,14 @@
 class_name PlayerController
 extends CharacterBody3D
-## 1st/3rd-Person Starfleet Explorer Controller with Full-Block Building,
-## 1/8 Carved Pattern Stamping (48 orientations + live ghost preview), and Live 1/8 Micro-Chiseling.
+## 1st/3rd-Person Starfleet Explorer Controller with:
+## - Fixed forward character facing & articulated walk/sprint/jump/hover/action animations
+## - Translucent BLUE ghost placement previews for ALL 3 modes (Full Block, 1/8 Carved Stamp, 1/8 Micro-Chisel)
+## - 1st-person held Starfleet Multi-Tool viewmodel, visible excavation/materialization beam,
+##   progressive hold-to-dig excavation, 3D tumbling voxel debris particles, and procedural sci-fi SFX.
 
 signal tool_state_changed()
 signal status_message(msg: String)
+signal dig_progress_changed(ratio: float, block_name: String)
 
 enum ToolMode { FULL_BLOCK = 1, CARVED_STAMP = 2, MICRO_CHISEL = 3 }
 
@@ -33,11 +37,49 @@ var _head: Node3D
 var _camera: Camera3D
 var _avatar: VoxelCharacterRig
 
+# Target highlights & BLUE ghost previews for ALL placement modes
 var _highlight_macro: MeshInstance3D
+var _place_ghost_macro: MeshInstance3D
 var _highlight_micro: MeshInstance3D
 var _highlight_micro_mirror: MeshInstance3D
+var _place_ghost_micro: MeshInstance3D
+var _place_ghost_micro_mirror: MeshInstance3D
 var _stamp_ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
+var _target_mat: StandardMaterial3D
+
+# 1st-person held Starfleet Multi-Tool viewmodel & beam
+var _tool_pivot: Node3D
+var _tool_emitter_mesh: MeshInstance3D
+var _tool_emitter_mat: StandardMaterial3D
+var _tool_tip: Node3D
+var _tool_beam: MeshInstance3D
+var _beam_mat: StandardMaterial3D
+var _beam_flash_timer: float = 0.0
+var _beam_target_pos: Vector3 = Vector3.ZERO
+var _tool_recoil: float = 0.0
+var _bob_phase: float = 0.0
+
+# Progressive hold-to-dig & hold-to-chisel state
+var _digging_vox: Vector3i = Vector3i(999999, 999999, 999999)
+var _dig_progress: float = 0.0
+var _dig_duration: float = 0.34
+var _dig_tick_accum: float = 0.0
+var _chisel_repeat_cd: float = 0.0
+var _was_digging_hud: bool = false
+
+# 3D voxel debris & materialization particle pool
+var _particles_root: Node3D
+var _particles: Array[Dictionary] = []
+var _debris_mesh: BoxMesh
+
+# Procedural sci-fi audio players & clips
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _sfx_idx: int = 0
+var _sfx_dig: AudioStreamWAV
+var _sfx_break: AudioStreamWAV
+var _sfx_place: AudioStreamWAV
+var _sfx_chisel: AudioStreamWAV
 
 var _quick_blocks: Array[String] = [
 	"sf_tng_hull", "sf_tng_wall", "sf_lcars_amber", "sf_lcars_cyan",
@@ -63,7 +105,7 @@ func _ready() -> void:
 
 	_camera = Camera3D.new()
 	_camera.fov = 72.0
-	_camera.near = 0.08
+	_camera.near = 0.06
 	_camera.far = 2600.0
 	_head.add_child(_camera)
 	_camera.make_current()
@@ -71,62 +113,256 @@ func _ready() -> void:
 	_avatar = VoxelCharacterRig.new()
 	add_child(_avatar)
 	_avatar.build_from_config(GameState.player_character)
+	# VoxelCharacterRig faces +Z while Camera3D looks down -Z -> rotate PI so character faces forward!
+	_avatar.rotation.y = PI
 	_avatar.visible = false
 
+	_particles_root = Node3D.new()
+	_particles_root.name = "ToolParticles"
+	_particles_root.top_level = true
+	add_child(_particles_root)
+	_debris_mesh = BoxMesh.new()
+	_debris_mesh.size = Vector3.ONE * 0.14
+
 	_setup_previews()
+	_setup_viewmodel_and_beam()
+	_setup_sfx()
+	_update_tool_visuals()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _setup_previews() -> void:
-	var hl_mat := StandardMaterial3D.new()
-	hl_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	hl_mat.albedo_color = Color(0.22, 0.82, 1.0, 0.28)
-	hl_mat.emission_enabled = true
-	hl_mat.emission = Color("#38bdf8")
-	hl_mat.emission_energy_multiplier = 1.4
-	hl_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# Subtle amber target highlight (shows block/subvoxel that Left-Click will dig/carve)
+	_target_mat = StandardMaterial3D.new()
+	_target_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_target_mat.albedo_color = Color(1.0, 0.62, 0.15, 0.24)
+	_target_mat.emission_enabled = true
+	_target_mat.emission = Color("#f59e0b")
+	_target_mat.emission_energy_multiplier = 1.25
+	_target_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	# Translucent holographic BLUE ghost material for ALL placement previews!
+	_ghost_mat = StandardMaterial3D.new()
+	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_mat.albedo_color = Color(0.16, 0.68, 1.0, 0.42)
+	_ghost_mat.emission_enabled = true
+	_ghost_mat.emission = Color("#38bdf8")
+	_ghost_mat.emission_energy_multiplier = 1.25
+	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	_highlight_macro = MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3.ONE * 1.015
+	bm.size = Vector3.ONE * 1.016
 	_highlight_macro.mesh = bm
-	_highlight_macro.material_override = hl_mat
+	_highlight_macro.material_override = _target_mat
 	_highlight_macro.top_level = true
 	_highlight_macro.visible = false
 	add_child(_highlight_macro)
 
-	var micro_mat := hl_mat.duplicate() as StandardMaterial3D
-	micro_mat.albedo_color = Color(0.98, 0.72, 0.15, 0.42)
-	micro_mat.emission = Color("#f59e0b")
+	_place_ghost_macro = MeshInstance3D.new()
+	var gbm := BoxMesh.new()
+	gbm.size = Vector3.ONE * 0.996
+	_place_ghost_macro.mesh = gbm
+	_place_ghost_macro.material_override = _ghost_mat
+	_place_ghost_macro.top_level = true
+	_place_ghost_macro.visible = false
+	add_child(_place_ghost_macro)
 
-	_highlight_micro = MeshInstance3D.new()
 	var mbm := BoxMesh.new()
 	mbm.size = Vector3.ONE * (1.0 / 8.0 + 0.008)
+	var gmbm := BoxMesh.new()
+	gmbm.size = Vector3.ONE * (1.0 / 8.0 - 0.003)
+
+	_highlight_micro = MeshInstance3D.new()
 	_highlight_micro.mesh = mbm
-	_highlight_micro.material_override = micro_mat
+	_highlight_micro.material_override = _target_mat
 	_highlight_micro.top_level = true
 	_highlight_micro.visible = false
 	add_child(_highlight_micro)
 
 	_highlight_micro_mirror = MeshInstance3D.new()
 	_highlight_micro_mirror.mesh = mbm
-	_highlight_micro_mirror.material_override = hl_mat
+	_highlight_micro_mirror.material_override = _target_mat
 	_highlight_micro_mirror.top_level = true
 	_highlight_micro_mirror.visible = false
 	add_child(_highlight_micro_mirror)
 
-	_ghost_mat = StandardMaterial3D.new()
-	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ghost_mat.albedo_color = Color(0.25, 0.90, 1.0, 0.45)
-	_ghost_mat.emission_enabled = true
-	_ghost_mat.emission = Color("#38bdf8")
-	_ghost_mat.emission_energy_multiplier = 1.1
+	_place_ghost_micro = MeshInstance3D.new()
+	_place_ghost_micro.mesh = gmbm
+	_place_ghost_micro.material_override = _ghost_mat
+	_place_ghost_micro.top_level = true
+	_place_ghost_micro.visible = false
+	add_child(_place_ghost_micro)
+
+	_place_ghost_micro_mirror = MeshInstance3D.new()
+	_place_ghost_micro_mirror.mesh = gmbm
+	_place_ghost_micro_mirror.material_override = _ghost_mat
+	_place_ghost_micro_mirror.top_level = true
+	_place_ghost_micro_mirror.visible = false
+	add_child(_place_ghost_micro_mirror)
 
 	_stamp_ghost = MeshInstance3D.new()
 	_stamp_ghost.top_level = true
 	_stamp_ghost.visible = false
 	add_child(_stamp_ghost)
 	_refresh_stamp_ghost_mesh()
+
+
+func _setup_viewmodel_and_beam() -> void:
+	## Compact 1st-person held Starfleet Phase-Excavator / Replicator Multi-Tool!
+	_tool_pivot = Node3D.new()
+	_tool_pivot.name = "HeldToolPivot"
+	_tool_pivot.position = Vector3(0.32, -0.27, -0.48)
+	_camera.add_child(_tool_pivot)
+
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_color = Color("#cbd5e1")
+	body_mat.metallic = 0.65
+	body_mat.roughness = 0.30
+
+	var grip_mat := StandardMaterial3D.new()
+	grip_mat.albedo_color = Color("#1e293b")
+	grip_mat.roughness = 0.72
+
+	var trim_mat := StandardMaterial3D.new()
+	trim_mat.albedo_color = Color("#f59e0b")
+	trim_mat.metallic = 0.45
+	trim_mat.roughness = 0.35
+	trim_mat.emission_enabled = true
+	trim_mat.emission = Color("#f59e0b")
+	trim_mat.emission_energy_multiplier = 0.65
+
+	_tool_emitter_mat = StandardMaterial3D.new()
+	_tool_emitter_mat.albedo_color = Color("#38bdf8")
+	_tool_emitter_mat.emission_enabled = true
+	_tool_emitter_mat.emission = Color("#38bdf8")
+	_tool_emitter_mat.emission_energy_multiplier = 2.6
+
+	# Main sleek Starfleet ergonomic handle & chassis
+	var handle := MeshInstance3D.new()
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.055, 0.13, 0.075)
+	handle.mesh = hm
+	handle.material_override = grip_mat
+	handle.position = Vector3(0.0, -0.06, 0.04)
+	handle.rotation_degrees = Vector3(18.0, 0.0, 0.0)
+	_tool_pivot.add_child(handle)
+
+	var chassis := MeshInstance3D.new()
+	var cm := BoxMesh.new()
+	cm.size = Vector3(0.072, 0.068, 0.24)
+	chassis.mesh = cm
+	chassis.material_override = body_mat
+	chassis.position = Vector3(0.0, 0.015, -0.03)
+	_tool_pivot.add_child(chassis)
+
+	# LCARS dorsal indicator strip
+	var lcars_strip := MeshInstance3D.new()
+	var lm := BoxMesh.new()
+	lm.size = Vector3(0.046, 0.014, 0.12)
+	lcars_strip.mesh = lm
+	lcars_strip.material_override = trim_mat
+	lcars_strip.position = Vector3(0.0, 0.052, -0.01)
+	_tool_pivot.add_child(lcars_strip)
+
+	# Mode-colored forward emitter barrel & crystal lens
+	_tool_emitter_mesh = MeshInstance3D.new()
+	var em := BoxMesh.new()
+	em.size = Vector3(0.048, 0.044, 0.08)
+	_tool_emitter_mesh.mesh = em
+	_tool_emitter_mesh.material_override = _tool_emitter_mat
+	_tool_emitter_mesh.position = Vector3(0.0, 0.016, -0.175)
+	_tool_pivot.add_child(_tool_emitter_mesh)
+
+	_tool_tip = Node3D.new()
+	_tool_tip.position = Vector3(0.0, 0.016, -0.22)
+	_tool_pivot.add_child(_tool_tip)
+
+	# Visible glowing energy beam from tool tip to targeted block!
+	_beam_mat = StandardMaterial3D.new()
+	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_beam_mat.albedo_color = Color(1.0, 0.72, 0.22, 0.85)
+	_beam_mat.emission_enabled = true
+	_beam_mat.emission = Color("#f59e0b")
+	_beam_mat.emission_energy_multiplier = 3.2
+	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	_tool_beam = MeshInstance3D.new()
+	var bm_cyl := CylinderMesh.new()
+	bm_cyl.top_radius = 0.018
+	bm_cyl.bottom_radius = 0.012
+	bm_cyl.height = 1.0
+	bm_cyl.radial_segments = 8
+	_tool_beam.mesh = bm_cyl
+	_tool_beam.material_override = _beam_mat
+	_tool_beam.top_level = true
+	_tool_beam.visible = false
+	add_child(_tool_beam)
+
+
+func _setup_sfx() -> void:
+	for i in range(3):
+		var ap := AudioStreamPlayer.new()
+		ap.volume_db = -10.0
+		add_child(ap)
+		_sfx_players.append(ap)
+
+	_sfx_dig = _synth_wav(0.08, 175.0, 145.0, 0.22, true)
+	_sfx_break = _synth_wav(0.12, 220.0, 75.0, 0.42, true)
+	_sfx_place = _synth_wav(0.14, 520.0, 780.0, 0.30, false)
+	_sfx_chisel = _synth_wav(0.06, 980.0, 1320.0, 0.22, false)
+
+
+func _synth_wav(dur: float, f0: float, f1: float, amp: float, add_noise: bool) -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(dur * float(rate))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var phase := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(f0 * 100.0)
+	for i in range(count):
+		var t := float(i) / float(maxi(count - 1, 1))
+		var env := sin(t * PI) * (1.0 - t * 0.35)
+		var freq := lerpf(f0, f1, t)
+		phase += TAU * freq / float(rate)
+		var sig := sin(phase) * 0.75 + sin(phase * 2.0) * 0.25
+		if add_noise:
+			sig = sig * 0.55 + rng.randf_range(-1.0, 1.0) * 0.45
+		var s := clampi(int(sig * env * amp * 32767.0), -32767, 32767)
+		pcm[i * 2] = s & 0xFF
+		pcm[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = pcm
+	return wav
+
+
+func _play_sfx(wav: AudioStreamWAV, pitch: float = 1.0) -> void:
+	if wav == null or _sfx_players.is_empty():
+		return
+	var ap: AudioStreamPlayer = _sfx_players[_sfx_idx % _sfx_players.size()]
+	_sfx_idx += 1
+	ap.stream = wav
+	ap.pitch_scale = pitch
+	ap.play()
+
+
+func _update_tool_visuals() -> void:
+	if _tool_emitter_mat == null:
+		return
+	match tool_mode:
+		ToolMode.FULL_BLOCK:
+			_tool_emitter_mat.albedo_color = Color("#f59e0b")
+			_tool_emitter_mat.emission = Color("#fb923c")
+		ToolMode.CARVED_STAMP:
+			_tool_emitter_mat.albedo_color = Color("#38bdf8")
+			_tool_emitter_mat.emission = Color("#38bdf8")
+		ToolMode.MICRO_CHISEL:
+			_tool_emitter_mat.albedo_color = Color("#c084fc")
+			_tool_emitter_mat.emission = Color("#a855f7")
 
 
 func _refresh_stamp_ghost_mesh() -> void:
@@ -144,6 +380,8 @@ func get_effective_orientation() -> int:
 
 func set_ui_open(open: bool) -> void:
 	ui_open = open
+	if open:
+		_reset_dig_state()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 
@@ -163,6 +401,7 @@ func select_pattern(pid: String) -> void:
 		selected_block_id = String(pdef.get("default_primary", selected_block_id))
 		selected_accent_id = String(pdef.get("default_accent", selected_accent_id))
 	tool_mode = ToolMode.CARVED_STAMP
+	_update_tool_visuals()
 	_refresh_stamp_ghost_mesh()
 	tool_state_changed.emit()
 
@@ -182,12 +421,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if not mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				_reset_dig_state()
 			return
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
-			_handle_primary_action()
+			if tool_mode == ToolMode.MICRO_CHISEL:
+				_handle_chisel_carve()
+				_chisel_repeat_cd = 0.16
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_handle_secondary_action()
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -203,19 +446,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		match k.keycode:
 			KEY_1:
 				tool_mode = ToolMode.FULL_BLOCK
+				_reset_dig_state()
+				_update_tool_visuals()
 				tool_state_changed.emit()
 			KEY_2:
 				tool_mode = ToolMode.CARVED_STAMP
+				_reset_dig_state()
+				_update_tool_visuals()
 				_refresh_stamp_ghost_mesh()
 				tool_state_changed.emit()
 			KEY_3:
 				tool_mode = ToolMode.MICRO_CHISEL
+				_reset_dig_state()
+				_update_tool_visuals()
 				tool_state_changed.emit()
 			KEY_R:
 				if k.shift_pressed:
 					stamp_rot_idx = (stamp_rot_idx + 1) % 24
 				else:
-					# Quick 90-degree yaw rotation cycle
 					var yaw_cycle := [0, 4, 8, 12]
 					var idx := yaw_cycle.find(stamp_rot_idx)
 					stamp_rot_idx = yaw_cycle[(idx + 1) % 4] if idx >= 0 else 0
@@ -234,7 +482,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_V:
 				third_person = not third_person
 				_avatar.visible = third_person
-				_camera.position = Vector3(0.45, 0.35, 3.2) if third_person else Vector3.ZERO
+				_tool_pivot.visible = not third_person
+				_camera.position = Vector3(0.52, 0.42, 3.25) if third_person else Vector3.ZERO
 				status_message.emit("Camera: %s" % ("3rd-Person (Custom Character)" if third_person else "1st-Person"))
 			KEY_F:
 				jetpack_mode = not jetpack_mode
@@ -261,12 +510,16 @@ func _cycle_quick_selection(delta_dir: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_tick_particles(delta)
+
 	if ui_open:
 		velocity.x = lerpf(velocity.x, 0.0, delta * 10.0)
 		velocity.z = lerpf(velocity.z, 0.0, delta * 10.0)
 		if not jetpack_mode and not is_on_floor():
 			velocity.y -= 18.0 * delta
 		move_and_slide()
+		_avatar.set_motion_state(0.0, not is_on_floor(), jetpack_mode)
+		_tool_beam.visible = false
 		return
 
 	var input_vec := Vector2.ZERO
@@ -303,7 +556,211 @@ func _physics_process(delta: float) -> void:
 	if world != null:
 		world.update_player_position(position)
 
-	_update_aim_preview()
+	# Drive articulated character animation (walk / sprint / jump / hover)
+	var horiz_spd := Vector2(velocity.x, velocity.z).length()
+	var speed_ratio := horiz_spd / WALK_SPEED
+	_avatar.set_motion_state(speed_ratio, not is_on_floor(), jetpack_mode)
+
+	# Animate 1st-person held Starfleet Multi-Tool bob & recoil
+	_update_viewmodel_motion(delta, speed_ratio)
+
+	# Aim raycast -> update blue ghost previews AND handle progressive digging / chiseling!
+	var hit := _raycast_voxel()
+	_update_aim_preview(hit)
+	_tick_tool_actions(delta, hit)
+
+
+func _update_viewmodel_motion(delta: float, speed_ratio: float) -> void:
+	if _tool_pivot == null:
+		return
+	if speed_ratio > 0.08 and is_on_floor():
+		_bob_phase += delta * (7.5 + speed_ratio * 3.5)
+	else:
+		_bob_phase += delta * 1.4
+	_tool_recoil = lerpf(_tool_recoil, 0.0, clampf(delta * 14.0, 0.0, 1.0))
+	var amp := clampf(speed_ratio, 0.0, 1.3)
+	var bx := cos(_bob_phase * 0.5) * 0.016 * amp
+	var by := absf(sin(_bob_phase * 0.5)) * 0.020 * amp + sin(_bob_phase) * 0.004
+	_tool_pivot.position = Vector3(0.32 + bx, -0.27 - by + _tool_recoil * 0.03, -0.48 + _tool_recoil * 0.07)
+	_tool_pivot.rotation = Vector3(_tool_recoil * 0.34, -_tool_recoil * 0.12, -bx * 1.6)
+
+
+func _get_beam_origin() -> Vector3:
+	if not third_person and _tool_tip != null:
+		return _tool_tip.global_position
+	return global_position + Vector3(0.0, 1.18, 0.0) + global_basis.x * 0.32 - global_basis.z * 0.35
+
+
+func _show_beam(target_pos: Vector3, col: Color) -> void:
+	if _tool_beam == null:
+		return
+	var origin := _get_beam_origin()
+	var diff := target_pos - origin
+	var dist := diff.length()
+	if dist < 0.08:
+		_tool_beam.visible = false
+		return
+	_beam_mat.albedo_color = Color(col.r, col.g, col.b, 0.85)
+	_beam_mat.emission = col
+	_tool_beam.visible = true
+	_tool_beam.global_position = origin + diff * 0.5
+	var up_dir := diff / dist
+	var ref_ax := Vector3.UP if absf(up_dir.y) < 0.96 else Vector3.RIGHT
+	var side := ref_ax.cross(up_dir).normalized()
+	var fwd := up_dir.cross(side).normalized()
+	_tool_beam.global_basis = Basis(side, up_dir, fwd)
+	_tool_beam.scale = Vector3(1.0, dist, 1.0)
+
+
+func _get_block_dig_duration(bid: String) -> float:
+	if bid == "":
+		return 0.25
+	if bid.contains("grass") or bid.contains("soil") or bid.contains("sand") or bid.contains("snow") \
+		or bid.contains("leaves") or bid.contains("moss") or bid.contains("mud") or bid.contains("turf") \
+		or bid.contains("ash") or bid.contains("dust") or bid.contains("palm") or bid.contains("cactus") \
+		or bid.contains("fern") or bid.contains("shroom"):
+		return 0.22
+	if bid.begins_with("ore_") or bid.contains("crystal") or bid.contains("obsidian") \
+		or bid.contains("borg_") or bid.contains("glacier") or bid.begins_with("tech_"):
+		return 0.45
+	return 0.34
+
+
+func _get_block_tint(bid: String) -> Color:
+	var bdef: Dictionary = AssetCatalog.blocks_by_id.get(bid, {})
+	if not bdef.is_empty():
+		return Color(String(bdef.get("primary_hex", "#94a3b8")))
+	return Color("#94a3b8")
+
+
+func _reset_dig_state() -> void:
+	_digging_vox = Vector3i(999999, 999999, 999999)
+	_dig_progress = 0.0
+	_dig_tick_accum = 0.0
+	if _was_digging_hud:
+		_was_digging_hud = false
+		dig_progress_changed.emit(0.0, "")
+
+
+func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
+	if _beam_flash_timer > 0.0:
+		_beam_flash_timer = maxf(0.0, _beam_flash_timer - delta)
+		if _beam_flash_timer > 0.0:
+			_show_beam(_beam_target_pos, Color("#38bdf8"))
+		else:
+			_tool_beam.visible = false
+
+	if _chisel_repeat_cd > 0.0:
+		_chisel_repeat_cd = maxf(0.0, _chisel_repeat_cd - delta)
+
+	var lmb_held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if not lmb_held or hit.is_empty() or world == null:
+		_reset_dig_state()
+		return
+
+	if tool_mode == ToolMode.MICRO_CHISEL:
+		if _chisel_repeat_cd <= 0.0:
+			_handle_chisel_carve(hit)
+			_chisel_repeat_cd = 0.14
+		return
+
+	# Progressive Hold-to-Dig for Mode 1 & Mode 2!
+	var hp: Vector3 = hit["position"]
+	var hn: Vector3 = hit["normal"]
+	var hit_vox := _world_to_voxel(hp - hn * 0.02)
+	if hit_vox.y < 1:
+		_reset_dig_state()
+		return
+
+	var bid := world.get_block_at_world(hit_vox)
+	if bid == "":
+		_reset_dig_state()
+		return
+
+	if hit_vox != _digging_vox:
+		_digging_vox = hit_vox
+		_dig_progress = 0.0
+		_dig_duration = _get_block_dig_duration(bid)
+		_dig_tick_accum = 0.0
+
+	_dig_progress += delta / maxf(_dig_duration, 0.08)
+	_dig_tick_accum += delta
+	_tool_recoil = maxf(_tool_recoil, 0.25 + sin(_dig_progress * 18.0) * 0.12)
+	_show_beam(hp, Color("#f59e0b"))
+
+	var bname := String(AssetCatalog.blocks_by_id.get(bid, {}).get("name", bid))
+	_was_digging_hud = true
+	dig_progress_changed.emit(clampf(_dig_progress, 0.0, 1.0), bname)
+
+	if _dig_tick_accum >= 0.11:
+		_dig_tick_accum = 0.0
+		_avatar.trigger_action_anim("dig", 0.22)
+		_play_sfx(_sfx_dig, randf_range(0.92, 1.08))
+		_spawn_voxel_burst(hp + hn * 0.08, _get_block_tint(bid), 3, 0.08, false)
+
+	# Pulse target highlight scale to give juicy excavation feedback
+	var pulse := 1.016 - clampf(_dig_progress, 0.0, 1.0) * 0.09
+	_highlight_macro.scale = Vector3.ONE * pulse
+
+	if _dig_progress >= 1.0:
+		world.set_macro_block(hit_vox, "")
+		_spawn_voxel_burst(Vector3(hit_vox) + Vector3(0.5, 0.5, 0.5), _get_block_tint(bid), 10, 0.14, false)
+		_play_sfx(_sfx_break, randf_range(0.88, 1.12))
+		_avatar.trigger_action_anim("dig", 0.26)
+		_tool_recoil = 0.85
+		_reset_dig_state()
+
+
+func _spawn_voxel_burst(origin: Vector3, col: Color, count: int, cube_size: float, materialize: bool) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	if materialize:
+		mat.emission_enabled = true
+		mat.emission = col
+		mat.emission_energy_multiplier = 2.4
+	for _i in range(count):
+		var mi := MeshInstance3D.new()
+		mi.mesh = _debris_mesh
+		mi.material_override = mat
+		mi.scale = Vector3.ONE * (cube_size / 0.14)
+		mi.position = origin + Vector3(randf_range(-0.22, 0.22), randf_range(-0.18, 0.22), randf_range(-0.22, 0.22))
+		_particles_root.add_child(mi)
+		var vel: Vector3
+		if materialize:
+			vel = Vector3(randf_range(-1.1, 1.1), randf_range(1.2, 2.8), randf_range(-1.1, 1.1))
+		else:
+			vel = Vector3(randf_range(-2.6, 2.6), randf_range(1.6, 4.2), randf_range(-2.6, 2.6))
+		_particles.append({
+			"node": mi,
+			"vel": vel,
+			"spin": Vector3(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0), randf_range(-8.0, 8.0)),
+			"life": randf_range(0.32, 0.52),
+			"max_life": 0.52,
+			"grav": -1.5 if materialize else 13.5,
+		})
+
+
+func _tick_particles(delta: float) -> void:
+	if _particles.is_empty():
+		return
+	var i := _particles.size() - 1
+	while i >= 0:
+		var p: Dictionary = _particles[i]
+		p["life"] = float(p["life"]) - delta
+		var mi: MeshInstance3D = p["node"]
+		if float(p["life"]) <= 0.0:
+			mi.queue_free()
+			_particles.remove_at(i)
+		else:
+			var vel: Vector3 = p["vel"]
+			vel.y -= float(p["grav"]) * delta
+			p["vel"] = vel
+			mi.position += vel * delta
+			var spin: Vector3 = p["spin"]
+			mi.rotation += spin * delta
+			var fade := clampf(float(p["life"]) / float(p["max_life"]), 0.05, 1.0)
+			mi.scale = Vector3.ONE * fade
+		i -= 1
 
 
 func _raycast_voxel() -> Dictionary:
@@ -328,54 +785,87 @@ func _world_to_subvoxel(p: Vector3, wpos: Vector3i) -> Vector3i:
 	)
 
 
-func _update_aim_preview() -> void:
+func _overlaps_player(place_vox: Vector3i) -> bool:
+	var p_min := position + Vector3(-0.32, 0.05, -0.32)
+	var p_max := position + Vector3(0.32, 1.70, 0.32)
+	var b_min := Vector3(place_vox)
+	var b_max := b_min + Vector3.ONE
+	return p_min.x < b_max.x and p_max.x > b_min.x and p_min.y < b_max.y and p_max.y > b_min.y and p_min.z < b_max.z and p_max.z > b_min.z
+
+
+func _update_aim_preview(hit: Dictionary) -> void:
 	_highlight_macro.visible = false
+	_highlight_macro.scale = Vector3.ONE
+	_place_ghost_macro.visible = false
 	_highlight_micro.visible = false
 	_highlight_micro_mirror.visible = false
+	_place_ghost_micro.visible = false
+	_place_ghost_micro_mirror.visible = false
 	_stamp_ghost.visible = false
 
-	if ui_open or world == null:
-		return
-	var hit := _raycast_voxel()
-	if hit.is_empty():
+	if ui_open or world == null or hit.is_empty():
 		return
 
 	var hp: Vector3 = hit["position"]
 	var hn: Vector3 = hit["normal"]
 	var hit_vox := _world_to_voxel(hp - hn * 0.02)
 	var place_vox := _world_to_voxel(hp + hn * 0.02)
+	var can_place := not _overlaps_player(place_vox)
 
 	if tool_mode == ToolMode.FULL_BLOCK:
+		# Amber target box on block to dig + Translucent BLUE ghost block where Right-Click will place!
 		_highlight_macro.visible = true
 		_highlight_macro.global_position = Vector3(hit_vox) + Vector3(0.5, 0.5, 0.5)
+		if can_place:
+			_place_ghost_macro.visible = true
+			_place_ghost_macro.global_position = Vector3(place_vox) + Vector3(0.5, 0.5, 0.5)
 	elif tool_mode == ToolMode.CARVED_STAMP:
-		_stamp_ghost.visible = true
-		_stamp_ghost.global_position = Vector3(place_vox) + Vector3(0.5, 0.5, 0.5)
+		# Amber target box on hit block + Translucent BLUE 3D carved ghost showing exact shape & rotation!
+		_highlight_macro.visible = true
+		_highlight_macro.global_position = Vector3(hit_vox) + Vector3(0.5, 0.5, 0.5)
+		if can_place:
+			_stamp_ghost.visible = true
+			_stamp_ghost.global_position = Vector3(place_vox) + Vector3(0.5, 0.5, 0.5)
 	elif tool_mode == ToolMode.MICRO_CHISEL:
+		# Amber 1/8 carve highlight + Translucent BLUE 1/8 ghost cube(s) where Right-Click will add!
 		var sub := _world_to_subvoxel(hp - hn * 0.015, hit_vox)
 		_highlight_micro.visible = true
 		_highlight_micro.global_position = Vector3(hit_vox) + (Vector3(sub) + Vector3(0.5, 0.5, 0.5)) * (1.0 / 8.0)
+
+		var add_p := hp + hn * 0.015
+		var add_vox := _world_to_voxel(add_p)
+		var add_sub := _world_to_subvoxel(add_p, add_vox)
+		_place_ghost_micro.visible = true
+		_place_ghost_micro.global_position = Vector3(add_vox) + (Vector3(add_sub) + Vector3(0.5, 0.5, 0.5)) * (1.0 / 8.0)
+
 		if chisel_mirror_x:
 			var msub := Vector3i(7 - sub.x, sub.y, sub.z)
 			_highlight_micro_mirror.visible = true
 			_highlight_micro_mirror.global_position = Vector3(hit_vox) + (Vector3(msub) + Vector3(0.5, 0.5, 0.5)) * (1.0 / 8.0)
 
+			var madd_sub := Vector3i(7 - add_sub.x, add_sub.y, add_sub.z)
+			_place_ghost_micro_mirror.visible = true
+			_place_ghost_micro_mirror.global_position = Vector3(add_vox) + (Vector3(madd_sub) + Vector3(0.5, 0.5, 0.5)) * (1.0 / 8.0)
 
-func _handle_primary_action() -> void:
+
+func _handle_chisel_carve(pre_hit: Dictionary = {}) -> void:
 	if world == null:
 		return
-	var hit := _raycast_voxel()
+	var hit := pre_hit if not pre_hit.is_empty() else _raycast_voxel()
 	if hit.is_empty():
 		return
 	var hp: Vector3 = hit["position"]
 	var hn: Vector3 = hit["normal"]
 	var hit_vox := _world_to_voxel(hp - hn * 0.02)
-
-	if tool_mode == ToolMode.MICRO_CHISEL:
-		var sub := _world_to_subvoxel(hp - hn * 0.015, hit_vox)
-		world.chisel_micro_voxel(hit_vox, sub, 0, chisel_mirror_x, selected_block_id)
-	else:
-		world.set_macro_block(hit_vox, "")
+	var sub := _world_to_subvoxel(hp - hn * 0.015, hit_vox)
+	var bid := world.get_block_at_world(hit_vox)
+	if world.chisel_micro_voxel(hit_vox, sub, 0, chisel_mirror_x, selected_block_id):
+		_avatar.trigger_action_anim("chisel", 0.18)
+		_tool_recoil = 0.45
+		_beam_target_pos = hp
+		_beam_flash_timer = 0.09
+		_play_sfx(_sfx_chisel, randf_range(0.95, 1.12))
+		_spawn_voxel_burst(hp + hn * 0.04, _get_block_tint(bid), 4, 0.07, false)
 
 
 func _handle_secondary_action() -> void:
@@ -391,22 +881,31 @@ func _handle_secondary_action() -> void:
 		var add_p := hp + hn * 0.015
 		var vox := _world_to_voxel(add_p)
 		var sub := _world_to_subvoxel(add_p, vox)
-		world.chisel_micro_voxel(vox, sub, 1, chisel_mirror_x, selected_block_id)
+		if world.chisel_micro_voxel(vox, sub, 1, chisel_mirror_x, selected_block_id):
+			_avatar.trigger_action_anim("chisel", 0.18)
+			_tool_recoil = 0.40
+			_beam_target_pos = add_p
+			_beam_flash_timer = 0.11
+			_play_sfx(_sfx_chisel, randf_range(1.15, 1.30))
+			_spawn_voxel_burst(add_p, Color("#38bdf8"), 4, 0.07, true)
 		return
 
 	var place_vox := _world_to_voxel(hp + hn * 0.02)
-	# Don't place a solid block directly inside the player's body
-	var p_min := position + Vector3(-0.32, 0.05, -0.32)
-	var p_max := position + Vector3(0.32, 1.70, 0.32)
-	var b_min := Vector3(place_vox)
-	var b_max := b_min + Vector3.ONE
-	if p_min.x < b_max.x and p_max.x > b_min.x and p_min.y < b_max.y and p_max.y > b_min.y and p_min.z < b_max.z and p_max.z > b_min.z:
+	if _overlaps_player(place_vox):
 		return
 
+	var center := Vector3(place_vox) + Vector3(0.5, 0.5, 0.5)
 	if tool_mode == ToolMode.FULL_BLOCK:
 		world.set_macro_block(place_vox, selected_block_id)
 	elif tool_mode == ToolMode.CARVED_STAMP:
 		world.set_carved_pattern(place_vox, selected_pattern_id, selected_block_id, selected_accent_id, get_effective_orientation())
+
+	_avatar.trigger_action_anim("place", 0.22)
+	_tool_recoil = 0.55
+	_beam_target_pos = center
+	_beam_flash_timer = 0.14
+	_play_sfx(_sfx_place, randf_range(0.96, 1.06))
+	_spawn_voxel_burst(center, Color("#38bdf8"), 8, 0.10, true)
 
 
 func _capture_aimed_chiseled_block() -> void:
@@ -423,4 +922,5 @@ func _capture_aimed_chiseled_block() -> void:
 	if saved.is_empty():
 		status_message.emit("Target block is not chiseled yet — carve it in Mode 3 first!")
 	else:
+		_play_sfx(_sfx_place, 1.25)
 		select_pattern(String(saved["id"]))

@@ -2,6 +2,23 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.2.0 — 2026-12-29 (Playtest Polish: Threaded Chunks, Biome Flora/Fauna, Animations, Blue Ghosts & Digging Tools)
+### Performance & Engine
+- **Background-Threaded Chunk Streaming:** Moved procedural terrain generation and chunk face-culling into Godot's `WorkerThreadPool` using fast direct `PackedVector3Array` / `PackedVector2Array` buffers (replacing slow main-thread `SurfaceTool` loops and removing expensive underground 3D noise calls). Commits at most one streamed chunk per frame so sprinting across worlds stays smooth while player edits stay instant.
+
+### World Variety
+- **8 Distinct Planetary Terrain Profiles:** Replaced uniform hills with biome-driven terrain shapes across all 57 worlds—flat-top mesas & canyons (Vulcan, Cestus III, Cardassia), sharp volcanic crags (Qo'noS, Badlands), sculpted glacial ridges (Andoria, Rura Penthe), tropical coral atolls (Risa, Orion), geometric Borg/ancient stepped platforms & trenches (Borg Unicomplex, Voth), luminous organic seas (Fluidic Space, Founders' Homeworld), terraced crystal basins (Trill, Tholia, Talos IV), and Class-M rolling valleys.
+- **8 Unique Alien Flora & Landform Suites:** Replaced the single tree silhouette with planet-specific voxel models including conical pines, wide broadleaf oaks, curved leaning palms & coral fans, ribbed saguaro cacti & hoodoo pillars, jagged crystal spires, obsidian volcanic chimneys, giant glowing curved alien mushrooms, Borg cybernetic conduit pylons, and sweeping organic bio-arches.
+- **Multi-Species Native Fauna:** Each planet now spawns **8 peaceful creatures drawn from 5 distinct species & body plans**, honoring aerial soaring/hovering locomotion, playful hopping, and lively ground-wander sway.
+
+### Characters, Ghost Previews & Tactile Tools
+- **Fixed 3rd-Person Facing & Articulated Animations:** Rotated the player rig to face forward in `"V"` 3rd-person view and added full articulated leg/arm/triped walking, sprinting, jumping, jetpack hovering, and right-arm tool-swing animations for both the player and strolling outpost NPCs.
+- **Translucent Blue Ghost Previews for All Placement Actions:** Added blue holographic placement previews to Mode 1 (Full Block), Mode 2 (1/8 Carved Stamp with live 48-orientation rotation & mirror), and Mode 3 (Live 1/8 Micro-Chisel including mirrored ghost cubes when Symmetry `X` is active).
+- **Held Starfleet Multi-Tool, Progressive Digging & Effects:** Added a 1st-person held multi-tool viewmodel with mode-colored emitter tips, live excavation/materialization energy beam, hold-to-dig excavation timing with an LCARS progress bar under the crosshair, 3D tumbling voxel debris & Starfleet cyan materialization sparkles, and synthesized sci-fi tool SFX.
+
+### Bug Fixes
+- Repaired a corrupted `ore_metaphasic.tres` material file so all 118/118 PBR block materials verify cleanly.
+
 ## v0.1.0 — 2026-12-28 (Milestone 1: Playable Worlds, 1/8 Chiseling & Complete Asset Library)
 ### Added
 - **Full Canonical Star Trek Asset Library (TOS, Movies I–VI, TNG, Movies VII–X, DS9, Voyager):**

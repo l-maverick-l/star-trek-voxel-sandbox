@@ -6,6 +6,13 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.2.0 — Stutter-Free Threaded Chunks, Biome Variety, Animated Characters, Blue Ghost Previews & Tactile Digging Tools
+* **Zero-Stutter Background Chunk Streaming:** Terrain generation and fast direct-array voxel meshing now run off the main thread via Godot's `WorkerThreadPool` (committing at most one chunk per frame while keeping player edits instant), eliminating chunk-load lag even while sprinting.
+* **Distinct Planetary Terrains, Alien Flora & Multi-Species Wildlife:** Every planet now generates one of **8 distinct terrain shapes** (rolling hills, flat-top mesas & canyons, sharp volcanic crags, sculpted glacial ridges, tropical coral atolls, geometric Borg/ancient tech grids, undulating organic oceans, and terraced crystal basins), **8 unique alien flora & landform suites** (conical pines, broadleaf oaks, curved leaning palms, coral fans, saguaro cacti, eroded hoodoos, jagged crystal spires, volcanic chimneys, giant glowing mushrooms, Borg conduit pylons, and sweeping bio-arches), and **5 distinct native creature species** per world (including soaring aerial creatures, hoppers, and animated ground wanderers).
+* **Forward-Facing 3rd-Person Camera & Real Character Animations:** Fixed `"V"` 3rd-person camera facing so your character faces forward with the camera, and added articulated limb animations (swinging legs/arms, triped gait, jump/jetpack poses, and right-arm tool swings) for both your player avatar and strolling outpost NPCs.
+* **Translucent Blue Ghost Previews Everywhere:** All 3 building modes (**Full Block**, **1/8 Carved Stamp**, and **1/8 Micro-Chisel** with mirror symmetry) now display a translucent blue holographic ghost block showing exact placement, shape, and orientation before you click.
+* **Held Starfleet Multi-Tool, Progressive Digging, Debris & Sci-Fi SFX:** Added a 1st-person held Starfleet Phase-Excavator/Multi-Tool viewmodel that changes emitter color per mode, a visible excavation/materialization beam, progressive hold-to-dig excavation with an LCARS crosshair progress bar, tumbling 3D voxel debris & cyan materialization particle bursts, and synthesized sci-fi tool audio.
+
 ### v0.1.0 — Playable Worlds, 1/8 Chiseling, Orbital Skies & Full Asset Library
 * **Explore 57 Star Trek Worlds:** Walk, jump, or jetpack across procedurally generated alien planets—including Earth, Vulcan, Andoria, Risa, Bajor, Qo'noS, Romulus, Borg Unicomplex, Fluidic Space, and more—each with its own terrain, gravity, Volumetric Fog, drifting cloud deck, day/night sky cycle, glowing mineral veins, and peaceful native creatures & strolling outpost NPCs.
 * **Dramatic Off-World Skies:** Look up to see huge crescent-shaded ringed gas giants, companion moons, shattered molten Praxis, and colossal orbital starships & stations (*Enterprise-D*, *Deep Space 9*, *Borg Tactical Cube*, *Negh'Var*, *D'deridex Warbird*, *Earth Spacedock*) drifting above the cloud deck.
@@ -25,7 +32,7 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 | `F` | Toggle Jetpack Hover (`Space` Up / `Ctrl` Down) |
 | `V` | Toggle 1st-Person / 3rd-Person (shows your custom character) |
 | `1` / `2` / `3` | Switch Tool Mode: **Full Block** / **1/8 Carved Stamp** / **Live 1/8 Chisel** |
-| `Left-Click` / `Right-Click` | Break or Carve / Place or Add 1/8 Micro-Voxel |
+| `Hold Left-Click` / `Right-Click` | Excavate/Dig or Carve 1/8 Voxel / Place Block or Pattern (Blue Ghost) |
 | `R` / `Shift+R` / `M` | Rotate 90° Yaw / Cycle all 24 3D Rotations / Toggle Mirror X |
 | `X` / `G` | Toggle Live 1/8 Chisel Mirror Symmetry / Capture Chiseled Block to Pattern Buffer |
 | `B` / `Mouse Wheel` | Open LCARS Replicator (all 118 PBR blocks & 48+ carved patterns) / Quick-cycle |

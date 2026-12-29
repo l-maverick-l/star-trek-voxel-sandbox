@@ -6,6 +6,9 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.4.1 — Authentic Starfleet Phaser Tool Audio
+* **Classic Starfleet Phaser Beam Sound:** Replaced the excavation tick with a continuous, seamless **TNG/DS9/Voyager-style Starfleet Hand Phaser beam** — complete with an energetic phaser ignition snap, dual-harmonic oscillating beam hum that rises in pitch as a block heats up, a phase-dissolve vaporization pop on break, and a surgical Setting-1 micro-phaser zap for 1/8 chiseling.
+
 ### v0.4.0 — Milestone 2: Starfleet Mark IX Tricorder, Scan-to-Unlock Replicator, Survey Codex & Interactive Outpost Living
 * **Handheld Mark IX Starfleet Tricorder (`4` Key):** Switch to a 3D held Starfleet Tricorder that projects a holographic cyan **Scan Cone**, spinning **Target Lock Ring**, and authentic synthesized **Tricorder trill warble** when holding Left-Click on alien flora, rare cave/dungeon ores, or any of the **58 surface & subterranean creatures**.
 * **Scan-to-Unlock Replicator & Persistent Survey Codex (`J` Key):** Exotic Star Trek materials (*Dilithium*, *Chroniton*, *Benamite*, *Metaphasic*, *Gold-Pressed Latinum*, *Borg Conduit Lattice*, *Iconian Stone*, *Bioluminescent Flora*, etc.) unlock permanently in your LCARS Replicator when you scan them or native wildlife with your Tricorder — plus a one-click **`Creative Mode (Unlock All 118)`** toggle in the Replicator whenever you want instant free-build access. Track all scanned wildlife, unlocked materials, and explored worlds in the **Survey Codex (`J`)**.

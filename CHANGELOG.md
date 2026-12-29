@@ -2,6 +2,10 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.4.1 — 2026-12-29 (Authentic Starfleet Phaser Tool Audio)
+### Improved
+- **Starfleet Phaser Excavation & Chisel Audio:** Replaced the generic digging tick with a synthesized classic Starfleet Hand Phaser ignition transient + seamless looping dual-harmonic FM/ring-modulated phaser beam hum (rising smoothly in pitch as blocks excavate), a phase-dissolve vaporization burst on break, a surgical Setting-1 micro-phaser pulse for 1/8 chiseling, and a subtle pulsing beam width while firing.
+
 ## v0.4.0 — 2026-12-29 (Milestone 2: Mark IX Tricorder, Scan-to-Unlock Replicator, Survey Codex & Interactive Outpost)
 ### Added
 - **Mark IX Starfleet Tricorder (`4`):** 3D held Tricorder viewmodel, holographic cyan scan cone & spinning target ring, synthesized FM Tricorder trill audio + LCARS discovery chime, live right-hand LCARS Sensor Lock card, and ray-sphere bio-scanning across all 58 surface & subterranean creatures plus all 118 blocks/ores/flora.

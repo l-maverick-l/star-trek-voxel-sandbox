@@ -97,7 +97,9 @@ var _debris_mesh: BoxMesh
 # Procedural sci-fi audio players & clips
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_idx: int = 0
-var _sfx_dig: AudioStreamWAV
+var _phaser_loop_player: AudioStreamPlayer
+var _sfx_phaser_start: AudioStreamWAV
+var _sfx_phaser_loop: AudioStreamWAV
 var _sfx_break: AudioStreamWAV
 var _sfx_place: AudioStreamWAV
 var _sfx_chisel: AudioStreamWAV
@@ -449,18 +451,143 @@ func _setup_viewmodel_and_beam() -> void:
 
 
 func _setup_sfx() -> void:
-	for i in range(3):
+	for i in range(4):
 		var ap := AudioStreamPlayer.new()
 		ap.volume_db = -10.0
 		add_child(ap)
 		_sfx_players.append(ap)
 
-	_sfx_dig = _synth_wav(0.08, 175.0, 145.0, 0.22, true)
-	_sfx_break = _synth_wav(0.12, 220.0, 75.0, 0.42, true)
+	_phaser_loop_player = AudioStreamPlayer.new()
+	_phaser_loop_player.volume_db = -11.5
+	add_child(_phaser_loop_player)
+
+	_sfx_phaser_start = _synth_phaser_ignition(0.14)
+	_sfx_phaser_loop = _synth_phaser_beam_loop(0.50)
+	_phaser_loop_player.stream = _sfx_phaser_loop
+	_sfx_break = _synth_phaser_vaporize(0.16)
 	_sfx_place = _synth_wav(0.14, 520.0, 780.0, 0.30, false)
-	_sfx_chisel = _synth_wav(0.06, 980.0, 1320.0, 0.22, false)
+	_sfx_chisel = _synth_micro_phaser_pulse(0.09)
 	_sfx_tricorder = _synth_tricorder_warble(0.24)
 	_sfx_unlock = _synth_unlock_chime(0.38)
+
+
+func _synth_phaser_ignition(dur: float) -> AudioStreamWAV:
+	## Iconic Starfleet Type-II Hand Phaser ignition snap & energy lock-in!
+	var rate := 22050
+	var count := int(dur * float(rate))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var ph1 := 0.0
+	var ph2 := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1701
+	for i in range(count):
+		var t := float(i) / float(maxi(count - 1, 1))
+		var env := minf(t / 0.08, 1.0) * (1.0 - t * 0.65)
+		# Rapid upward surge (1450 -> 2650 Hz) settling into singing beam carrier (1820 Hz)
+		var base_f := lerpf(1450.0, 2650.0, t / 0.22) if t < 0.22 else lerpf(2650.0, 1820.0, (t - 0.22) / 0.78)
+		var mod := sin(t * TAU * 42.0) * 165.0
+		ph1 += TAU * (base_f + mod) / float(rate)
+		ph2 += TAU * (base_f * 1.503 - mod * 0.6) / float(rate)
+		var ring := 0.65 + 0.35 * sin(t * TAU * 56.0)
+		var sizzle := rng.randf_range(-1.0, 1.0) * 0.14 * (1.0 - t)
+		var sig := (sin(ph1) * 0.52 + sin(ph2) * 0.32 + sin(ph1 * 0.5) * 0.16) * ring + sizzle
+		var s := clampi(int(sig * env * 0.36 * 32767.0), -32767, 32767)
+		pcm[i * 2] = s & 0xFF
+		pcm[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = pcm
+	return wav
+
+
+func _synth_phaser_beam_loop(dur: float) -> AudioStreamWAV:
+	## Seamless looping TNG/DS9/Voyager Starfleet Phaser beam hum (dual-harmonic FM shimmer + ring-mod).
+	var rate := 22050
+	var count := int(dur * float(rate))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var ph1 := 0.0
+	var ph2 := 0.0
+	var ph_sub := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 74656
+	for i in range(count):
+		var t := float(i) / float(count) # 0..1 periodic for click-free seamless loop!
+		var fm := sin(t * TAU * 14.0) * 135.0 + sin(t * TAU * 4.0) * 45.0
+		var f_car := 1760.0 + fm
+		ph1 += TAU * f_car / float(rate)
+		ph2 += TAU * (2640.0 - fm * 0.7) / float(rate)
+		ph_sub += TAU * (440.0 + sin(t * TAU * 6.0) * 18.0) / float(rate)
+		var ring := 0.70 + 0.30 * sin(t * TAU * 26.0)
+		var hiss := rng.randf_range(-1.0, 1.0) * 0.08
+		var sig := (sin(ph1) * 0.46 + sin(ph2) * 0.28 + sin(ph1 * 2.0) * 0.12 + sin(ph_sub) * 0.22) * ring + hiss
+		var s := clampi(int(sig * 0.30 * 32767.0), -32767, 32767)
+		pcm[i * 2] = s & 0xFF
+		pcm[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = count
+	wav.data = pcm
+	return wav
+
+
+func _synth_micro_phaser_pulse(dur: float) -> AudioStreamWAV:
+	## Precision Setting-1 surgical micro-phaser zap for 1/8 voxel chiseling!
+	var rate := 22050
+	var count := int(dur * float(rate))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var ph := 0.0
+	for i in range(count):
+		var t := float(i) / float(maxi(count - 1, 1))
+		var env := sin(t * PI) * (1.0 - t * 0.25)
+		var f := lerpf(2240.0, 1680.0, t) + sin(t * TAU * 18.0) * 140.0
+		ph += TAU * f / float(rate)
+		var ring := 0.68 + 0.32 * sin(t * TAU * 24.0)
+		var sig := (sin(ph) * 0.62 + sin(ph * 1.5) * 0.28 + sin(ph * 0.5) * 0.15) * ring
+		var s := clampi(int(sig * env * 0.28 * 32767.0), -32767, 32767)
+		pcm[i * 2] = s & 0xFF
+		pcm[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = pcm
+	return wav
+
+
+func _synth_phaser_vaporize(dur: float) -> AudioStreamWAV:
+	## Satisfying phase-dissolve discharge + tactile mineral pop when a block finishes excavating!
+	var rate := 22050
+	var count := int(dur * float(rate))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var ph := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4747
+	for i in range(count):
+		var t := float(i) / float(maxi(count - 1, 1))
+		var env := (1.0 - t) * (1.0 - t * 0.4)
+		var f := lerpf(1920.0, 340.0, pow(t, 0.7)) + sin(t * TAU * 22.0) * 110.0
+		ph += TAU * f / float(rate)
+		var pop := rng.randf_range(-1.0, 1.0) * 0.32 * maxf(0.0, 1.0 - t * 3.0)
+		var sig := sin(ph) * 0.52 + sin(ph * 1.5) * 0.22 + pop
+		var s := clampi(int(sig * env * 0.36 * 32767.0), -32767, 32767)
+		pcm[i * 2] = s & 0xFF
+		pcm[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = pcm
+	return wav
 
 
 func _synth_tricorder_warble(dur: float) -> AudioStreamWAV:
@@ -918,6 +1045,8 @@ func _reset_dig_state() -> void:
 	_digging_vox = Vector3i(999999, 999999, 999999)
 	_dig_progress = 0.0
 	_dig_tick_accum = 0.0
+	if _phaser_loop_player != null and _phaser_loop_player.playing:
+		_phaser_loop_player.stop()
 	if _was_digging_hud:
 		_was_digging_hud = false
 		dig_progress_changed.emit(0.0, "")
@@ -971,7 +1100,17 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 	_dig_progress += (delta * dig_speed_mult) / maxf(_dig_duration, 0.08)
 	_dig_tick_accum += delta
 	_tool_recoil = maxf(_tool_recoil, 0.25 + sin(_dig_progress * 18.0) * 0.12)
-	_show_beam(hp, Color("#f59e0b"))
+	_show_beam(hp, Color("#fb923c"))
+	# Subtle energetic phaser beam pulse thickness
+	var bw := 1.0 + sin(_dig_progress * 38.0) * 0.28
+	_tool_beam.scale = Vector3(bw, _tool_beam.scale.y, bw)
+
+	# Continuous classic Starfleet Phaser beam ignition + rising-pitch shimmering sustain!
+	if _phaser_loop_player != null:
+		if not _phaser_loop_player.playing:
+			_play_sfx(_sfx_phaser_start, randf_range(0.96, 1.05))
+			_phaser_loop_player.play()
+		_phaser_loop_player.pitch_scale = 0.95 + clampf(_dig_progress, 0.0, 1.0) * 0.22
 
 	var bname := String(AssetCatalog.blocks_by_id.get(bid, {}).get("name", bid))
 	_was_digging_hud = true
@@ -980,7 +1119,6 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 	if _dig_tick_accum >= 0.11:
 		_dig_tick_accum = 0.0
 		_avatar.trigger_action_anim("dig", 0.22)
-		_play_sfx(_sfx_dig, randf_range(0.92, 1.08))
 		_spawn_voxel_burst(hp + hn * 0.08, _get_block_tint(bid), 3, 0.08, false)
 
 	# Pulse target highlight scale to give juicy excavation feedback

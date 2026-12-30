@@ -2,6 +2,13 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.6.0 — 2026-12-30 (7-Slot Toolbelt with Bare Hands, Flowing Water Physics, No Re-Scanning & Chunk-Seam Fix)
+### Added & Fixed
+- **7-Slot Starfleet Explorer Toolbelt (`1`–`7` + LCARS Hotbar):** Added **Bare Hands (`1`)** matching your custom character's skin & uniform sleeves (gathers soft earth/flora by hand), **Type-II Phaser (`2`)**, **1/8 Micro-Laser Chisel (`3`)**, **Replicator Pattern Stamper (`4`)**, **Mark IX Tricorder (`5`)**, **3×3 Plasma Terrain Shaper (`6`)** (excavates 3×3 tunnels & places 3×3 decks with a 3×3 Blue Ghost), and **Hydro-Siphon Canister (`7`)** (scoops and pours flowing water/alien liquids).
+- **Cellular Water & Liquid Flow Mechanics:** Digging near/under liquids or pouring with the Hydro-Siphon now drives real cascading waterfalls into caves and horizontal spreading pools (with slower, shorter flow for magma).
+- **No Duplicate Tricorder Scans:** Already-cataloged flora, minerals, and creatures now display a calm green `ALREADY CATALOGED [✓]` ring and cannot be re-scanned.
+- **Fixed Invisible Chunk-Border Solid Blocks:** Padded the off-thread coarse 3D cave grid (`11×cy×11`) and added dungeon-doorway border checks so chunk borders match adjacent chunks identically, eliminating invisible walls that previously popped into view only after shooting a block.
+
 ## v0.5.1 — 2026-12-29 (Crisp Voxel Models Restored + Sculpted Contour & Bevel-Shading Shader)
 ### Changed & Improved
 - **Restored Crisp Voxel Geometry:** Replaced the rounded ellipsoid/cylinder shapes on characters and creatures back with crisp `BoxMesh` voxel geometry while keeping all 64 species (including the 6 aquatic creatures) and all live per-part breathing, wing-flapping, leg-striding, tail-wagging, and tentacle-swaying animations.

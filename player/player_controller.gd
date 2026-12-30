@@ -1,10 +1,13 @@
 class_name PlayerController
 extends CharacterBody3D
-## 1st/3rd-Person Starfleet Explorer Controller with:
-## - Fixed forward character facing & articulated walk/sprint/jump/hover/action animations
-## - Translucent BLUE ghost placement previews for ALL 3 modes (Full Block, 1/8 Carved Stamp, 1/8 Micro-Chisel)
-## - 1st-person held Starfleet Multi-Tool viewmodel, visible excavation/materialization beam,
-##   progressive hold-to-dig excavation, 3D tumbling voxel debris particles, and procedural sci-fi SFX.
+## 1st/3rd-Person Starfleet Explorer Controller (v0.6.0) with 7-Slot Toolbelt:
+##   1: Bare Hands (character-matched voxel hands, gather soft terrain & place blocks)
+##   2: Type-II Starfleet Hand Phaser (continuous phaser beam & classic Trek phaser audio)
+##   3: Precision 1/8 Micro-Laser Chisel (surgical micro-phaser carve/add + X symmetry)
+##   4: Replicator Pattern Stamper (48+ 1/8 carved patterns + 48-orientation Blue 3D Ghost)
+##   5: Mark IX Starfleet Tricorder (holographic scan cone, never re-scans cataloged items)
+##   6: 3x3 Plasma Terrain Shaper (3x3 tunnel excavation & 3x3 deck/wall placement with 3x3 Blue Ghost)
+##   7: Starfleet Hydro-Siphon Canister (scoop & pour flowing waterfalls, oceans & alien fluids!)
 
 signal tool_state_changed()
 signal status_message(msg: String)
@@ -14,7 +17,15 @@ signal interact_prompt_changed(prompt: String)
 signal interact_requested(kind: String, payload: Dictionary)
 signal underwater_state_changed(liquid_id: String)
 
-enum ToolMode { FULL_BLOCK = 1, CARVED_STAMP = 2, MICRO_CHISEL = 3, TRICORDER = 4 }
+enum ToolMode {
+	HANDS = 1,
+	PHASER = 2,
+	MICRO_CHISEL = 3,
+	CARVED_STAMP = 4,
+	TRICORDER = 5,
+	PLASMA_SHAPER = 6,
+	HYDRO_SIPHON = 7,
+}
 
 const WALK_SPEED := 6.2
 const SPRINT_SPEED := 10.5
@@ -25,10 +36,11 @@ const REACH := 8.0
 var world: VoxelWorld
 var ui_open: bool = false
 
-var tool_mode: int = ToolMode.FULL_BLOCK
+var tool_mode: int = ToolMode.HANDS
 var selected_block_id: String = "sf_tng_hull"
 var selected_accent_id: String = "sf_lcars_amber"
 var selected_pattern_id: String = "lcars_console_angled"
+var siphon_liquid_id: String = "earth_water"
 var stamp_rot_idx: int = 0 # 0..23
 var stamp_mirrored: bool = false
 var chisel_mirror_x: bool = false
@@ -44,9 +56,10 @@ var _headlamp_spot: SpotLight3D
 var _headlamp_fill: OmniLight3D
 var _avatar: VoxelCharacterRig
 
-# Target highlights & BLUE ghost previews for ALL placement modes
+# Target highlights & BLUE ghost previews for ALL placement modes (including 3x3 Shaper!)
 var _highlight_macro: MeshInstance3D
 var _place_ghost_macro: MeshInstance3D
+var _shaper_ghost_nodes: Array[MeshInstance3D] = []
 var _highlight_micro: MeshInstance3D
 var _highlight_micro_mirror: MeshInstance3D
 var _place_ghost_micro: MeshInstance3D
@@ -55,11 +68,19 @@ var _stamp_ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _target_mat: StandardMaterial3D
 
-# 1st-person held Starfleet Multi-Tool & Mark IX Tricorder viewmodels + beams
+# 1st-person held tool viewmodels (Hands, Phaser/Chisel/Stamper, Tricorder, 3x3 Shaper, Hydro-Siphon)
 var _tool_pivot: Node3D
+var _hands_group: Node3D
+var _hand_left: Node3D
+var _hand_right: Node3D
+var _hand_punch_side: int = 1
 var _multitool_group: Node3D
 var _tricorder_group: Node3D
 var _tricorder_tip: Node3D
+var _shaper_group: Node3D
+var _shaper_tip: Node3D
+var _siphon_group: Node3D
+var _siphon_core_mat: StandardMaterial3D
 var _tool_emitter_mesh: MeshInstance3D
 var _tool_emitter_mat: StandardMaterial3D
 var _tool_tip: Node3D
@@ -68,24 +89,25 @@ var _beam_mat: StandardMaterial3D
 var _scan_cone: MeshInstance3D
 var _scan_cone_mat: StandardMaterial3D
 var _scan_ring: MeshInstance3D
+var _scan_ring_mat: StandardMaterial3D
 var _beam_flash_timer: float = 0.0
 var _beam_target_pos: Vector3 = Vector3.ZERO
 var _tool_recoil: float = 0.0
 var _bob_phase: float = 0.0
 
-# Tricorder active scan & world interaction state
+# Tricorder, interaction, swimming & progressive digging state
 var _scan_target_key: String = ""
 var _scan_progress: float = 0.0
 var _scan_sfx_accum: float = 0.0
+var _already_scanned_notified: bool = false
 var _last_interact_prompt: String = ""
 var _current_interactable: Dictionary = {}
 var _last_telemetry_empty: bool = true
 var _in_liquid: bool = false
 var _last_eye_liquid: String = ""
 var _swim_sfx_accum: float = 0.0
-var _sfx_splash: AudioStreamWAV
+var _hard_block_toast_cd: float = 0.0
 
-# Progressive hold-to-dig & hold-to-chisel state
 var _digging_vox: Vector3i = Vector3i(999999, 999999, 999999)
 var _dig_progress: float = 0.0
 var _dig_duration: float = 0.34
@@ -110,6 +132,8 @@ var _sfx_place: AudioStreamWAV
 var _sfx_chisel: AudioStreamWAV
 var _sfx_tricorder: AudioStreamWAV
 var _sfx_unlock: AudioStreamWAV
+var _sfx_splash: AudioStreamWAV
+var _sfx_punch: AudioStreamWAV
 
 var _quick_blocks: Array[String] = [
 	"sf_tng_hull", "sf_tng_wall", "sf_lcars_amber", "sf_lcars_cyan",
@@ -140,7 +164,6 @@ func _ready() -> void:
 	_head.add_child(_camera)
 	_camera.make_current()
 
-	# Starfleet Personal Exploration Beacon / Cave Headlamp ([L] to toggle!)
 	_headlamp_spot = SpotLight3D.new()
 	_headlamp_spot.name = "StarfleetHeadlamp"
 	_headlamp_spot.light_color = Color("#e0f2fe")
@@ -164,7 +187,6 @@ func _ready() -> void:
 	_avatar = VoxelCharacterRig.new()
 	add_child(_avatar)
 	_avatar.build_from_config(GameState.player_character)
-	# VoxelCharacterRig faces +Z while Camera3D looks down -Z -> rotate PI so character faces forward!
 	_avatar.rotation.y = PI
 	_avatar.visible = false
 
@@ -183,7 +205,6 @@ func _ready() -> void:
 
 
 func _setup_previews() -> void:
-	# Subtle amber target highlight (shows block/subvoxel that Left-Click will dig/carve)
 	_target_mat = StandardMaterial3D.new()
 	_target_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_target_mat.albedo_color = Color(1.0, 0.62, 0.15, 0.24)
@@ -192,7 +213,6 @@ func _setup_previews() -> void:
 	_target_mat.emission_energy_multiplier = 1.25
 	_target_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
-	# Translucent holographic BLUE ghost material for ALL placement previews!
 	_ghost_mat = StandardMaterial3D.new()
 	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ghost_mat.albedo_color = Color(0.16, 0.68, 1.0, 0.42)
@@ -210,14 +230,24 @@ func _setup_previews() -> void:
 	_highlight_macro.visible = false
 	add_child(_highlight_macro)
 
-	_place_ghost_macro = MeshInstance3D.new()
 	var gbm := BoxMesh.new()
 	gbm.size = Vector3.ONE * 0.996
+	_place_ghost_macro = MeshInstance3D.new()
 	_place_ghost_macro.mesh = gbm
 	_place_ghost_macro.material_override = _ghost_mat
 	_place_ghost_macro.top_level = true
 	_place_ghost_macro.visible = false
 	add_child(_place_ghost_macro)
+
+	# 3x3 Plasma Shaper Blue Ghost Grid (9 translucent blue ghost cubes!)
+	for _i in range(9):
+		var sg := MeshInstance3D.new()
+		sg.mesh = gbm
+		sg.material_override = _ghost_mat
+		sg.top_level = true
+		sg.visible = false
+		add_child(sg)
+		_shaper_ghost_nodes.append(sg)
 
 	var mbm := BoxMesh.new()
 	mbm.size = Vector3.ONE * (1.0 / 8.0 + 0.008)
@@ -260,7 +290,6 @@ func _setup_previews() -> void:
 
 
 func _setup_viewmodel_and_beam() -> void:
-	## Compact 1st-person held Starfleet Phase-Excavator / Replicator Multi-Tool!
 	_tool_pivot = Node3D.new()
 	_tool_pivot.name = "HeldToolPivot"
 	_tool_pivot.position = Vector3(0.32, -0.27, -0.48)
@@ -289,51 +318,42 @@ func _setup_viewmodel_and_beam() -> void:
 	_tool_emitter_mat.emission = Color("#38bdf8")
 	_tool_emitter_mat.emission_energy_multiplier = 2.6
 
-	# Main sleek Starfleet ergonomic handle & chassis (Modes 1-3)
+	# --- 1. BARE HANDS (Mode 1 — matches your custom character's skin & uniform sleeve!) ---
+	_hands_group = Node3D.new()
+	_hands_group.name = "BareHandsGroup"
+	_tool_pivot.add_child(_hands_group)
+
+	var skin_col := Color(String(GameState.player_character.get("skin_color", "#e6bc98")))
+	var sleeve_col := Color(String(GameState.player_character.get("uniform_primary", "#9f2431")))
+	var catalog: Node = get_node_or_null("/root/AssetCatalog") if is_inside_tree() else null
+	var skin_mat: Material = catalog.get_bio_material("skin_smooth", skin_col, 0.0, Color.BLACK, 0.0, 2.0) if catalog != null else body_mat
+	var sleeve_mat: Material = catalog.get_bio_material("uni_starfleet_cloth", sleeve_col, 0.05, Color.BLACK, 0.0, 2.2) if catalog != null else grip_mat
+
+	_hand_right = Node3D.new()
+	_hand_right.position = Vector3(0.02, -0.04, 0.02)
+	_hands_group.add_child(_hand_right)
+	_add_vm_box(_hand_right, Vector3(0.11, 0.11, 0.24), Vector3(0.0, -0.04, 0.12), sleeve_mat, Vector3(8, -12, 0))
+	_add_vm_box(_hand_right, Vector3(0.10, 0.095, 0.13), Vector3(-0.015, -0.01, -0.05), skin_mat, Vector3(12, -16, 4))
+
+	_hand_left = Node3D.new()
+	_hand_left.position = Vector3(-0.62, -0.06, 0.06)
+	_hands_group.add_child(_hand_left)
+	_add_vm_box(_hand_left, Vector3(0.11, 0.11, 0.24), Vector3(0.0, -0.04, 0.12), sleeve_mat, Vector3(8, 12, 0))
+	_add_vm_box(_hand_left, Vector3(0.10, 0.095, 0.13), Vector3(0.015, -0.01, -0.05), skin_mat, Vector3(12, 16, -4))
+
+	# --- 2. TYPE-II HAND PHASER / CHISEL / STAMPER (Modes 2, 3, 4) ---
 	_multitool_group = Node3D.new()
 	_multitool_group.name = "MultiToolGroup"
 	_tool_pivot.add_child(_multitool_group)
-
-	var handle := MeshInstance3D.new()
-	var hm := BoxMesh.new()
-	hm.size = Vector3(0.055, 0.13, 0.075)
-	handle.mesh = hm
-	handle.material_override = grip_mat
-	handle.position = Vector3(0.0, -0.06, 0.04)
-	handle.rotation_degrees = Vector3(18.0, 0.0, 0.0)
-	_multitool_group.add_child(handle)
-
-	var chassis := MeshInstance3D.new()
-	var cm := BoxMesh.new()
-	cm.size = Vector3(0.072, 0.068, 0.24)
-	chassis.mesh = cm
-	chassis.material_override = body_mat
-	chassis.position = Vector3(0.0, 0.015, -0.03)
-	_multitool_group.add_child(chassis)
-
-	# LCARS dorsal indicator strip
-	var lcars_strip := MeshInstance3D.new()
-	var lm := BoxMesh.new()
-	lm.size = Vector3(0.046, 0.014, 0.12)
-	lcars_strip.mesh = lm
-	lcars_strip.material_override = trim_mat
-	lcars_strip.position = Vector3(0.0, 0.052, -0.01)
-	_multitool_group.add_child(lcars_strip)
-
-	# Mode-colored forward emitter barrel & crystal lens
-	_tool_emitter_mesh = MeshInstance3D.new()
-	var em := BoxMesh.new()
-	em.size = Vector3(0.048, 0.044, 0.08)
-	_tool_emitter_mesh.mesh = em
-	_tool_emitter_mesh.material_override = _tool_emitter_mat
-	_tool_emitter_mesh.position = Vector3(0.0, 0.016, -0.175)
-	_multitool_group.add_child(_tool_emitter_mesh)
-
+	_add_vm_box(_multitool_group, Vector3(0.055, 0.13, 0.075), Vector3(0.0, -0.06, 0.04), grip_mat, Vector3(18, 0, 0))
+	_add_vm_box(_multitool_group, Vector3(0.072, 0.068, 0.24), Vector3(0.0, 0.015, -0.03), body_mat)
+	_add_vm_box(_multitool_group, Vector3(0.046, 0.014, 0.12), Vector3(0.0, 0.052, -0.01), trim_mat)
+	_tool_emitter_mesh = _add_vm_box(_multitool_group, Vector3(0.048, 0.044, 0.08), Vector3(0.0, 0.016, -0.175), _tool_emitter_mat)
 	_tool_tip = Node3D.new()
 	_tool_tip.position = Vector3(0.0, 0.016, -0.22)
 	_multitool_group.add_child(_tool_tip)
 
-	# --- HELD MARK IX STARFLEET TRICORDER (Mode 4!) ---
+	# --- 3. MARK IX STARFLEET TRICORDER (Mode 5) ---
 	_tricorder_group = Node3D.new()
 	_tricorder_group.name = "TricorderGroup"
 	_tricorder_group.visible = false
@@ -350,56 +370,49 @@ func _setup_viewmodel_and_beam() -> void:
 	tri_screen_mat.emission = Color("#38bdf8")
 	tri_screen_mat.emission_energy_multiplier = 2.0
 
-	var tri_base := MeshInstance3D.new()
-	var tbm := BoxMesh.new()
-	tbm.size = Vector3(0.115, 0.032, 0.165)
-	tri_base.mesh = tbm
-	tri_base.material_override = tri_body_mat
-	tri_base.position = Vector3(-0.02, -0.02, -0.01)
-	tri_base.rotation_degrees = Vector3(16.0, 10.0, 0.0)
-	_tricorder_group.add_child(tri_base)
-
-	var tri_flap := MeshInstance3D.new()
-	var tfm := BoxMesh.new()
-	tfm.size = Vector3(0.115, 0.095, 0.024)
-	tri_flap.mesh = tfm
-	tri_flap.material_override = tri_body_mat
-	tri_flap.position = Vector3(-0.02, 0.042, -0.088)
-	tri_flap.rotation_degrees = Vector3(-22.0, 10.0, 0.0)
-	_tricorder_group.add_child(tri_flap)
-
-	var tri_screen := MeshInstance3D.new()
-	var tsm := BoxMesh.new()
-	tsm.size = Vector3(0.088, 0.062, 0.008)
-	tri_screen.mesh = tsm
-	tri_screen.material_override = tri_screen_mat
-	tri_screen.position = Vector3(-0.02, 0.044, -0.075)
-	tri_screen.rotation_degrees = Vector3(-22.0, 10.0, 0.0)
-	_tricorder_group.add_child(tri_screen)
-
-	var tri_lcars := MeshInstance3D.new()
-	var tlm := BoxMesh.new()
-	tlm.size = Vector3(0.088, 0.010, 0.055)
-	tri_lcars.mesh = tlm
-	tri_lcars.material_override = trim_mat
-	tri_lcars.position = Vector3(-0.02, 0.002, 0.015)
-	tri_lcars.rotation_degrees = Vector3(16.0, 10.0, 0.0)
-	_tricorder_group.add_child(tri_lcars)
-
-	var tri_bar := MeshInstance3D.new()
-	var tbar := BoxMesh.new()
-	tbar.size = Vector3(0.096, 0.016, 0.028)
-	tri_bar.mesh = tbar
-	tri_bar.material_override = tri_screen_mat
-	tri_bar.position = Vector3(-0.02, 0.092, -0.105)
-	tri_bar.rotation_degrees = Vector3(-12.0, 10.0, 0.0)
-	_tricorder_group.add_child(tri_bar)
-
+	_add_vm_box(_tricorder_group, Vector3(0.115, 0.032, 0.165), Vector3(-0.02, -0.02, -0.01), tri_body_mat, Vector3(16, 10, 0))
+	_add_vm_box(_tricorder_group, Vector3(0.115, 0.095, 0.024), Vector3(-0.02, 0.042, -0.088), tri_body_mat, Vector3(-22, 10, 0))
+	_add_vm_box(_tricorder_group, Vector3(0.088, 0.062, 0.008), Vector3(-0.02, 0.044, -0.075), tri_screen_mat, Vector3(-22, 10, 0))
+	_add_vm_box(_tricorder_group, Vector3(0.088, 0.010, 0.055), Vector3(-0.02, 0.002, 0.015), trim_mat, Vector3(16, 10, 0))
+	_add_vm_box(_tricorder_group, Vector3(0.096, 0.016, 0.028), Vector3(-0.02, 0.092, -0.105), tri_screen_mat, Vector3(-12, 10, 0))
 	_tricorder_tip = Node3D.new()
 	_tricorder_tip.position = Vector3(-0.02, 0.092, -0.13)
 	_tricorder_group.add_child(_tricorder_tip)
 
-	# Holographic Cyan Tricorder Scan Cone & Target Ring!
+	# --- 4. 3x3 PLASMA TERRAIN SHAPER (Mode 6 — Heavy Dual-Barrel Engineering Rifle!) ---
+	_shaper_group = Node3D.new()
+	_shaper_group.name = "PlasmaShaperGroup"
+	_shaper_group.visible = false
+	_tool_pivot.add_child(_shaper_group)
+	var shaper_glow := StandardMaterial3D.new()
+	shaper_glow.albedo_color = Color("#fbbf24")
+	shaper_glow.emission_enabled = true
+	shaper_glow.emission = Color("#f59e0b")
+	shaper_glow.emission_energy_multiplier = 2.8
+	_add_vm_box(_shaper_group, Vector3(0.11, 0.09, 0.34), Vector3(0.0, 0.01, -0.04), grip_mat)
+	_add_vm_box(_shaper_group, Vector3(0.13, 0.045, 0.24), Vector3(0.0, 0.065, -0.03), body_mat)
+	_add_vm_box(_shaper_group, Vector3(0.038, 0.038, 0.20), Vector3(-0.036, 0.01, -0.24), shaper_glow)
+	_add_vm_box(_shaper_group, Vector3(0.038, 0.038, 0.20), Vector3(0.036, 0.01, -0.24), shaper_glow)
+	_shaper_tip = Node3D.new()
+	_shaper_tip.position = Vector3(0.0, 0.01, -0.35)
+	_shaper_group.add_child(_shaper_tip)
+
+	# --- 5. HYDRO-SIPHON CONTAINMENT CANISTER (Mode 7 — Glowing Fluid Cylinder!) ---
+	_siphon_group = Node3D.new()
+	_siphon_group.name = "HydroSiphonGroup"
+	_siphon_group.visible = false
+	_tool_pivot.add_child(_siphon_group)
+	_siphon_core_mat = StandardMaterial3D.new()
+	_siphon_core_mat.albedo_color = Color("#38bdf8")
+	_siphon_core_mat.emission_enabled = true
+	_siphon_core_mat.emission = Color("#38bdf8")
+	_siphon_core_mat.emission_energy_multiplier = 2.2
+	_add_vm_box(_siphon_group, Vector3(0.12, 0.03, 0.12), Vector3(0.0, -0.08, -0.02), body_mat)
+	_add_vm_box(_siphon_group, Vector3(0.12, 0.03, 0.12), Vector3(0.0, 0.09, -0.02), body_mat)
+	_add_vm_box(_siphon_group, Vector3(0.085, 0.15, 0.085), Vector3(0.0, 0.005, -0.02), _siphon_core_mat)
+	_add_vm_box(_siphon_group, Vector3(0.04, 0.04, 0.11), Vector3(0.0, 0.075, -0.10), grip_mat)
+
+	# Holographic Scan Cone & Target Ring (Tricorder)
 	_scan_cone_mat = StandardMaterial3D.new()
 	_scan_cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_scan_cone_mat.albedo_color = Color(0.18, 0.86, 1.0, 0.24)
@@ -421,6 +434,7 @@ func _setup_viewmodel_and_beam() -> void:
 	_scan_cone.visible = false
 	add_child(_scan_cone)
 
+	_scan_ring_mat = _scan_cone_mat.duplicate() as StandardMaterial3D
 	_scan_ring = MeshInstance3D.new()
 	var sr_torus := TorusMesh.new()
 	sr_torus.inner_radius = 0.62
@@ -428,12 +442,12 @@ func _setup_viewmodel_and_beam() -> void:
 	sr_torus.rings = 20
 	sr_torus.ring_segments = 8
 	_scan_ring.mesh = sr_torus
-	_scan_ring.material_override = _scan_cone_mat
+	_scan_ring.material_override = _scan_ring_mat
 	_scan_ring.top_level = true
 	_scan_ring.visible = false
 	add_child(_scan_ring)
 
-	# Visible glowing energy beam from tool tip to targeted block!
+	# Visible glowing Phaser / Replicator beam
 	_beam_mat = StandardMaterial3D.new()
 	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_beam_mat.albedo_color = Color(1.0, 0.72, 0.22, 0.85)
@@ -453,6 +467,18 @@ func _setup_viewmodel_and_beam() -> void:
 	_tool_beam.top_level = true
 	_tool_beam.visible = false
 	add_child(_tool_beam)
+
+
+func _add_vm_box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	parent.add_child(mi)
+	return mi
 
 
 func _setup_sfx() -> void:
@@ -475,36 +501,10 @@ func _setup_sfx() -> void:
 	_sfx_tricorder = _synth_tricorder_warble(0.24)
 	_sfx_unlock = _synth_unlock_chime(0.38)
 	_sfx_splash = _synth_splash_sfx(0.26)
-
-
-func _synth_splash_sfx(dur: float) -> AudioStreamWAV:
-	## Bubbly filtered noise burst for splashing into / swimming through water!
-	var rate := 22050
-	var count := int(dur * float(rate))
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var lp := 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8080
-	for i in range(count):
-		var t := float(i) / float(maxi(count - 1, 1))
-		var env := minf(t / 0.08, 1.0) * pow(1.0 - t, 1.4)
-		var raw := rng.randf_range(-1.0, 1.0)
-		lp = lerpf(lp, raw, 0.14 + 0.18 * (1.0 - t))
-		var bubble := sin(t * TAU * (280.0 + t * 420.0)) * 0.22 * (1.0 - t)
-		var s := clampi(int((lp * 0.85 + bubble) * env * 0.42 * 32767.0), -32767, 32767)
-		pcm[i * 2] = s & 0xFF
-		pcm[i * 2 + 1] = (s >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = pcm
-	return wav
+	_sfx_punch = _synth_wav(0.09, 130.0, 58.0, 0.36, true)
 
 
 func _synth_phaser_ignition(dur: float) -> AudioStreamWAV:
-	## Iconic Starfleet Type-II Hand Phaser ignition snap & energy lock-in!
 	var rate := 22050
 	var count := int(dur * float(rate))
 	var pcm := PackedByteArray()
@@ -516,7 +516,6 @@ func _synth_phaser_ignition(dur: float) -> AudioStreamWAV:
 	for i in range(count):
 		var t := float(i) / float(maxi(count - 1, 1))
 		var env := minf(t / 0.08, 1.0) * (1.0 - t * 0.65)
-		# Rapid upward surge (1450 -> 2650 Hz) settling into singing beam carrier (1820 Hz)
 		var base_f := lerpf(1450.0, 2650.0, t / 0.22) if t < 0.22 else lerpf(2650.0, 1820.0, (t - 0.22) / 0.78)
 		var mod := sin(t * TAU * 42.0) * 165.0
 		ph1 += TAU * (base_f + mod) / float(rate)
@@ -528,15 +527,11 @@ func _synth_phaser_ignition(dur: float) -> AudioStreamWAV:
 		pcm[i * 2] = s & 0xFF
 		pcm[i * 2 + 1] = (s >> 8) & 0xFF
 	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = pcm
+	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
 	return wav
 
 
 func _synth_phaser_beam_loop(dur: float) -> AudioStreamWAV:
-	## Seamless looping TNG/DS9/Voyager Starfleet Phaser beam hum (dual-harmonic FM shimmer + ring-mod).
 	var rate := 22050
 	var count := int(dur * float(rate))
 	var pcm := PackedByteArray()
@@ -547,10 +542,9 @@ func _synth_phaser_beam_loop(dur: float) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 74656
 	for i in range(count):
-		var t := float(i) / float(count) # 0..1 periodic for click-free seamless loop!
+		var t := float(i) / float(count)
 		var fm := sin(t * TAU * 14.0) * 135.0 + sin(t * TAU * 4.0) * 45.0
-		var f_car := 1760.0 + fm
-		ph1 += TAU * f_car / float(rate)
+		ph1 += TAU * (1760.0 + fm) / float(rate)
 		ph2 += TAU * (2640.0 - fm * 0.7) / float(rate)
 		ph_sub += TAU * (440.0 + sin(t * TAU * 6.0) * 18.0) / float(rate)
 		var ring := 0.70 + 0.30 * sin(t * TAU * 26.0)
@@ -560,18 +554,12 @@ func _synth_phaser_beam_loop(dur: float) -> AudioStreamWAV:
 		pcm[i * 2] = s & 0xFF
 		pcm[i * 2 + 1] = (s >> 8) & 0xFF
 	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_begin = 0
-	wav.loop_end = count
-	wav.data = pcm
+	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD; wav.loop_begin = 0; wav.loop_end = count; wav.data = pcm
 	return wav
 
 
 func _synth_micro_phaser_pulse(dur: float) -> AudioStreamWAV:
-	## Precision Setting-1 surgical micro-phaser zap for 1/8 voxel chiseling!
 	var rate := 22050
 	var count := int(dur * float(rate))
 	var pcm := PackedByteArray()
@@ -588,15 +576,11 @@ func _synth_micro_phaser_pulse(dur: float) -> AudioStreamWAV:
 		pcm[i * 2] = s & 0xFF
 		pcm[i * 2 + 1] = (s >> 8) & 0xFF
 	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = pcm
+	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
 	return wav
 
 
 func _synth_phaser_vaporize(dur: float) -> AudioStreamWAV:
-	## Satisfying phase-dissolve discharge + tactile mineral pop when a block finishes excavating!
 	var rate := 22050
 	var count := int(dur * float(rate))
 	var pcm := PackedByteArray()
@@ -615,10 +599,7 @@ func _synth_phaser_vaporize(dur: float) -> AudioStreamWAV:
 		pcm[i * 2] = s & 0xFF
 		pcm[i * 2 + 1] = (s >> 8) & 0xFF
 	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = pcm
+	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
 	return wav
 
 
@@ -631,7 +612,6 @@ func _synth_tricorder_warble(dur: float) -> AudioStreamWAV:
 	for i in range(count):
 		var t := float(i) / float(maxi(count - 1, 1))
 		var env := sin(t * PI)
-		# Classic Starfleet Tricorder rapid FM trill warble!
 		var freq := 1380.0 + sin(t * TAU * 7.0) * 320.0 + sin(t * TAU * 2.0) * 140.0
 		phase += TAU * freq / float(rate)
 		var sig := sin(phase) * 0.65 + sin(phase * 1.5) * 0.25
@@ -639,10 +619,7 @@ func _synth_tricorder_warble(dur: float) -> AudioStreamWAV:
 		pcm[i * 2] = s & 0xFF
 		pcm[i * 2 + 1] = (s >> 8) & 0xFF
 	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = pcm
+	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
 	return wav
 
 
@@ -662,10 +639,29 @@ func _synth_unlock_chime(dur: float) -> AudioStreamWAV:
 		pcm[i * 2] = s & 0xFF
 		pcm[i * 2 + 1] = (s >> 8) & 0xFF
 	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = pcm
+	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
+	return wav
+
+
+func _synth_splash_sfx(dur: float) -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(dur * float(rate))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var lp := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8080
+	for i in range(count):
+		var t := float(i) / float(maxi(count - 1, 1))
+		var env := minf(t / 0.08, 1.0) * pow(1.0 - t, 1.4)
+		var raw := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, raw, 0.14 + 0.18 * (1.0 - t))
+		var bubble := sin(t * TAU * (280.0 + t * 420.0)) * 0.22 * (1.0 - t)
+		var s := clampi(int((lp * 0.85 + bubble) * env * 0.42 * 32767.0), -32767, 32767)
+		pcm[i * 2] = s & 0xFF
+		pcm[i * 2 + 1] = (s >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
 	return wav
 
 
@@ -689,10 +685,7 @@ func _synth_wav(dur: float, f0: float, f1: float, amp: float, add_noise: bool) -
 		pcm[i * 2] = s & 0xFF
 		pcm[i * 2 + 1] = (s >> 8) & 0xFF
 	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = pcm
+	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
 	return wav
 
 
@@ -707,22 +700,34 @@ func _play_sfx(wav: AudioStreamWAV, pitch: float = 1.0) -> void:
 
 
 func _update_tool_visuals() -> void:
-	if _multitool_group != null and _tricorder_group != null:
-		var is_tri := (tool_mode == ToolMode.TRICORDER)
-		_multitool_group.visible = not is_tri
-		_tricorder_group.visible = is_tri
-		if not is_tri:
-			if _scan_cone != null: _scan_cone.visible = false
-			if _scan_ring != null: _scan_ring.visible = false
-			_scan_target_key = ""
-			_scan_progress = 0.0
-			if not _last_telemetry_empty:
-				_last_telemetry_empty = true
-				tricorder_telemetry_changed.emit({})
+	if _hands_group != null: _hands_group.visible = (tool_mode == ToolMode.HANDS)
+	if _multitool_group != null: _multitool_group.visible = tool_mode in [ToolMode.PHASER, ToolMode.MICRO_CHISEL, ToolMode.CARVED_STAMP]
+	if _tricorder_group != null: _tricorder_group.visible = (tool_mode == ToolMode.TRICORDER)
+	if _shaper_group != null: _shaper_group.visible = (tool_mode == ToolMode.PLASMA_SHAPER)
+	if _siphon_group != null: _siphon_group.visible = (tool_mode == ToolMode.HYDRO_SIPHON)
+
+	if tool_mode != ToolMode.TRICORDER:
+		if _scan_cone != null: _scan_cone.visible = false
+		if _scan_ring != null: _scan_ring.visible = false
+		_scan_target_key = ""
+		_scan_progress = 0.0
+		if not _last_telemetry_empty:
+			_last_telemetry_empty = true
+			tricorder_telemetry_changed.emit({})
+
+	if _siphon_core_mat != null:
+		var col := Color("#38bdf8")
+		if siphon_liquid_id == "trill_pool": col = Color("#22d3ee")
+		elif siphon_liquid_id == "great_link_gold": col = Color("#fde047")
+		elif siphon_liquid_id == "demon_silver_blood": col = Color("#e2e8f0")
+		elif siphon_liquid_id == "vulcan_lava": col = Color("#f97316")
+		_siphon_core_mat.albedo_color = col
+		_siphon_core_mat.emission = col
+
 	if _tool_emitter_mat == null:
 		return
 	match tool_mode:
-		ToolMode.FULL_BLOCK:
+		ToolMode.PHASER:
 			_tool_emitter_mat.albedo_color = Color("#f59e0b")
 			_tool_emitter_mat.emission = Color("#fb923c")
 		ToolMode.CARVED_STAMP:
@@ -731,9 +736,6 @@ func _update_tool_visuals() -> void:
 		ToolMode.MICRO_CHISEL:
 			_tool_emitter_mat.albedo_color = Color("#c084fc")
 			_tool_emitter_mat.emission = Color("#a855f7")
-		ToolMode.TRICORDER:
-			_tool_emitter_mat.albedo_color = Color("#22d3ee")
-			_tool_emitter_mat.emission = Color("#38bdf8")
 
 
 func _refresh_stamp_ghost_mesh() -> void:
@@ -777,6 +779,17 @@ func select_pattern(pid: String) -> void:
 	tool_state_changed.emit()
 
 
+func _select_tool_mode(new_mode: int, toast: String = "") -> void:
+	tool_mode = new_mode
+	_reset_dig_state()
+	_update_tool_visuals()
+	if new_mode == ToolMode.CARVED_STAMP:
+		_refresh_stamp_ghost_mesh()
+	if toast != "":
+		status_message.emit(toast)
+	tool_state_changed.emit()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if ui_open:
 		return
@@ -794,6 +807,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not mb.pressed:
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				_reset_dig_state()
+				_already_scanned_notified = false
 			return
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -802,6 +816,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if tool_mode == ToolMode.MICRO_CHISEL:
 				_handle_chisel_carve()
 				_chisel_repeat_cd = 0.16
+			elif tool_mode == ToolMode.HYDRO_SIPHON:
+				_handle_siphon_scoop()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_handle_secondary_action()
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -815,28 +831,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not k.pressed or k.echo:
 			return
 		match k.keycode:
-			KEY_1:
-				tool_mode = ToolMode.FULL_BLOCK
-				_reset_dig_state()
-				_update_tool_visuals()
-				tool_state_changed.emit()
-			KEY_2:
-				tool_mode = ToolMode.CARVED_STAMP
-				_reset_dig_state()
-				_update_tool_visuals()
-				_refresh_stamp_ghost_mesh()
-				tool_state_changed.emit()
-			KEY_3:
-				tool_mode = ToolMode.MICRO_CHISEL
-				_reset_dig_state()
-				_update_tool_visuals()
-				tool_state_changed.emit()
-			KEY_4:
-				tool_mode = ToolMode.TRICORDER
-				_reset_dig_state()
-				_update_tool_visuals()
-				status_message.emit("Starfleet Mark IX Tricorder active — Aim & Hold Left-Click to scan flora, minerals & wildlife!")
-				tool_state_changed.emit()
+			KEY_1: _select_tool_mode(ToolMode.HANDS, "Equipped: Bare Hands (Gather soft earth/flora & place blocks)")
+			KEY_2: _select_tool_mode(ToolMode.PHASER, "Equipped: Type-II Starfleet Hand Phaser (Excavate rock, hulls & ores)")
+			KEY_3: _select_tool_mode(ToolMode.MICRO_CHISEL, "Equipped: 1/8 Precision Micro-Laser Chisel")
+			KEY_4: _select_tool_mode(ToolMode.CARVED_STAMP, "Equipped: Replicator 1/8 Pattern Stamper (R: Rotate, M: Mirror)")
+			KEY_5: _select_tool_mode(ToolMode.TRICORDER, "Equipped: Mark IX Starfleet Tricorder — Aim & Hold LMB to scan!")
+			KEY_6: _select_tool_mode(ToolMode.PLASMA_SHAPER, "Equipped: 3x3 Plasma Terrain Shaper (Carve 3x3 tunnels / Build 3x3 decks!)")
+			KEY_7: _select_tool_mode(ToolMode.HYDRO_SIPHON, "Equipped: Hydro-Siphon Canister (LMB: Scoop Liquid | RMB: Pour Flowing Liquid!)")
 			KEY_E:
 				if not _current_interactable.is_empty():
 					_play_sfx(_sfx_place, 1.12)
@@ -909,6 +910,8 @@ func _cycle_quick_selection(delta_dir: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	_tick_particles(delta)
+	if _hard_block_toast_cd > 0.0:
+		_hard_block_toast_cd = maxf(0.0, _hard_block_toast_cd - delta)
 
 	if ui_open:
 		velocity.x = lerpf(velocity.x, 0.0, delta * 10.0)
@@ -928,7 +931,6 @@ func _physics_process(delta: float) -> void:
 	if input_vec.length() > 1.0:
 		input_vec = input_vec.normalized()
 
-	# Detect swimming / buoyancy inside translucent planets' water, symbiont pools, Great Link & oceans!
 	var feet_liq := world.get_liquid_at_world(_world_to_voxel(position + Vector3(0.0, 0.30, 0.0))) if world != null else ""
 	var mid_liq := world.get_liquid_at_world(_world_to_voxel(position + Vector3(0.0, 0.92, 0.0))) if world != null else ""
 	var eye_liq := world.get_liquid_at_world(_world_to_voxel(_camera.global_position)) if world != null else ""
@@ -954,14 +956,12 @@ func _physics_process(delta: float) -> void:
 	velocity.x = lerpf(velocity.x, move_dir.x * spd, clampf(delta * (6.5 if _in_liquid else 12.0), 0.0, 1.0))
 	velocity.z = lerpf(velocity.z, move_dir.z * spd, clampf(delta * (6.5 if _in_liquid else 12.0), 0.0, 1.0))
 
-	# Update Risan Nectar soft cave-vision aura (illuminates dark caves even with headlamp OFF!)
 	var has_aura := GameState.has_buff("risan_nectar")
 	_headlamp_fill.visible = beacon_on or has_aura
 	_headlamp_fill.light_energy = 1.65 if (beacon_on and has_aura) else (1.35 if beacon_on else 1.25)
 	_headlamp_fill.omni_range = 20.0 if has_aura else 14.0
 	_headlamp_fill.light_color = Color("#fde68a") if (has_aura and not beacon_on) else Color("#bae6fd")
 
-	# Never fall into unloaded chunks while sprinting! Hold vertical altitude cleanly until chunk finishes loading.
 	var cur_chunk_loaded := world == null or world.is_chunk_loaded_at(position)
 	var next_chunk_loaded := world == null or world.is_chunk_loaded_at(position + Vector3(velocity.x, 0.0, velocity.z) * maxf(delta * 4.0, 0.12))
 	if not next_chunk_loaded:
@@ -977,7 +977,6 @@ func _physics_process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_CTRL): vy -= 7.5
 		velocity.y = lerpf(velocity.y, vy, clampf(delta * 10.0, 0.0, 1.0))
 	elif _in_liquid:
-		# Smooth buoyant swimming physics: Space swims up / hops out at surface, Ctrl dives down!
 		var target_vy := -1.15
 		if Input.is_key_pressed(KEY_SPACE):
 			target_vy = 5.4 if mid_liq == "" else 4.2
@@ -998,8 +997,6 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Automatic Anti-Stuck Terrain Rescue: only triggers if ALL 3 body points are completely buried
-	# in solid rock for >= 0.45s continuously, and nudges to the nearest local cave air pocket first!
 	if world != null and cur_chunk_loaded:
 		var feet_v := _world_to_voxel(position + Vector3(0.0, 0.28, 0.0))
 		var mid_v := _world_to_voxel(position + Vector3(0.0, 0.86, 0.0))
@@ -1025,15 +1022,12 @@ func _physics_process(delta: float) -> void:
 	if world != null:
 		world.update_player_position(position)
 
-	# Drive articulated character animation (walk / sprint / jump / swim / hover)
 	var horiz_spd := Vector2(velocity.x, velocity.z).length()
 	var speed_ratio := horiz_spd / WALK_SPEED
 	_avatar.set_motion_state(speed_ratio, (not is_on_floor()) or _in_liquid, jetpack_mode or _in_liquid)
 
-	# Animate 1st-person held Starfleet Multi-Tool bob & recoil
 	_update_viewmodel_motion(delta, speed_ratio)
 
-	# Aim raycast -> update blue ghost previews, interactive prompts, Tricorder scanning & digging!
 	var hit := _raycast_voxel()
 	_update_interactable_prompt(hit)
 	_update_aim_preview(hit)
@@ -1054,13 +1048,24 @@ func _update_viewmodel_motion(delta: float, speed_ratio: float) -> void:
 	var amp := clampf(speed_ratio, 0.0, 1.3)
 	var bx := cos(_bob_phase * 0.5) * 0.016 * amp
 	var by := absf(sin(_bob_phase * 0.5)) * 0.020 * amp + sin(_bob_phase) * 0.004
-	_tool_pivot.position = Vector3(0.32 + bx, -0.27 - by + _tool_recoil * 0.03, -0.48 + _tool_recoil * 0.07)
-	_tool_pivot.rotation = Vector3(_tool_recoil * 0.34, -_tool_recoil * 0.12, -bx * 1.6)
+	if tool_mode == ToolMode.HANDS and _hand_left != null and _hand_right != null:
+		_tool_pivot.position = Vector3(0.32 + bx, -0.27 - by, -0.48)
+		_tool_pivot.rotation = Vector3.ZERO
+		var r_punch := _tool_recoil * (1.0 if _hand_punch_side >= 0 else 0.0)
+		var l_punch := _tool_recoil * (1.0 if _hand_punch_side < 0 else 0.0)
+		_hand_right.position = Vector3(0.02 - r_punch * 0.06, -0.04 + r_punch * 0.05, 0.02 - r_punch * 0.22)
+		_hand_left.position = Vector3(-0.62 + l_punch * 0.06, -0.06 + l_punch * 0.05, 0.06 - l_punch * 0.22)
+	else:
+		_tool_pivot.position = Vector3(0.32 + bx, -0.27 - by + _tool_recoil * 0.03, -0.48 + _tool_recoil * 0.07)
+		_tool_pivot.rotation = Vector3(_tool_recoil * 0.34, -_tool_recoil * 0.12, -bx * 1.6)
 
 
 func _get_beam_origin() -> Vector3:
-	if not third_person and _tool_tip != null:
-		return _tool_tip.global_position
+	if not third_person:
+		if tool_mode == ToolMode.PLASMA_SHAPER and _shaper_tip != null:
+			return _shaper_tip.global_position
+		if _tool_tip != null:
+			return _tool_tip.global_position
 	return global_position + Vector3(0.0, 1.18, 0.0) + global_basis.x * 0.32 - global_basis.z * 0.35
 
 
@@ -1085,18 +1090,30 @@ func _show_beam(target_pos: Vector3, col: Color) -> void:
 	_tool_beam.scale = Vector3(1.0, dist, 1.0)
 
 
+func _is_soft_terrain_block(bid: String) -> bool:
+	return bid.contains("grass") or bid.contains("soil") or bid.contains("sand") or bid.contains("snow") \
+		or bid.contains("leaves") or bid.contains("moss") or bid.contains("mud") or bid.contains("turf") \
+		or bid.contains("ash") or bid.contains("dust") or bid.contains("palm") or bid.contains("cactus") \
+		or bid.contains("fern") or bid.contains("shroom") or bid.contains("wood") or bid.contains("coral") \
+		or bid.contains("leola") or bid.contains("jumja") or bid.contains("thatch") or bid.contains("carpet")
+
+
 func _get_block_dig_duration(bid: String) -> float:
 	if bid == "":
 		return 0.25
-	if bid.contains("grass") or bid.contains("soil") or bid.contains("sand") or bid.contains("snow") \
-		or bid.contains("leaves") or bid.contains("moss") or bid.contains("mud") or bid.contains("turf") \
-		or bid.contains("ash") or bid.contains("dust") or bid.contains("palm") or bid.contains("cactus") \
-		or bid.contains("fern") or bid.contains("shroom"):
-		return 0.22
-	if bid.begins_with("ore_") or bid.contains("crystal") or bid.contains("obsidian") \
+	var base := 0.34
+	if _is_soft_terrain_block(bid):
+		base = 0.22
+	elif bid.begins_with("ore_") or bid.contains("crystal") or bid.contains("obsidian") \
 		or bid.contains("borg_") or bid.contains("glacier") or bid.begins_with("tech_"):
-		return 0.45
-	return 0.34
+		base = 0.45
+	if tool_mode == ToolMode.HANDS:
+		return base * 1.65
+	if tool_mode == ToolMode.PHASER:
+		return base * 0.78
+	if tool_mode == ToolMode.PLASMA_SHAPER:
+		return base * 1.15 # slightly longer charge to blast all 9 blocks in a 3x3 face!
+	return base
 
 
 func _get_block_tint(bid: String) -> Color:
@@ -1119,6 +1136,22 @@ func _reset_dig_state() -> void:
 		dig_progress_changed.emit(0.0, "")
 
 
+func _get_3x3_plane_offsets(normal: Vector3) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	var ax := absf(normal.x)
+	var ay := absf(normal.y)
+	var az := absf(normal.z)
+	for a in range(-1, 2):
+		for b in range(-1, 2):
+			if ax >= ay and ax >= az:
+				out.append(Vector3i(0, a, b))
+			elif ay >= ax and ay >= az:
+				out.append(Vector3i(a, 0, b))
+			else:
+				out.append(Vector3i(a, b, 0))
+	return out
+
+
 func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 	if _beam_flash_timer > 0.0:
 		_beam_flash_timer = maxf(0.0, _beam_flash_timer - delta)
@@ -1137,7 +1170,8 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 		_reset_dig_state()
 		return
 
-	if tool_mode == ToolMode.TRICORDER:
+	if tool_mode == ToolMode.TRICORDER or tool_mode == ToolMode.HYDRO_SIPHON:
+		_reset_dig_state()
 		return
 
 	if tool_mode == ToolMode.MICRO_CHISEL:
@@ -1146,7 +1180,6 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 			_chisel_repeat_cd = 0.14
 		return
 
-	# Progressive Hold-to-Dig for Mode 1 & Mode 2!
 	var hp: Vector3 = hit["position"]
 	var hn: Vector3 = hit["normal"]
 	var hit_vox := _world_to_voxel(hp - hn * 0.02)
@@ -1159,6 +1192,18 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 		_reset_dig_state()
 		return
 
+	# Bare Hands can gather soft earth/sand/wood/flora, while hard rock/hull/ores require Phaser [2] or Shaper [6]!
+	if tool_mode == ToolMode.HANDS and not _is_soft_terrain_block(bid):
+		if _hard_block_toast_cd <= 0.0:
+			_hard_block_toast_cd = 1.8
+			_hand_punch_side = -_hand_punch_side
+			_tool_recoil = 0.55
+			_play_sfx(_sfx_punch, 1.35)
+			_avatar.trigger_action_anim("dig", 0.22)
+			status_message.emit("Too dense for Bare Hands — press [2] for Type-II Phaser or [6] for 3x3 Plasma Shaper!")
+		_reset_dig_state()
+		return
+
 	if hit_vox != _digging_vox:
 		_digging_vox = hit_vox
 		_dig_progress = 0.0
@@ -1168,39 +1213,88 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 	var dig_speed_mult := 1.45 if GameState.has_buff("raktajino") else 1.0
 	_dig_progress += (delta * dig_speed_mult) / maxf(_dig_duration, 0.08)
 	_dig_tick_accum += delta
-	_tool_recoil = maxf(_tool_recoil, 0.25 + sin(_dig_progress * 18.0) * 0.12)
-	_show_beam(hp, Color("#fb923c"))
-	# Subtle energetic phaser beam pulse thickness
-	var bw := 1.0 + sin(_dig_progress * 38.0) * 0.28
-	_tool_beam.scale = Vector3(bw, _tool_beam.scale.y, bw)
 
-	# Continuous classic Starfleet Phaser beam ignition + rising-pitch shimmering sustain!
-	if _phaser_loop_player != null:
-		if not _phaser_loop_player.playing:
-			_play_sfx(_sfx_phaser_start, randf_range(0.96, 1.05))
-			_phaser_loop_player.play()
-		_phaser_loop_player.pitch_scale = 0.95 + clampf(_dig_progress, 0.0, 1.0) * 0.22
+	if tool_mode == ToolMode.HANDS:
+		# Manual bare-hands gathering (no laser beam — punch swing & tactile dirt thud!)
+		if _dig_tick_accum >= 0.17:
+			_dig_tick_accum = 0.0
+			_hand_punch_side = -_hand_punch_side
+			_tool_recoil = 0.78
+			_avatar.trigger_action_anim("dig", 0.22)
+			_play_sfx(_sfx_punch, randf_range(0.88, 1.12))
+			_spawn_voxel_burst(hp + hn * 0.08, _get_block_tint(bid), 3, 0.08, false)
+	else:
+		# Starfleet Phaser / 3x3 Plasma Shaper / Pattern Dematerializer Beam!
+		_tool_recoil = maxf(_tool_recoil, 0.25 + sin(_dig_progress * 18.0) * 0.12)
+		var bcol := Color("#fb923c") if tool_mode == ToolMode.PHASER else (Color("#facc15") if tool_mode == ToolMode.PLASMA_SHAPER else Color("#38bdf8"))
+		_show_beam(hp, bcol)
+		var bw := (1.65 if tool_mode == ToolMode.PLASMA_SHAPER else 1.0) + sin(_dig_progress * 38.0) * 0.28
+		_tool_beam.scale = Vector3(bw, _tool_beam.scale.y, bw)
+
+		if _phaser_loop_player != null:
+			if not _phaser_loop_player.playing:
+				_play_sfx(_sfx_phaser_start, 0.82 if tool_mode == ToolMode.PLASMA_SHAPER else randf_range(0.96, 1.05))
+				_phaser_loop_player.play()
+			_phaser_loop_player.pitch_scale = (0.80 if tool_mode == ToolMode.PLASMA_SHAPER else 0.95) + clampf(_dig_progress, 0.0, 1.0) * 0.22
+
+		if _dig_tick_accum >= 0.11:
+			_dig_tick_accum = 0.0
+			_avatar.trigger_action_anim("dig", 0.22)
+			_spawn_voxel_burst(hp + hn * 0.08, _get_block_tint(bid), 4, 0.09, false)
 
 	var bname := String(AssetCatalog.blocks_by_id.get(bid, {}).get("name", bid))
+	if tool_mode == ToolMode.PLASMA_SHAPER:
+		bname = "3x3 TUNNEL (%s)" % bname
+	elif tool_mode == ToolMode.HANDS:
+		bname = "GATHERING (%s)" % bname
 	_was_digging_hud = true
 	dig_progress_changed.emit(clampf(_dig_progress, 0.0, 1.0), bname)
 
-	if _dig_tick_accum >= 0.11:
-		_dig_tick_accum = 0.0
-		_avatar.trigger_action_anim("dig", 0.22)
-		_spawn_voxel_burst(hp + hn * 0.08, _get_block_tint(bid), 3, 0.08, false)
-
-	# Pulse target highlight scale to give juicy excavation feedback
 	var pulse := 1.016 - clampf(_dig_progress, 0.0, 1.0) * 0.09
 	_highlight_macro.scale = Vector3.ONE * pulse
 
 	if _dig_progress >= 1.0:
-		world.set_macro_block(hit_vox, "")
-		_spawn_voxel_burst(Vector3(hit_vox) + Vector3(0.5, 0.5, 0.5), _get_block_tint(bid), 10, 0.14, false)
-		_play_sfx(_sfx_break, randf_range(0.88, 1.12))
+		if tool_mode == ToolMode.PLASMA_SHAPER:
+			# Excavate full 3x3 tunnel face!
+			for off in _get_3x3_plane_offsets(hn):
+				var tv: Vector3i = hit_vox + off
+				if tv.y >= 1:
+					var tbid := world.get_block_at_world(tv)
+					if tbid != "" and not VoxelChunk.is_liquid_id(tbid):
+						world.set_macro_block(tv, "")
+						_spawn_voxel_burst(Vector3(tv) + Vector3(0.5, 0.5, 0.5), _get_block_tint(tbid), 3, 0.13, false)
+			_play_sfx(_sfx_break, 0.78)
+		else:
+			world.set_macro_block(hit_vox, "")
+			_spawn_voxel_burst(Vector3(hit_vox) + Vector3(0.5, 0.5, 0.5), _get_block_tint(bid), 10, 0.14, false)
+			_play_sfx(_sfx_punch if tool_mode == ToolMode.HANDS else _sfx_break, randf_range(0.88, 1.12))
 		_avatar.trigger_action_anim("dig", 0.26)
 		_tool_recoil = 0.85
 		_reset_dig_state()
+
+
+func _handle_siphon_scoop() -> void:
+	## Scans forward along the player's gaze for liquid voxels and scoops them into the Hydro-Siphon Canister!
+	if world == null:
+		return
+	var from := _camera.global_position
+	var dir := -_camera.global_basis.z
+	for step in range(1, 20):
+		var p := from + dir * (float(step) * 0.4)
+		var vp := _world_to_voxel(p)
+		var lid := world.get_liquid_at_world(vp)
+		if lid != "":
+			siphon_liquid_id = lid
+			world.set_macro_block(vp, "")
+			_update_tool_visuals()
+			_tool_recoil = 0.55
+			_play_sfx(_sfx_splash, 1.25)
+			_spawn_voxel_burst(Vector3(vp) + Vector3(0.5, 0.5, 0.5), Color("#7dd3fc"), 8, 0.10, true)
+			var lname := String(AssetCatalog.blocks_by_id.get(lid, {}).get("name", lid))
+			status_message.emit("Hydro-Siphon filled with: %s (Right-Click to pour flowing liquid!)" % lname)
+			tool_state_changed.emit()
+			return
+	status_message.emit("Aim at water, symbiont pool, Great Link, or magma and Left-Click to scoop!")
 
 
 func _spawn_voxel_burst(origin: Vector3, col: Color, count: int, cube_size: float, materialize: bool) -> void:
@@ -1382,14 +1476,35 @@ func _tick_tricorder(delta: float, hit: Dictionary) -> void:
 			tricorder_telemetry_changed.emit({})
 		return
 
-	# Display spinning cyan LCARS Target Ring around the creature or block!
+	var already_scanned := bool(info.get("scanned", false))
+
+	# Show calm emerald ring for already-cataloged items, pulsing cyan ring for unscanned specimens!
 	_scan_ring.visible = true
 	_scan_ring.global_position = target_pos
 	_scan_ring.scale = Vector3.ONE * target_ring_scale
-	_scan_ring.rotation.y += delta * 2.2
-	_scan_ring.rotation.x = sin(_bob_phase * 0.7) * 0.18
+	_scan_ring.rotation.y += delta * (0.8 if already_scanned else 2.2)
+	_scan_ring.rotation.x = sin(_bob_phase * 0.7) * 0.14
+	if already_scanned:
+		_scan_ring_mat.albedo_color = Color(0.22, 0.88, 0.45, 0.22)
+		_scan_ring_mat.emission = Color("#4ade80")
+	else:
+		_scan_ring_mat.albedo_color = Color(0.18, 0.86, 1.0, 0.30)
+		_scan_ring_mat.emission = Color("#38bdf8")
 
 	var lmb_held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+	# NEVER allow re-scanning an already-cataloged specimen or block!
+	if already_scanned:
+		_scan_progress = 0.0
+		_scan_target_key = ""
+		if lmb_held and not _already_scanned_notified:
+			_already_scanned_notified = true
+			status_message.emit("Already cataloged in Survey Codex: %s (No further scan needed)" % String(info["name"]))
+		info["progress"] = 1.0
+		_last_telemetry_empty = false
+		tricorder_telemetry_changed.emit(info)
+		return
+
 	if lmb_held:
 		if target_key != _scan_target_key:
 			_scan_target_key = target_key
@@ -1415,14 +1530,13 @@ func _tick_tricorder(delta: float, hit: Dictionary) -> void:
 				_play_sfx(_sfx_unlock, 1.0)
 				_spawn_voxel_burst(target_pos + Vector3(0, 0.3, 0), Color("#fbbf24"), 10, 0.11, true)
 				status_message.emit("TRICORDER UNLOCKED NEW REPLICATOR MATERIAL: %s!" % String(res["unlocked_name"]))
-			elif bool(res.get("newly_scanned", false)):
+			else:
 				_play_sfx(_sfx_unlock, 1.15)
 				status_message.emit("Tricorder Codex logged: %s" % String(info["name"]))
-			else:
-				_play_sfx(_sfx_place, 1.10)
-				status_message.emit("Tricorder scan confirmed: %s (Already in Codex)" % String(info["name"]))
 			_scan_progress = 0.0
 			_scan_target_key = ""
+			_already_scanned_notified = true
+			info["scanned"] = true
 	else:
 		_scan_progress = maxf(0.0, _scan_progress - delta * 2.5)
 
@@ -1456,13 +1570,15 @@ func _update_aim_preview(hit: Dictionary) -> void:
 	_highlight_macro.visible = false
 	_highlight_macro.scale = Vector3.ONE
 	_place_ghost_macro.visible = false
+	for sg in _shaper_ghost_nodes:
+		sg.visible = false
 	_highlight_micro.visible = false
 	_highlight_micro_mirror.visible = false
 	_place_ghost_micro.visible = false
 	_place_ghost_micro_mirror.visible = false
 	_stamp_ghost.visible = false
 
-	if ui_open or world == null or hit.is_empty():
+	if ui_open or world == null or hit.is_empty() or tool_mode == ToolMode.TRICORDER:
 		return
 
 	var hp: Vector3 = hit["position"]
@@ -1471,22 +1587,29 @@ func _update_aim_preview(hit: Dictionary) -> void:
 	var place_vox := _world_to_voxel(hp + hn * 0.02)
 	var can_place := not _overlaps_player(place_vox)
 
-	if tool_mode == ToolMode.FULL_BLOCK:
-		# Amber target box on block to dig + Translucent BLUE ghost block where Right-Click will place!
+	if tool_mode in [ToolMode.HANDS, ToolMode.PHASER, ToolMode.HYDRO_SIPHON]:
 		_highlight_macro.visible = true
 		_highlight_macro.global_position = Vector3(hit_vox) + Vector3(0.5, 0.5, 0.5)
-		if can_place:
+		if can_place or tool_mode == ToolMode.HYDRO_SIPHON:
 			_place_ghost_macro.visible = true
 			_place_ghost_macro.global_position = Vector3(place_vox) + Vector3(0.5, 0.5, 0.5)
+	elif tool_mode == ToolMode.PLASMA_SHAPER:
+		_highlight_macro.visible = true
+		_highlight_macro.global_position = Vector3(hit_vox) + Vector3(0.5, 0.5, 0.5)
+		var offs := _get_3x3_plane_offsets(hn)
+		for i in range(mini(offs.size(), _shaper_ghost_nodes.size())):
+			var pv: Vector3i = place_vox + offs[i]
+			if not _overlaps_player(pv):
+				var sg := _shaper_ghost_nodes[i]
+				sg.visible = true
+				sg.global_position = Vector3(pv) + Vector3(0.5, 0.5, 0.5)
 	elif tool_mode == ToolMode.CARVED_STAMP:
-		# Amber target box on hit block + Translucent BLUE 3D carved ghost showing exact shape & rotation!
 		_highlight_macro.visible = true
 		_highlight_macro.global_position = Vector3(hit_vox) + Vector3(0.5, 0.5, 0.5)
 		if can_place:
 			_stamp_ghost.visible = true
 			_stamp_ghost.global_position = Vector3(place_vox) + Vector3(0.5, 0.5, 0.5)
 	elif tool_mode == ToolMode.MICRO_CHISEL:
-		# Amber 1/8 carve highlight + Translucent BLUE 1/8 ghost cube(s) where Right-Click will add!
 		var sub := _world_to_subvoxel(hp - hn * 0.015, hit_vox)
 		_highlight_micro.visible = true
 		_highlight_micro.global_position = Vector3(hit_vox) + (Vector3(sub) + Vector3(0.5, 0.5, 0.5)) * (1.0 / 8.0)
@@ -1528,7 +1651,7 @@ func _handle_chisel_carve(pre_hit: Dictionary = {}) -> void:
 
 
 func _handle_secondary_action() -> void:
-	if world == null:
+	if world == null or tool_mode == ToolMode.TRICORDER:
 		return
 	var hit := _raycast_voxel()
 	if hit.is_empty():
@@ -1536,7 +1659,13 @@ func _handle_secondary_action() -> void:
 	var hp: Vector3 = hit["position"]
 	var hn: Vector3 = hit["normal"]
 
-	if tool_mode == ToolMode.TRICORDER:
+	if tool_mode == ToolMode.HYDRO_SIPHON:
+		var pour_vox := _world_to_voxel(hp + hn * 0.02)
+		world.set_macro_block(pour_vox, siphon_liquid_id)
+		_avatar.trigger_action_anim("place", 0.22)
+		_tool_recoil = 0.55
+		_play_sfx(_sfx_splash, 1.1)
+		_spawn_voxel_burst(Vector3(pour_vox) + Vector3(0.5, 0.5, 0.5), Color("#38bdf8"), 8, 0.10, true)
 		return
 
 	if tool_mode == ToolMode.MICRO_CHISEL:
@@ -1552,24 +1681,42 @@ func _handle_secondary_action() -> void:
 			_spawn_voxel_burst(add_p, Color("#38bdf8"), 4, 0.07, true)
 		return
 
+	if not GameState.is_block_unlocked(selected_block_id):
+		status_message.emit("Material locked — Scan it with Tricorder [5] or enable Creative Mode in Replicator [B]!")
+		return
+
 	var place_vox := _world_to_voxel(hp + hn * 0.02)
+	var center := Vector3(place_vox) + Vector3(0.5, 0.5, 0.5)
+
+	if tool_mode == ToolMode.PLASMA_SHAPER:
+		var placed := 0
+		for off in _get_3x3_plane_offsets(hn):
+			var pv: Vector3i = place_vox + off
+			if pv.y >= 1 and not _overlaps_player(pv) and world.get_block_at_world(pv) == "":
+				world.set_macro_block(pv, selected_block_id)
+				placed += 1
+		if placed > 0:
+			_avatar.trigger_action_anim("place", 0.24)
+			_tool_recoil = 0.65
+			_beam_target_pos = center
+			_beam_flash_timer = 0.16
+			_play_sfx(_sfx_place, 0.88)
+			_spawn_voxel_burst(center, Color("#38bdf8"), 12, 0.11, true)
+		return
+
 	if _overlaps_player(place_vox):
 		return
 
-	if not GameState.is_block_unlocked(selected_block_id):
-		status_message.emit("Material locked — Scan it with Tricorder [4] or enable Creative Mode in Replicator [B]!")
-		return
-
-	var center := Vector3(place_vox) + Vector3(0.5, 0.5, 0.5)
-	if tool_mode == ToolMode.FULL_BLOCK:
+	if tool_mode in [ToolMode.HANDS, ToolMode.PHASER]:
 		world.set_macro_block(place_vox, selected_block_id)
 	elif tool_mode == ToolMode.CARVED_STAMP:
 		world.set_carved_pattern(place_vox, selected_pattern_id, selected_block_id, selected_accent_id, get_effective_orientation())
 
 	_avatar.trigger_action_anim("place", 0.22)
 	_tool_recoil = 0.55
-	_beam_target_pos = center
-	_beam_flash_timer = 0.14
+	if tool_mode != ToolMode.HANDS:
+		_beam_target_pos = center
+		_beam_flash_timer = 0.14
 	_play_sfx(_sfx_place, randf_range(0.96, 1.06))
 	_spawn_voxel_burst(center, Color("#38bdf8"), 8, 0.10, true)
 

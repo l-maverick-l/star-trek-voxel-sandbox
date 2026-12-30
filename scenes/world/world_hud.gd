@@ -12,6 +12,7 @@ var _hud_mode: Label
 var _hud_buffs: Label
 var _hud_toast: Label
 var _hud_interact: Label
+var _toolbelt_btns: Array[Button] = []
 var _underwater_tint: ColorRect
 var _underwater_lbl: Label
 var _toast_timer: float = 0.0
@@ -272,12 +273,12 @@ func _on_tricorder_telemetry(info: Dictionary) -> void:
 	_tri_meta.text = "%s  |  ERA: %s" % [String(info.get("category", "")), String(info.get("era", "ALL"))]
 	var scanned := bool(info.get("scanned", false))
 	var prog := float(info.get("progress", 0.0))
-	if prog > 0.01:
+	if scanned:
+		_tri_status.text = "ALREADY CATALOGED IN CODEX [LOCKED ✓]"
+		_tri_status.add_theme_color_override("font_color", Color("#4ade80"))
+	elif prog > 0.01:
 		_tri_status.text = "SCANNING... %d%%" % int(round(prog * 100.0))
 		_tri_status.add_theme_color_override("font_color", Color("#38bdf8"))
-	elif scanned:
-		_tri_status.text = "CATALOGED IN SURVEY CODEX [OK]"
-		_tri_status.add_theme_color_override("font_color", Color("#4ade80"))
 	else:
 		_tri_status.text = "UNSCANNED SPECIMEN — HOLD [LMB] TO SCAN"
 		_tri_status.add_theme_color_override("font_color", Color("#fbbf24"))
@@ -309,21 +310,36 @@ func _refresh_buffs_label() -> void:
 func _refresh_hud() -> void:
 	if _hud_mode == null or player == null:
 		return
-	var mode_str := "1: FULL BLOCK"
-	if player.tool_mode == PlayerController.ToolMode.CARVED_STAMP:
-		mode_str = "2: 1/8 CARVED STAMP"
-	elif player.tool_mode == PlayerController.ToolMode.MICRO_CHISEL:
-		mode_str = "3: LIVE 1/8 CHISEL"
-	elif player.tool_mode == PlayerController.ToolMode.TRICORDER:
-		mode_str = "4: MARK IX TRICORDER"
+	var mode_names := {
+		PlayerController.ToolMode.HANDS: "1: BARE HANDS",
+		PlayerController.ToolMode.PHASER: "2: TYPE-II PHASER",
+		PlayerController.ToolMode.MICRO_CHISEL: "3: 1/8 MICRO-CHISEL",
+		PlayerController.ToolMode.CARVED_STAMP: "4: 1/8 PATTERN STAMP",
+		PlayerController.ToolMode.TRICORDER: "5: MARK IX TRICORDER",
+		PlayerController.ToolMode.PLASMA_SHAPER: "6: 3x3 PLASMA SHAPER",
+		PlayerController.ToolMode.HYDRO_SIPHON: "7: HYDRO-SIPHON",
+	}
+	var mode_str := String(mode_names.get(player.tool_mode, "1: BARE HANDS"))
 	var blk_name := String(AssetCatalog.blocks_by_id.get(player.selected_block_id, {}).get("name", player.selected_block_id))
 	var pat_name := String(PatternBuffer.patterns_by_id.get(player.selected_pattern_id, {}).get("name", player.selected_pattern_id))
-	_hud_mode.text = "MODE: %s  |  Mat: %s  |  Pattern: %s (Ori %d/48%s)  |  Chisel Sym: %s  |  Beacon [L]: %s" % [
-		mode_str, blk_name, pat_name, player.get_effective_orientation(),
+	var extra := ""
+	if player.tool_mode == PlayerController.ToolMode.HYDRO_SIPHON:
+		var lname := String(AssetCatalog.blocks_by_id.get(player.siphon_liquid_id, {}).get("name", player.siphon_liquid_id))
+		extra = "  |  Tank: %s" % lname
+	_hud_mode.text = "TOOL: %s%s  |  Mat: %s  |  Pattern: %s (Ori %d/48%s)  |  Beacon [L]: %s" % [
+		mode_str, extra, blk_name, pat_name, player.get_effective_orientation(),
 		" MIR" if player.stamp_mirrored else "",
-		"ON" if player.chisel_mirror_x else "OFF",
 		"ON" if player.beacon_on else "OFF"
 	]
+	for i in range(_toolbelt_btns.size()):
+		var slot_id := i + 1
+		var b := _toolbelt_btns[i]
+		if slot_id == player.tool_mode:
+			b.add_theme_color_override("font_color", Color("#fde047"))
+			b.modulate = Color(1.18, 1.15, 1.0, 1.0)
+		else:
+			b.add_theme_color_override("font_color", Color("#cbd5e1"))
+			b.modulate = Color(0.82, 0.86, 0.92, 0.92)
 
 
 func _make_lcars_box(border_hex: String = "#f59e0b") -> StyleBoxFlat:
@@ -500,13 +516,43 @@ func _build_hud() -> void:
 
 	# Floating [E] Interaction Prompt
 	_hud_interact = Label.new()
-	_hud_interact.position = Vector2(440, 796)
-	_hud_interact.size = Vector2(720, 34)
+	_hud_interact.position = Vector2(440, 752)
+	_hud_interact.size = Vector2(720, 32)
 	_hud_interact.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hud_interact.add_theme_color_override("font_color", Color("#38bdf8"))
 	_hud_interact.add_theme_font_size_override("font_size", 17)
 	_hud_interact.visible = false
 	canvas.add_child(_hud_interact)
+
+	# 7-Slot Starfleet Explorer Toolbelt Hotbar ([1]-[7])
+	var belt_p := PanelContainer.new()
+	belt_p.position = Vector2(210, 790)
+	belt_p.size = Vector2(1180, 48)
+	belt_p.add_theme_stylebox_override("panel", cyan_box)
+	canvas.add_child(belt_p)
+	var belt_hb := HBoxContainer.new()
+	belt_p.add_child(belt_hb)
+	_toolbelt_btns.clear()
+	var belt_defs := [
+		["[1] Hands", PlayerController.ToolMode.HANDS],
+		["[2] Phaser", PlayerController.ToolMode.PHASER],
+		["[3] 1/8 Chisel", PlayerController.ToolMode.MICRO_CHISEL],
+		["[4] Stamper", PlayerController.ToolMode.CARVED_STAMP],
+		["[5] Tricorder", PlayerController.ToolMode.TRICORDER],
+		["[6] 3x3 Shaper", PlayerController.ToolMode.PLASMA_SHAPER],
+		["[7] Hydro-Siphon", PlayerController.ToolMode.HYDRO_SIPHON],
+	]
+	for bd in belt_defs:
+		var tb := Button.new()
+		tb.text = String(bd[0])
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.focus_mode = Control.FOCUS_NONE
+		var mode_val := int(bd[1])
+		tb.pressed.connect(func() -> void:
+			player._select_tool_mode(mode_val)
+		)
+		belt_hb.add_child(tb)
+		_toolbelt_btns.append(tb)
 
 	# Bottom Hotkey Legend
 	var bot_p := PanelContainer.new()
@@ -515,7 +561,7 @@ func _build_hud() -> void:
 	bot_p.add_theme_stylebox_override("panel", lcars_box)
 	canvas.add_child(bot_p)
 	var bl := Label.new()
-	bl.text = "WASD/Shift/Space: Move | F: Jetpack | L: Beacon | H: Beam Home | V: 1st/3rd | 1-3: Block/Stamp/Chisel | 4: TRICORDER SCAN | E: Interact | J: Codex | B: Replicator | P: Planets | C: Creator"
+	bl.text = "WASD/Shift/Space/Ctrl: Move/Swim | F: Jetpack | L: Beacon | H: Beam Home | V: 1st/3rd | 1-7: Toolbelt (Hands/Phaser/Chisel/Stamp/Tricorder/3x3/Siphon) | E: Interact | J: Codex | B: Replicator | P: Planets"
 	bl.add_theme_color_override("font_color", Color("#e2e8f0"))
 	bl.add_theme_font_size_override("font_size", 12)
 	bot_p.add_child(bl)
@@ -575,7 +621,7 @@ func _build_hud() -> void:
 		var b: Dictionary = AssetCatalog.blocks[idx]
 		var bid := String(b["id"])
 		if not GameState.is_block_unlocked(bid):
-			_show_toast("LOCKED: Scan '%s' (or native wildlife) with your Tricorder [4] to unlock — or toggle Creative Mode!" % String(b["name"]))
+			_show_toast("LOCKED: Scan '%s' (or native wildlife) with your Tricorder [5] to unlock — or toggle Creative Mode!" % String(b["name"]))
 			return
 		player.select_block(bid, _rep_as_accent.button_pressed)
 		_show_toast("Replicator selected: " + String(b["name"]))
@@ -892,7 +938,7 @@ func _refresh_replicator_blocks() -> void:
 	_rep_blocks_list.clear()
 	var counts := GameState.get_scannable_block_counts()
 	if _rep_unlock_lbl != null:
-		_rep_unlock_lbl.text = "Exotic Tricorder Unlocks: %d / %d   |   Switch to Tricorder [4] to scan alien flora, deep cave ores & wildlife!" % [
+		_rep_unlock_lbl.text = "Exotic Tricorder Unlocks: %d / %d   |   Switch to Tricorder [5] to scan alien flora, deep cave ores & wildlife!" % [
 			int(counts["unlocked"]), int(counts["total"])
 		]
 	if _rep_creative_chk != null:

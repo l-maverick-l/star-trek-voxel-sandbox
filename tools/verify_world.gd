@@ -71,9 +71,22 @@ func _initialize() -> void:
 		errors.append("Missing Starfleet headlamp beacon on PlayerController")
 	if player._tricorder_group == null or player._scan_cone == null or player._scan_ring == null:
 		errors.append("Missing Mark IX Tricorder viewmodel / scan cone / scan ring on PlayerController")
+	if player._hands_group == null or player._shaper_group == null or player._siphon_group == null or player._shaper_ghost_nodes.size() != 9:
+		errors.append("Missing 7-slot toolbelt viewmodels (Hands / 3x3 Shaper / Hydro-Siphon)")
 	player._avatar.set_motion_state(1.0, false, false)
 	player._avatar.trigger_action_anim("dig", 0.25)
 	player._avatar._process(0.05)
+
+	# Verify cellular water flow physics (water cascades down into air below!)
+	var wf_top := Vector3i(4, world.SURFACE_BASE_Y + 4, 4)
+	var wf_below := Vector3i(4, world.SURFACE_BASE_Y + 3, 4)
+	world.set_macro_block(wf_below, "")
+	world.set_macro_block(wf_top, "earth_water")
+	world._tick_liquid_flow(0.20)
+	if world.get_liquid_at_world(wf_below) != "earth_water":
+		errors.append("Water flow failed to cascade downward into open air below!")
+	world.set_macro_block(wf_top, "")
+	world.set_macro_block(wf_below, "")
 
 	# Verify Milestone 2: Interactive starter outpost detection (Replicator, LCARS Console, Transporter Pad)
 	var sy: int = world.SURFACE_BASE_Y + 1

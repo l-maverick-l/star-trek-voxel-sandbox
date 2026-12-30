@@ -6,6 +6,18 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.6.0 — 7-Slot Starfleet Toolbelt (Bare Hands, Phaser, 3×3 Shaper, Hydro-Siphon), Flowing Waterfalls & Chunk-Seam Fix
+* **7-Slot Starfleet Explorer Toolbelt (`1`–`7` Keys + Live LCARS Hotbar):**
+  * **`[1]` Bare Hands:** Uses your own custom character's skin-toned & uniform-sleeved hands to punch/gather soft earth, sand, wood & flora and place blocks with a blue ghost preview.
+  * **`[2]` Type-II Starfleet Hand Phaser:** Continuous shimmering phaser beam & classic Trek phaser audio that cuts rapidly through rock, hulls, and deep ores.
+  * **`[3]` 1/8 Micro-Laser Chisel:** Surgical Setting-1 micro-phaser for live `1/8` voxel carving/adding (with `X` symmetry).
+  * **`[4]` Replicator 1/8 Pattern Stamper:** Materialize any of 48+ carved shapes with 48-orientation rotation (`R`/`Shift+R`), mirroring (`M`), and translucent Blue 3D Ghost preview.
+  * **`[5]` Mark IX Starfleet Tricorder:** Holographic cyan scan cone — **now prevents re-scanning already-cataloged items** (showing a calm green `[LOCKED ✓]` ring instead of re-triggering scans).
+  * **`[6]` 3×3 Plasma Terrain Shaper:** Heavy dual-barrel engineering tool that carves **3×3 tunnels** (9 blocks at once) and lays **3×3 flat decks/walls** with a full **3×3 Blue Ghost preview**!
+  * **`[7]` Starfleet Hydro-Siphon Canister:** Scoop water, Trill symbiont fluid, Great Link gold, silver-blood, or magma (`LMB`) and pour flowing liquid anywhere (`RMB`)!
+* **Real Water & Liquid Flow Physics:** Breaking blocks next to or beneath water — or pouring fluid with the Hydro-Siphon `[7]` — now triggers live cellular **cascading waterfalls** straight down into caves and **spreading pools** (up to 6 blocks outward; magma spreads slower & shorter).
+* **Fixed Invisible Chunk-Border Blocks:** Padded the off-thread 3D cave grid so chunk borders and interior cells evaluate identical trilinear caves (plus dungeon doorways), eliminating invisible solid walls along chunk seams that only appeared after breaking a block.
+
 ### v0.5.1 — Crisp Voxel Silhouette Restored + Sculpted Contour & Bevel-Shading Shader
 * **Crisp Voxel Block Geometry + Rich Contour Shading:** Reverted the rounded/blobby sphere shapes back to the sharp, authentic **Star Trek voxel-block style** across all **73 races** and **64 creatures**, and upgraded every character, uniform, and creature material with a custom **Bevel-AO & Contour Shading PBR Shader** (subtle darkened seam bevels, warm top-to-bottom directional shading, center-face crown shading, stronger 256×256 normal relief, and soft Fresnel rim lighting) while keeping all **live per-part creature animations** and **real swimmable water**!
 
@@ -71,7 +83,7 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 | `L` | Toggle Starfleet Wrist-Beacon Headlamp (for caves & dungeons) |
 | `H` | Site-to-Site Transport back to the Starter Outpost Pad |
 | `V` | Toggle 1st-Person / 3rd-Person (shows your custom character) |
-| `1` / `2` / `3` / `4` | Switch Mode: **Full Block** / **1/8 Carved Stamp** / **Live 1/8 Chisel** / **Mark IX Tricorder** |
+| `1`–`7` | 7-Slot Toolbelt: **Hands** / **Phaser** / **1/8 Chisel** / **Stamper** / **Tricorder** / **3×3 Shaper** / **Hydro-Siphon** |
 | `Hold Left-Click` / `Right-Click` | Excavate, Carve, or **Tricorder Scan** / Place Block or Pattern (Blue Ghost) |
 | `E` | Interact with Replicator Alcoves, LCARS Consoles, Transporter Pads & Outpost Officers |
 | `J` | Open **Starfleet Planetary Survey Codex** (Scanned Wildlife, Exotic Unlocks & Worlds) |

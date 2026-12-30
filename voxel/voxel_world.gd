@@ -38,6 +38,12 @@ var _cave_creatures: Array[Dictionary] = []
 var _aquatic_creatures: Array[Dictionary] = []
 var _npcs: Array[Dictionary] = []
 
+# Real-time cellular liquid flow simulation (waterfalls + horizontal spreading pools!)
+var _liquid_flow_queue: Array[Vector3i] = []
+var _liquid_flow_set: Dictionary = {}
+var _liquid_spread: Dictionary = {} # Vector3i -> int (0=source, 1..6=flow distance)
+var _flow_accum: float = 0.0
+
 var time_of_day: float = 0.34 # 0..1 (0.25=dawn, 0.5=noon, 0.75=dusk, 0.0=midnight)
 var day_speed: float = 0.0025
 var time_frozen: bool = false
@@ -110,6 +116,7 @@ func _process(delta: float) -> void:
 			ch.rebuild_mesh(self)
 			non_urgent_done += 1
 
+	_tick_liquid_flow(delta)
 	_tick_peaceful_life(delta)
 
 
@@ -351,6 +358,9 @@ func beam_to_planet(planet_id: String) -> void:
 	_cave_creatures.clear()
 	_aquatic_creatures.clear()
 	_npcs.clear()
+	_liquid_flow_queue.clear()
+	_liquid_flow_set.clear()
+	_liquid_spread.clear()
 	_last_player_chunk = Vector2i(99999, 99999)
 
 	var pseed: int = absi(hash(GameState.current_planet_id)) + GameState.world_seed
@@ -600,20 +610,23 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 			if h > max_surf_h:
 				max_surf_h = h
 
-	# Precompute fast 2x2x2 coarse cave grid (9 x cy x 9 = ~3,000 samples instead of 32,768!)
-	var max_cave_y := mini(max_surf_h + 2, VoxelChunk.H - 2)
+	# Precompute fast 2x2x2 PADDED coarse cave grid (11 x cy x 11 covering x=-2..18, z=-2..18)
+	# so BOTH interior cells AND all 4 chunk-border neighbor slices evaluate IDENTICAL trilinear caves
+	# (eliminating any possibility of invisible solid border blocks)!
+	var max_cave_y := mini(max_surf_h + 6, VoxelChunk.H - 2)
 	var c_ny := (max_cave_y >> 1) + 2
-	var coarse_w1 := PackedFloat32Array(); coarse_w1.resize(9 * c_ny * 9)
-	var coarse_w2 := PackedFloat32Array(); coarse_w2.resize(9 * c_ny * 9)
-	var coarse_ch := PackedFloat32Array(); coarse_ch.resize(9 * c_ny * 9)
+	var c_plane := 121 # 11 * 11
+	var coarse_w1 := PackedFloat32Array(); coarse_w1.resize(c_plane * c_ny)
+	var coarse_w2 := PackedFloat32Array(); coarse_w2.resize(c_plane * c_ny)
+	var coarse_ch := PackedFloat32Array(); coarse_ch.resize(c_plane * c_ny)
 	for cy in range(c_ny):
 		var fy := float(cy * 2)
-		var y_off := cy * 81
-		for cz in range(9):
-			var fz := float(base_z + cz * 2)
-			var yz_off := y_off + cz * 9
-			for cx in range(9):
-				var fx := float(base_x + cx * 2)
+		var y_off := cy * c_plane
+		for cz in range(11):
+			var fz := float(base_z + (cz - 1) * 2)
+			var yz_off := y_off + cz * 11
+			for cx in range(11):
+				var fx := float(base_x + (cx - 1) * 2)
 				var idx := yz_off + cx
 				coarse_w1[idx] = nw1.get_noise_3d(fx, fy * 1.35, fz)
 				coarse_w2[idx] = nw2.get_noise_3d(fx, fy * 1.35, fz)
@@ -621,11 +634,7 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 
 	# 1. Generate 128-tall terrain columns + carve 3D caves + deep stratified ores
 	for lz in range(VoxelChunk.D):
-		var cz0 := lz >> 1
-		var fz_t := float(lz & 1) * 0.5
 		for lx in range(VoxelChunk.W):
-			var cx0 := lx >> 1
-			var fx_t := float(lx & 1) * 0.5
 			var wx := base_x + lx
 			var wz := base_z + lz
 			var h := heights[lz * VoxelChunk.W + lx]
@@ -641,37 +650,14 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 					macro_ids[col_off] = pid_bedrock
 					continue
 
-				# Check 3D cave carving using fast trilinearly-interpolated coarse cave grid!
-				var carved := false
-				if ly >= 3 and not (pad_protected and ly >= SURFACE_BASE_Y - 8):
-					if _is_starter_cave_tunnel(wx, ly, wz):
-						carved = true
-					else:
-						var cy0 := ly >> 1
-						var fy_t := float(ly & 1) * 0.5
-						var i000 := cy0 * 81 + cz0 * 9 + cx0
-						var i100 := i000 + 1
-						var i010 := i000 + 9
-						var i110 := i010 + 1
-						var i001 := i000 + 81
-						var i101 := i001 + 1
-						var i011 := i001 + 9
-						var i111 := i011 + 1
-
-						var w1 := _trilerp(coarse_w1, i000, i100, i010, i110, i001, i101, i011, i111, fx_t, fy_t, fz_t)
-						var w2 := _trilerp(coarse_w2, i000, i100, i010, i110, i001, i101, i011, i111, fx_t, fy_t, fz_t)
-						var t_thresh := 0.145 if ly < h - 4 else 0.115
-						if absf(w1) < t_thresh and absf(w2) < t_thresh:
-							carved = true
-						elif ly >= 7 and ly <= 36 and ly < h - 6:
-							var chv := _trilerp(coarse_ch, i000, i100, i010, i110, i001, i101, i011, i111, fx_t, fy_t, fz_t)
-							if chv > 0.43:
-								carved = true
-
+				var carved := _sample_padded_cave_carved(lx, ly, lz, wx, wz, h, pad_protected, coarse_w1, coarse_w2, coarse_ch, c_ny)
 				if carved:
 					# Deep subterranean glowing pools / magma lakes at bottom of lowest caves!
 					if ly <= 7:
 						macro_ids[ly * stride_y + col_off] = pid_cave_liq
+					elif h < water_level and ly <= water_level:
+						# Underwater seabed cave openings fill naturally with ocean liquid instead of air pockets
+						macro_ids[ly * stride_y + col_off] = pid_liq
 					continue
 
 				# Solid block stratum + depth-tiered scannable Star Trek mineral veins
@@ -855,25 +841,32 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 
 		var b_liq_is_liquid := VoxelChunk.is_liquid_id(b_liq)
 		var b_cave_liq_is_liquid := VoxelChunk.is_liquid_id(b_cave_liq)
+		var d_px := _dungeon_info_for_chunk(cc + Vector2i(1, 0), pseed)
+		var d_nx := _dungeon_info_for_chunk(cc + Vector2i(-1, 0), pseed)
+		var d_pz := _dungeon_info_for_chunk(cc + Vector2i(0, 1), pseed)
+		var d_nz := _dungeon_info_for_chunk(cc + Vector2i(0, -1), pseed)
+
 		for i in range(VoxelChunk.D):
-			var h_px := _sample_terrain_height(base_x + VoxelChunk.W, base_z + i, nh, nd, profile)
-			var h_nx := _sample_terrain_height(base_x - 1, base_z + i, nh, nd, profile)
+			var wz_i := base_z + i
+			var h_px := _sample_terrain_height(base_x + VoxelChunk.W, wz_i, nh, nd, profile)
+			var h_nx := _sample_terrain_height(base_x - 1, wz_i, nh, nd, profile)
 			var top_px := maxi(h_px, water_level)
 			var top_nx := maxi(h_nx, water_level)
 			for y in range(top_px + 1):
-				border_px[y * VoxelChunk.D + i] = _border_cell_kind_at(base_x + VoxelChunk.W, y, base_z + i, h_px, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, nw1, nw2, nch)
+				border_px[y * VoxelChunk.D + i] = _border_cell_kind_padded(VoxelChunk.W, y, i, base_x + VoxelChunk.W, wz_i, h_px, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, coarse_w1, coarse_w2, coarse_ch, c_ny, d_px, i)
 			for y in range(top_nx + 1):
-				border_nx[y * VoxelChunk.D + i] = _border_cell_kind_at(base_x - 1, y, base_z + i, h_nx, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, nw1, nw2, nch)
+				border_nx[y * VoxelChunk.D + i] = _border_cell_kind_padded(-1, y, i, base_x - 1, wz_i, h_nx, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, coarse_w1, coarse_w2, coarse_ch, c_ny, d_nx, i)
 
 		for i in range(VoxelChunk.W):
-			var h_pz := _sample_terrain_height(base_x + i, base_z + VoxelChunk.D, nh, nd, profile)
-			var h_nz := _sample_terrain_height(base_x + i, base_z - 1, nh, nd, profile)
+			var wx_i := base_x + i
+			var h_pz := _sample_terrain_height(wx_i, base_z + VoxelChunk.D, nh, nd, profile)
+			var h_nz := _sample_terrain_height(wx_i, base_z - 1, nh, nd, profile)
 			var top_pz := maxi(h_pz, water_level)
 			var top_nz := maxi(h_nz, water_level)
 			for y in range(top_pz + 1):
-				border_pz[y * VoxelChunk.W + i] = _border_cell_kind_at(base_x + i, y, base_z + VoxelChunk.D, h_pz, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, nw1, nw2, nch)
+				border_pz[y * VoxelChunk.W + i] = _border_cell_kind_padded(i, y, VoxelChunk.D, wx_i, base_z + VoxelChunk.D, h_pz, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, coarse_w1, coarse_w2, coarse_ch, c_ny, d_pz, i)
 			for y in range(top_nz + 1):
-				border_nz[y * VoxelChunk.W + i] = _border_cell_kind_at(base_x + i, y, base_z - 1, h_nz, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, nw1, nw2, nch)
+				border_nz[y * VoxelChunk.W + i] = _border_cell_kind_padded(i, y, -1, wx_i, base_z - 1, h_nz, water_level, b_liq_is_liquid, b_cave_liq_is_liquid, coarse_w1, coarse_w2, coarse_ch, c_ny, d_nz, i)
 
 		buckets = VoxelChunk.build_macro_arrays_pure(
 			macro_ids, palette, int(max_y_arr[0]),
@@ -893,17 +886,69 @@ static func _generate_chunk_data(cc: Vector2i, epoch: int, cfg: Dictionary, buil
 	}
 
 
-static func _border_cell_kind_at(wx: int, y: int, wz: int, h: int, water_level: int, surf_is_liq: bool, cave_is_liq: bool, nw1: FastNoiseLite, nw2: FastNoiseLite, nch: FastNoiseLite) -> int:
+static func _sample_padded_cave_carved(
+	lx: int, ly: int, lz: int, wx: int, wz: int, h: int, pad_protected: bool,
+	coarse_w1: PackedFloat32Array, coarse_w2: PackedFloat32Array, coarse_ch: PackedFloat32Array, c_ny: int
+) -> bool:
+	## Exact padded-grid trilinear cave test shared identically by interior voxels AND all 4 chunk borders!
+	if ly < 3 or (pad_protected and ly >= SURFACE_BASE_Y - 8):
+		return false
+	if _is_starter_cave_tunnel(wx, ly, wz):
+		return true
+	var cy0 := ly >> 1
+	if cy0 + 1 >= c_ny:
+		return false
+	var px := lx + 2 # shift [-2..17] -> [0..19] so >>1 maps cleanly to [0..9]!
+	var pz := lz + 2
+	var cx0 := px >> 1
+	var cz0 := pz >> 1
+	var fx_t := float(px & 1) * 0.5
+	var fz_t := float(pz & 1) * 0.5
+	var fy_t := float(ly & 1) * 0.5
+	var i000 := cy0 * 121 + cz0 * 11 + cx0
+	var i100 := i000 + 1
+	var i010 := i000 + 11
+	var i110 := i010 + 1
+	var i001 := i000 + 121
+	var i101 := i001 + 1
+	var i011 := i001 + 11
+	var i111 := i011 + 1
+
+	var w1 := _trilerp(coarse_w1, i000, i100, i010, i110, i001, i101, i011, i111, fx_t, fy_t, fz_t)
+	var w2 := _trilerp(coarse_w2, i000, i100, i010, i110, i001, i101, i011, i111, fx_t, fy_t, fz_t)
+	var t_thresh := 0.145 if ly < h - 4 else 0.115
+	if absf(w1) < t_thresh and absf(w2) < t_thresh:
+		return true
+	if ly >= 7 and ly <= 36 and ly < h - 6:
+		var chv := _trilerp(coarse_ch, i000, i100, i010, i110, i001, i101, i011, i111, fx_t, fy_t, fz_t)
+		if chv > 0.43:
+			return true
+	return false
+
+
+static func _border_cell_kind_padded(
+	lx: int, y: int, lz: int, wx: int, wz: int, h: int, water_level: int,
+	surf_is_liq: bool, cave_is_liq: bool,
+	coarse_w1: PackedFloat32Array, coarse_w2: PackedFloat32Array, coarse_ch: PackedFloat32Array,
+	c_ny: int, nb_dungeon: Dictionary, edge_i: int
+) -> int:
 	## Exact 3-state chunk-border kind: 0 = air, 1 = opaque solid, 2 = liquid.
 	if y <= 0:
 		return 1
+	if bool(nb_dungeon.get("has", false)):
+		var fy := int(nb_dungeon["floor_y"])
+		if (edge_i == 7 or edge_i == 8) and y >= fy + 1 and y <= fy + 4:
+			return 0
 	if y > h:
 		if y <= water_level:
 			return 2 if surf_is_liq else 1
 		return 0
-	if _is_cave_carved_at(wx, y, wz, h, nw1, nw2, nch):
+	var pad_protected := (wx >= -2 and wx <= 9 and wz >= -2 and wz <= 9)
+	if _sample_padded_cave_carved(lx, y, lz, wx, wz, h, pad_protected, coarse_w1, coarse_w2, coarse_ch, c_ny):
 		if y <= 7:
 			return 2 if cave_is_liq else 1
+		if h < water_level and y <= water_level:
+			return 2 if surf_is_liq else 1
 		return 0
 	return 1
 
@@ -1730,6 +1775,83 @@ func set_macro_block(wpos: Vector3i, block_id: String, mark_neighbors: bool = tr
 	ch.set_macro(posmod(wpos.x, VoxelChunk.W), wpos.y, posmod(wpos.z, VoxelChunk.D), block_id, mark_neighbors)
 	if mark_neighbors:
 		_mark_neighbors_dirty(wpos, true)
+		if VoxelChunk.is_liquid_id(block_id):
+			_liquid_spread[wpos] = 0
+			_enqueue_liquid_cell(wpos)
+		elif block_id == "":
+			_liquid_spread.erase(wpos)
+			_notify_liquid_neighbors(wpos)
+
+
+func _enqueue_liquid_cell(wpos: Vector3i) -> void:
+	if wpos.y < 1 or wpos.y >= VoxelChunk.H:
+		return
+	if not _liquid_flow_set.has(wpos):
+		_liquid_flow_set[wpos] = true
+		_liquid_flow_queue.append(wpos)
+
+
+func _notify_liquid_neighbors(wpos: Vector3i) -> void:
+	## Whenever a block is broken/carved, wake up any adjacent or overhead liquid so it flows into the opening!
+	for d: Vector3i in [
+		Vector3i(0, 1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
+		Vector3i(0, 0, 1), Vector3i(0, 0, -1),
+	]:
+		var np := wpos + d
+		if get_liquid_at_world(np) != "":
+			if not _liquid_spread.has(np):
+				_liquid_spread[np] = 0
+			_enqueue_liquid_cell(np)
+
+
+func _tick_liquid_flow(delta: float) -> void:
+	if _liquid_flow_queue.is_empty():
+		return
+	_flow_accum += delta
+	if _flow_accum < 0.13:
+		return
+	_flow_accum = 0.0
+
+	var steps := mini(36, _liquid_flow_queue.size())
+	for _i in range(steps):
+		var p: Vector3i = _liquid_flow_queue.pop_front()
+		_liquid_flow_set.erase(p)
+		var liq_id := get_liquid_at_world(p)
+		if liq_id == "":
+			continue
+
+		var spread: int = int(_liquid_spread.get(p, 0))
+		var max_spread := 3 if liq_id == "vulcan_lava" else 6
+
+		# 1. Gravity first: cascade straight down into air below (creates real waterfalls into caves!)
+		var below := p + Vector3i(0, -1, 0)
+		if below.y >= 1:
+			var below_ch := _get_chunk_for_world(below)
+			if below_ch != null:
+				var below_blk := get_block_at_world(below)
+				if below_blk == "":
+					below_ch.set_macro(posmod(below.x, VoxelChunk.W), below.y, posmod(below.z, VoxelChunk.D), liq_id, true)
+					_mark_neighbors_dirty(below, true)
+					_liquid_spread[below] = 1
+					_enqueue_liquid_cell(below)
+					continue # Waterfall plunges downward before spreading outward!
+				elif VoxelChunk.is_liquid_id(below_blk):
+					# Already flowing into liquid below; only spread horizontally if this is a source block (0)
+					if spread > 0:
+						continue
+
+		# 2. Horizontal spread across solid floor (or ocean surface) up to max_spread blocks!
+		if spread < max_spread:
+			for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+				var np := p + d
+				var nch := _get_chunk_for_world(np)
+				if nch == null:
+					continue
+				if get_block_at_world(np) == "":
+					nch.set_macro(posmod(np.x, VoxelChunk.W), np.y, posmod(np.z, VoxelChunk.D), liq_id, true)
+					_mark_neighbors_dirty(np, true)
+					_liquid_spread[np] = spread + 1
+					_enqueue_liquid_cell(np)
 
 
 func set_carved_pattern(wpos: Vector3i, pattern_id: String, primary: String, accent: String, orientation: int, mark_neighbors: bool = true) -> void:

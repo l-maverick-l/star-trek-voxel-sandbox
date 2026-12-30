@@ -121,18 +121,18 @@ var _particles_root: Node3D
 var _particles: Array[Dictionary] = []
 var _debris_mesh: BoxMesh
 
-# Procedural Starfleet sci-fi SFX + REAL Studio Foley audio players
+# Real Studio Foley audio players (ZERO cheap synthetic audio generators!)
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_idx: int = 0
 var _phaser_loop_player: AudioStreamPlayer
 var _underwater_amb_player: AudioStreamPlayer
-var _sfx_phaser_start: AudioStreamWAV
-var _sfx_phaser_loop: AudioStreamWAV
-var _sfx_break: AudioStreamWAV
-var _sfx_place: AudioStreamWAV
-var _sfx_chisel: AudioStreamWAV
-var _sfx_tricorder: AudioStreamWAV
-var _sfx_unlock: AudioStreamWAV
+var _sfx_phaser_start: AudioStream
+var _sfx_phaser_loop: AudioStream
+var _sfx_break: AudioStream
+var _sfx_place: AudioStream
+var _sfx_chisel: AudioStream
+var _sfx_tricorder: AudioStream
+var _sfx_unlock: AudioStream
 var _sfx_splash_a: AudioStream
 var _sfx_splash_b: AudioStream
 var _sfx_bubbles: AudioStream
@@ -492,207 +492,48 @@ func _setup_sfx() -> void:
 		_sfx_players.append(ap)
 
 	_phaser_loop_player = AudioStreamPlayer.new()
-	_phaser_loop_player.volume_db = -11.5
+	_phaser_loop_player.volume_db = -12.0
 	add_child(_phaser_loop_player)
 
 	_underwater_amb_player = AudioStreamPlayer.new()
 	_underwater_amb_player.volume_db = -16.0
 	add_child(_underwater_amb_player)
 
-	_sfx_phaser_start = _synth_phaser_ignition(0.14)
-	_sfx_phaser_loop = _synth_phaser_beam_loop(0.50)
-	_phaser_loop_player.stream = _sfx_phaser_loop
-	_sfx_break = _synth_phaser_vaporize(0.16)
-	_sfx_place = _synth_wav(0.14, 520.0, 780.0, 0.30, false)
-	_sfx_chisel = _synth_micro_phaser_pulse(0.09)
-	_sfx_tricorder = _synth_tricorder_warble(0.24)
-	_sfx_unlock = _synth_unlock_chime(0.38)
-
-	# Load REAL studio-recorded Foley WAVs (99Sounds Space Divers Mini) for water, bubbles, underwater ambience & hand impacts!
-	if ResourceLoader.exists("res://assets/audio/water_splash_a.wav"):
-		_sfx_splash_a = load("res://assets/audio/water_splash_a.wav")
-	if ResourceLoader.exists("res://assets/audio/water_splash_b.wav"):
-		_sfx_splash_b = load("res://assets/audio/water_splash_b.wav")
-	if ResourceLoader.exists("res://assets/audio/water_bubbles.wav"):
-		_sfx_bubbles = load("res://assets/audio/water_bubbles.wav")
-	if ResourceLoader.exists("res://assets/audio/hand_gather.wav"):
-		_sfx_punch = load("res://assets/audio/hand_gather.wav")
-	if ResourceLoader.exists("res://assets/audio/underwater_ambience.wav"):
-		var amb: AudioStream = load("res://assets/audio/underwater_ambience.wav")
-		if amb is AudioStreamWAV:
-			var aw := (amb as AudioStreamWAV).duplicate() as AudioStreamWAV
-			aw.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			aw.loop_begin = 0
-			aw.loop_end = int(aw.data.size() / 2)
-			_underwater_amb_player.stream = aw
-		else:
-			_underwater_amb_player.stream = amb
+	# Load ONLY authentic recorded studio audio files from res://assets/audio/ (never synthetic beeps!).
+	# Drop real phaser_start.wav / phaser_loop.wav / chisel.wav / tricorder.wav / discovery.wav into assets/audio/
+	# anytime and they will auto-load immediately!
+	_sfx_splash_a = _load_audio_if_exists("res://assets/audio/water_splash_a.wav")
+	_sfx_splash_b = _load_audio_if_exists("res://assets/audio/water_splash_b.wav")
+	_sfx_bubbles = _load_audio_if_exists("res://assets/audio/water_bubbles.wav")
+	_sfx_punch = _load_audio_if_exists("res://assets/audio/hand_gather.wav")
+	_sfx_break = _load_audio_if_exists("res://assets/audio/block_break.wav")
+	_sfx_place = _load_audio_if_exists("res://assets/audio/block_place.wav")
+	_sfx_phaser_start = _load_audio_if_exists("res://assets/audio/phaser_start.wav")
+	_sfx_phaser_loop = _load_audio_if_exists("res://assets/audio/phaser_loop.wav", true)
+	_sfx_chisel = _load_audio_if_exists("res://assets/audio/chisel.wav")
+	_sfx_tricorder = _load_audio_if_exists("res://assets/audio/tricorder.wav")
+	_sfx_unlock = _load_audio_if_exists("res://assets/audio/discovery.wav")
+	if _sfx_phaser_loop != null:
+		_phaser_loop_player.stream = _sfx_phaser_loop
+	var amb := _load_audio_if_exists("res://assets/audio/underwater_ambience.wav", true)
+	if amb != null:
+		_underwater_amb_player.stream = amb
 
 
-func _synth_phaser_ignition(dur: float) -> AudioStreamWAV:
-	var rate := 22050
-	var count := int(dur * float(rate))
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var ph1 := 0.0
-	var ph2 := 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1701
-	for i in range(count):
-		var t := float(i) / float(maxi(count - 1, 1))
-		var env := minf(t / 0.08, 1.0) * (1.0 - t * 0.65)
-		var base_f := lerpf(1450.0, 2650.0, t / 0.22) if t < 0.22 else lerpf(2650.0, 1820.0, (t - 0.22) / 0.78)
-		var mod := sin(t * TAU * 42.0) * 165.0
-		ph1 += TAU * (base_f + mod) / float(rate)
-		ph2 += TAU * (base_f * 1.503 - mod * 0.6) / float(rate)
-		var ring := 0.65 + 0.35 * sin(t * TAU * 56.0)
-		var sizzle := rng.randf_range(-1.0, 1.0) * 0.14 * (1.0 - t)
-		var sig := (sin(ph1) * 0.52 + sin(ph2) * 0.32 + sin(ph1 * 0.5) * 0.16) * ring + sizzle
-		var s := clampi(int(sig * env * 0.36 * 32767.0), -32767, 32767)
-		pcm[i * 2] = s & 0xFF
-		pcm[i * 2 + 1] = (s >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
-	return wav
+func _load_audio_if_exists(path: String, loop_wav: bool = false) -> AudioStream:
+	if not ResourceLoader.exists(path):
+		return null
+	var st: AudioStream = load(path)
+	if loop_wav and st is AudioStreamWAV:
+		var aw := (st as AudioStreamWAV).duplicate() as AudioStreamWAV
+		aw.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		aw.loop_begin = 0
+		aw.loop_end = int(aw.data.size() / 2)
+		return aw
+	return st
 
 
-func _synth_phaser_beam_loop(dur: float) -> AudioStreamWAV:
-	var rate := 22050
-	var count := int(dur * float(rate))
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var ph1 := 0.0
-	var ph2 := 0.0
-	var ph_sub := 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 74656
-	for i in range(count):
-		var t := float(i) / float(count)
-		var fm := sin(t * TAU * 14.0) * 135.0 + sin(t * TAU * 4.0) * 45.0
-		ph1 += TAU * (1760.0 + fm) / float(rate)
-		ph2 += TAU * (2640.0 - fm * 0.7) / float(rate)
-		ph_sub += TAU * (440.0 + sin(t * TAU * 6.0) * 18.0) / float(rate)
-		var ring := 0.70 + 0.30 * sin(t * TAU * 26.0)
-		var hiss := rng.randf_range(-1.0, 1.0) * 0.08
-		var sig := (sin(ph1) * 0.46 + sin(ph2) * 0.28 + sin(ph1 * 2.0) * 0.12 + sin(ph_sub) * 0.22) * ring + hiss
-		var s := clampi(int(sig * 0.30 * 32767.0), -32767, 32767)
-		pcm[i * 2] = s & 0xFF
-		pcm[i * 2 + 1] = (s >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD; wav.loop_begin = 0; wav.loop_end = count; wav.data = pcm
-	return wav
-
-
-func _synth_micro_phaser_pulse(dur: float) -> AudioStreamWAV:
-	var rate := 22050
-	var count := int(dur * float(rate))
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var ph := 0.0
-	for i in range(count):
-		var t := float(i) / float(maxi(count - 1, 1))
-		var env := sin(t * PI) * (1.0 - t * 0.25)
-		var f := lerpf(2240.0, 1680.0, t) + sin(t * TAU * 18.0) * 140.0
-		ph += TAU * f / float(rate)
-		var ring := 0.68 + 0.32 * sin(t * TAU * 24.0)
-		var sig := (sin(ph) * 0.62 + sin(ph * 1.5) * 0.28 + sin(ph * 0.5) * 0.15) * ring
-		var s := clampi(int(sig * env * 0.28 * 32767.0), -32767, 32767)
-		pcm[i * 2] = s & 0xFF
-		pcm[i * 2 + 1] = (s >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
-	return wav
-
-
-func _synth_phaser_vaporize(dur: float) -> AudioStreamWAV:
-	var rate := 22050
-	var count := int(dur * float(rate))
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var ph := 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4747
-	for i in range(count):
-		var t := float(i) / float(maxi(count - 1, 1))
-		var env := (1.0 - t) * (1.0 - t * 0.4)
-		var f := lerpf(1920.0, 340.0, pow(t, 0.7)) + sin(t * TAU * 22.0) * 110.0
-		ph += TAU * f / float(rate)
-		var pop := rng.randf_range(-1.0, 1.0) * 0.32 * maxf(0.0, 1.0 - t * 3.0)
-		var sig := sin(ph) * 0.52 + sin(ph * 1.5) * 0.22 + pop
-		var s := clampi(int(sig * env * 0.36 * 32767.0), -32767, 32767)
-		pcm[i * 2] = s & 0xFF
-		pcm[i * 2 + 1] = (s >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
-	return wav
-
-
-func _synth_tricorder_warble(dur: float) -> AudioStreamWAV:
-	var rate := 22050
-	var count := int(dur * float(rate))
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var phase := 0.0
-	for i in range(count):
-		var t := float(i) / float(maxi(count - 1, 1))
-		var env := sin(t * PI)
-		var freq := 1380.0 + sin(t * TAU * 7.0) * 320.0 + sin(t * TAU * 2.0) * 140.0
-		phase += TAU * freq / float(rate)
-		var sig := sin(phase) * 0.65 + sin(phase * 1.5) * 0.25
-		var s := clampi(int(sig * env * 0.22 * 32767.0), -32767, 32767)
-		pcm[i * 2] = s & 0xFF
-		pcm[i * 2 + 1] = (s >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
-	return wav
-
-
-func _synth_unlock_chime(dur: float) -> AudioStreamWAV:
-	var rate := 22050
-	var count := int(dur * float(rate))
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var phase := 0.0
-	for i in range(count):
-		var t := float(i) / float(maxi(count - 1, 1))
-		var env := sin(t * PI) * (1.0 - t * 0.2)
-		var freq := 587.33 if t < 0.33 else (783.99 if t < 0.66 else 1174.66)
-		phase += TAU * freq / float(rate)
-		var sig := sin(phase) * 0.72 + sin(phase * 2.0) * 0.22
-		var s := clampi(int(sig * env * 0.30 * 32767.0), -32767, 32767)
-		pcm[i * 2] = s & 0xFF
-		pcm[i * 2 + 1] = (s >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
-	return wav
-
-
-func _synth_wav(dur: float, f0: float, f1: float, amp: float, add_noise: bool) -> AudioStreamWAV:
-	var rate := 22050
-	var count := int(dur * float(rate))
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var phase := 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(f0 * 100.0)
-	for i in range(count):
-		var t := float(i) / float(maxi(count - 1, 1))
-		var env := sin(t * PI) * (1.0 - t * 0.35)
-		var freq := lerpf(f0, f1, t)
-		phase += TAU * freq / float(rate)
-		var sig := sin(phase) * 0.75 + sin(phase * 2.0) * 0.25
-		if add_noise:
-			sig = sig * 0.55 + rng.randf_range(-1.0, 1.0) * 0.45
-		var s := clampi(int(sig * env * amp * 32767.0), -32767, 32767)
-		pcm[i * 2] = s & 0xFF
-		pcm[i * 2 + 1] = (s >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
-	return wav
-
-
-func _play_sfx(wav: AudioStream, pitch: float = 1.0, vol_db: float = -10.0) -> void:
+func _play_sfx(wav: AudioStream, pitch: float = 1.0, vol_db: float = -13.0) -> void:
 	if wav == null or _sfx_players.is_empty():
 		return
 	var ap: AudioStreamPlayer = _sfx_players[_sfx_idx % _sfx_players.size()]
@@ -1249,7 +1090,7 @@ func _tick_tool_actions(delta: float, hit: Dictionary) -> void:
 		var bw := (1.65 if tool_mode == ToolMode.PLASMA_SHAPER else 1.0) + sin(_dig_progress * 38.0) * 0.28
 		_tool_beam.scale = Vector3(bw, _tool_beam.scale.y, bw)
 
-		if _phaser_loop_player != null:
+		if _phaser_loop_player != null and _phaser_loop_player.stream != null:
 			if not _phaser_loop_player.playing:
 				_play_sfx(_sfx_phaser_start, 0.82 if tool_mode == ToolMode.PLASMA_SHAPER else randf_range(0.96, 1.05))
 				_phaser_loop_player.play()

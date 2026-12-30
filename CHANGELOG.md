@@ -2,6 +2,10 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.6.2 — 2026-12-30 (Zero Synthetic Audio — Real Studio Foley Only)
+### Changed
+- **Eliminated All Procedural Synth Sounds:** Removed all `_synth_*` audio generators from `player_controller.gd`. Every sound played now comes exclusively from real studio-recorded Foley WAV files in `assets/audio/` (water splashes, Coral Sea underwater ambience, bubbles, bare-hand gather, block break, block place), with automatic hot-loading if authentic phaser/tricorder/discovery `.wav` files are dropped into `assets/audio/`.
+
 ## v0.6.1 — 2026-12-30 (Real Studio Underwater Foley Audio)
 ### Improved & Fixed
 - **Replaced Harsh Synthetic Swim Audio:** Completely removed the loud synthetic swimming noise and replaced water entry splashes, submerged Coral Sea ambience, gentle underwater bubbles, and bare-hand gathering impacts with real studio-recorded Foley WAVs (`assets/audio/`).

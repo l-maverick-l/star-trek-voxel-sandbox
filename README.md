@@ -6,6 +6,9 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.6.2 — 100% Real Studio Audio Only (Zero Synthetic Beeps)
+* **Removed All Synthetic Audio Generators:** Stripped every procedural sine-wave/beep sound generator from the game. All active audio now comes exclusively from real studio-recorded Foley WAVs in `assets/audio/` (`water_splash_a/b.wav`, `water_bubbles.wav`, `underwater_ambience.wav`, `hand_gather.wav`, `block_break.wav`, `block_place.wav`), with automatic drop-in loading if you add authentic `phaser_start.wav`, `phaser_loop.wav`, `chisel.wav`, `tricorder.wav`, or `discovery.wav` files to `assets/audio/`.
+
 ### v0.6.1 — Real Studio Underwater Foley Audio
 * **Replaced Synthetic Swim Audio with Real Studio Foley:** Removed the harsh synthetic swim sound and wired real studio-recorded underwater splashes, gentle Coral Sea underwater ambience, subtle submerged bubbles, and natural hand-gathering impacts (`assets/audio/`).
 

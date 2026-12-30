@@ -6,6 +6,9 @@ A peaceful, cozy Star Trek–inspired 3D voxel exploration and building sandbox 
 
 ## What's New
 
+### v0.6.1 — Real Studio Underwater Foley Audio
+* **Replaced Synthetic Swim Audio with Real Studio Foley:** Removed the harsh synthetic swim sound and wired real studio-recorded underwater splashes, gentle Coral Sea underwater ambience, subtle submerged bubbles, and natural hand-gathering impacts (`assets/audio/`).
+
 ### v0.6.0 — 7-Slot Starfleet Toolbelt (Bare Hands, Phaser, 3×3 Shaper, Hydro-Siphon), Flowing Waterfalls & Chunk-Seam Fix
 * **7-Slot Starfleet Explorer Toolbelt (`1`–`7` Keys + Live LCARS Hotbar):**
   * **`[1]` Bare Hands:** Uses your own custom character's skin-toned & uniform-sleeved hands to punch/gather soft earth, sand, wood & flora and place blocks with a blue ghost preview.

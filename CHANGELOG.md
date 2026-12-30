@@ -2,6 +2,10 @@
 
 All notable updates to **Star Trek Voxel Sandbox** are listed here in plain English.
 
+## v0.6.1 — 2026-12-30 (Real Studio Underwater Foley Audio)
+### Improved & Fixed
+- **Replaced Harsh Synthetic Swim Audio:** Completely removed the loud synthetic swimming noise and replaced water entry splashes, submerged Coral Sea ambience, gentle underwater bubbles, and bare-hand gathering impacts with real studio-recorded Foley WAVs (`assets/audio/`).
+
 ## v0.6.0 — 2026-12-30 (7-Slot Toolbelt with Bare Hands, Flowing Water Physics, No Re-Scanning & Chunk-Seam Fix)
 ### Added & Fixed
 - **7-Slot Starfleet Explorer Toolbelt (`1`–`7` + LCARS Hotbar):** Added **Bare Hands (`1`)** matching your custom character's skin & uniform sleeves (gathers soft earth/flora by hand), **Type-II Phaser (`2`)**, **1/8 Micro-Laser Chisel (`3`)**, **Replicator Pattern Stamper (`4`)**, **Mark IX Tricorder (`5`)**, **3×3 Plasma Terrain Shaper (`6`)** (excavates 3×3 tunnels & places 3×3 decks with a 3×3 Blue Ghost), and **Hydro-Siphon Canister (`7`)** (scoops and pours flowing water/alien liquids).

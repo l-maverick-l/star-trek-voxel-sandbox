@@ -121,10 +121,11 @@ var _particles_root: Node3D
 var _particles: Array[Dictionary] = []
 var _debris_mesh: BoxMesh
 
-# Procedural sci-fi audio players & clips
+# Procedural Starfleet sci-fi SFX + REAL Studio Foley audio players
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_idx: int = 0
 var _phaser_loop_player: AudioStreamPlayer
+var _underwater_amb_player: AudioStreamPlayer
 var _sfx_phaser_start: AudioStreamWAV
 var _sfx_phaser_loop: AudioStreamWAV
 var _sfx_break: AudioStreamWAV
@@ -132,8 +133,10 @@ var _sfx_place: AudioStreamWAV
 var _sfx_chisel: AudioStreamWAV
 var _sfx_tricorder: AudioStreamWAV
 var _sfx_unlock: AudioStreamWAV
-var _sfx_splash: AudioStreamWAV
-var _sfx_punch: AudioStreamWAV
+var _sfx_splash_a: AudioStream
+var _sfx_splash_b: AudioStream
+var _sfx_bubbles: AudioStream
+var _sfx_punch: AudioStream
 
 var _quick_blocks: Array[String] = [
 	"sf_tng_hull", "sf_tng_wall", "sf_lcars_amber", "sf_lcars_cyan",
@@ -492,6 +495,10 @@ func _setup_sfx() -> void:
 	_phaser_loop_player.volume_db = -11.5
 	add_child(_phaser_loop_player)
 
+	_underwater_amb_player = AudioStreamPlayer.new()
+	_underwater_amb_player.volume_db = -16.0
+	add_child(_underwater_amb_player)
+
 	_sfx_phaser_start = _synth_phaser_ignition(0.14)
 	_sfx_phaser_loop = _synth_phaser_beam_loop(0.50)
 	_phaser_loop_player.stream = _sfx_phaser_loop
@@ -500,8 +507,26 @@ func _setup_sfx() -> void:
 	_sfx_chisel = _synth_micro_phaser_pulse(0.09)
 	_sfx_tricorder = _synth_tricorder_warble(0.24)
 	_sfx_unlock = _synth_unlock_chime(0.38)
-	_sfx_splash = _synth_splash_sfx(0.26)
-	_sfx_punch = _synth_wav(0.09, 130.0, 58.0, 0.36, true)
+
+	# Load REAL studio-recorded Foley WAVs (99Sounds Space Divers Mini) for water, bubbles, underwater ambience & hand impacts!
+	if ResourceLoader.exists("res://assets/audio/water_splash_a.wav"):
+		_sfx_splash_a = load("res://assets/audio/water_splash_a.wav")
+	if ResourceLoader.exists("res://assets/audio/water_splash_b.wav"):
+		_sfx_splash_b = load("res://assets/audio/water_splash_b.wav")
+	if ResourceLoader.exists("res://assets/audio/water_bubbles.wav"):
+		_sfx_bubbles = load("res://assets/audio/water_bubbles.wav")
+	if ResourceLoader.exists("res://assets/audio/hand_gather.wav"):
+		_sfx_punch = load("res://assets/audio/hand_gather.wav")
+	if ResourceLoader.exists("res://assets/audio/underwater_ambience.wav"):
+		var amb: AudioStream = load("res://assets/audio/underwater_ambience.wav")
+		if amb is AudioStreamWAV:
+			var aw := (amb as AudioStreamWAV).duplicate() as AudioStreamWAV
+			aw.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			aw.loop_begin = 0
+			aw.loop_end = int(aw.data.size() / 2)
+			_underwater_amb_player.stream = aw
+		else:
+			_underwater_amb_player.stream = amb
 
 
 func _synth_phaser_ignition(dur: float) -> AudioStreamWAV:
@@ -643,28 +668,6 @@ func _synth_unlock_chime(dur: float) -> AudioStreamWAV:
 	return wav
 
 
-func _synth_splash_sfx(dur: float) -> AudioStreamWAV:
-	var rate := 22050
-	var count := int(dur * float(rate))
-	var pcm := PackedByteArray()
-	pcm.resize(count * 2)
-	var lp := 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8080
-	for i in range(count):
-		var t := float(i) / float(maxi(count - 1, 1))
-		var env := minf(t / 0.08, 1.0) * pow(1.0 - t, 1.4)
-		var raw := rng.randf_range(-1.0, 1.0)
-		lp = lerpf(lp, raw, 0.14 + 0.18 * (1.0 - t))
-		var bubble := sin(t * TAU * (280.0 + t * 420.0)) * 0.22 * (1.0 - t)
-		var s := clampi(int((lp * 0.85 + bubble) * env * 0.42 * 32767.0), -32767, 32767)
-		pcm[i * 2] = s & 0xFF
-		pcm[i * 2 + 1] = (s >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate = rate; wav.stereo = false; wav.data = pcm
-	return wav
-
-
 func _synth_wav(dur: float, f0: float, f1: float, amp: float, add_noise: bool) -> AudioStreamWAV:
 	var rate := 22050
 	var count := int(dur * float(rate))
@@ -689,14 +692,22 @@ func _synth_wav(dur: float, f0: float, f1: float, amp: float, add_noise: bool) -
 	return wav
 
 
-func _play_sfx(wav: AudioStreamWAV, pitch: float = 1.0) -> void:
+func _play_sfx(wav: AudioStream, pitch: float = 1.0, vol_db: float = -10.0) -> void:
 	if wav == null or _sfx_players.is_empty():
 		return
 	var ap: AudioStreamPlayer = _sfx_players[_sfx_idx % _sfx_players.size()]
 	_sfx_idx += 1
 	ap.stream = wav
 	ap.pitch_scale = pitch
+	ap.volume_db = vol_db
 	ap.play()
+
+
+func _play_water_splash(vol_db: float = -14.5) -> void:
+	var clip: AudioStream = _sfx_splash_a if (randi() % 2 == 0) else _sfx_splash_b
+	if clip == null:
+		clip = _sfx_splash_a
+	_play_sfx(clip, randf_range(0.94, 1.06), vol_db)
 
 
 func _update_tool_visuals() -> void:
@@ -937,7 +948,8 @@ func _physics_process(delta: float) -> void:
 	var now_in_liq := (feet_liq != "" or mid_liq != "")
 	if now_in_liq != _in_liquid:
 		_in_liquid = now_in_liq
-		_play_sfx(_sfx_splash, 1.0 if now_in_liq else 1.25)
+		if now_in_liq:
+			_play_water_splash(-14.5)
 		var splash_col := Color("#7dd3fc")
 		if feet_liq == "great_link_gold" or mid_liq == "great_link_gold": splash_col = Color("#fde047")
 		elif feet_liq == "vulcan_lava" or mid_liq == "vulcan_lava": splash_col = Color("#fb923c")
@@ -946,6 +958,12 @@ func _physics_process(delta: float) -> void:
 	if eye_liq != _last_eye_liquid:
 		_last_eye_liquid = eye_liq
 		underwater_state_changed.emit(eye_liq)
+		if _underwater_amb_player != null and _underwater_amb_player.stream != null:
+			if eye_liq != "":
+				if not _underwater_amb_player.playing:
+					_underwater_amb_player.play()
+			else:
+				_underwater_amb_player.stop()
 
 	var move_dir := (global_basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
 	var spd_mult := 1.28 if GameState.has_buff("earl_grey") else 1.0
@@ -983,11 +1001,11 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_key_pressed(KEY_CTRL):
 			target_vy = -4.2
 		velocity.y = lerpf(velocity.y, target_vy, clampf(delta * 6.5, 0.0, 1.0))
-		if input_vec.length() > 0.1 or Input.is_key_pressed(KEY_SPACE):
+		if eye_liq != "" and (input_vec.length() > 0.1 or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_CTRL)):
 			_swim_sfx_accum += delta
-			if _swim_sfx_accum >= 0.62:
+			if _swim_sfx_accum >= 2.6:
 				_swim_sfx_accum = 0.0
-				_play_sfx(_sfx_splash, randf_range(0.75, 0.95))
+				_play_sfx(_sfx_bubbles, randf_range(0.92, 1.08), -19.5)
 	else:
 		if not is_on_floor():
 			velocity.y -= grav * delta
@@ -1288,7 +1306,7 @@ func _handle_siphon_scoop() -> void:
 			world.set_macro_block(vp, "")
 			_update_tool_visuals()
 			_tool_recoil = 0.55
-			_play_sfx(_sfx_splash, 1.25)
+			_play_water_splash(-15.5)
 			_spawn_voxel_burst(Vector3(vp) + Vector3(0.5, 0.5, 0.5), Color("#7dd3fc"), 8, 0.10, true)
 			var lname := String(AssetCatalog.blocks_by_id.get(lid, {}).get("name", lid))
 			status_message.emit("Hydro-Siphon filled with: %s (Right-Click to pour flowing liquid!)" % lname)
@@ -1664,7 +1682,7 @@ func _handle_secondary_action() -> void:
 		world.set_macro_block(pour_vox, siphon_liquid_id)
 		_avatar.trigger_action_anim("place", 0.22)
 		_tool_recoil = 0.55
-		_play_sfx(_sfx_splash, 1.1)
+		_play_water_splash(-15.5)
 		_spawn_voxel_burst(Vector3(pour_vox) + Vector3(0.5, 0.5, 0.5), Color("#38bdf8"), 8, 0.10, true)
 		return
 
